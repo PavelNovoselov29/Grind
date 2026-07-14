@@ -1,0 +1,26 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { HashRouter } from 'react-router-dom'
+import './index.css'
+import App from './App.jsx'
+import { AuthProvider } from './context/AuthContext'
+import { initTheme } from './lib/theme'
+import { I18nProvider, getSavedLang } from './lib/i18n'
+
+// Nastav uložené barevné téma hned na začátku (před vykreslením).
+initTheme()
+// Nastav jazyk dokumentu podle uložené volby.
+document.documentElement.setAttribute('lang', getSavedLang())
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    {/* HashRouter = routování (funguje i z file:// jako desktop appka), AuthProvider = info o přihlášení */}
+    <HashRouter>
+      <I18nProvider>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </I18nProvider>
+    </HashRouter>
+  </StrictMode>
+)

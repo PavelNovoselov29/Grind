@@ -1,0 +1,724 @@
+// Aktivní trénink — logování sérií s "dopaminovým" zážitkem:
+// odškrtnutí série probleskne + zavibruje + auto-spustí odpočinek,
+// osobní rekord (PR) zazáří a postup na nový rank spustí oslavu.
+// Navíc: živý časovač tréninku, "Previous" hodnoty z minula (progresivní
+// přetížení), RIR u série, start z rutiny a perzistence rozdělaného
+// tréninku (refresh nic neztratí).
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import {
+  getProfile,
+  saveWorkout,
+  getLastPerformance,
+  saveRoutine,
+  loadDraft,
+  saveDraft,
+  clearDraft,
+} from '../lib/backend'
+import { getRank } from '../lib/ranks'
+import { suggestProgression } from '../lib/progression'
+import ExercisePicker from '../components/ExercisePicker'
+import LiftCalculator from '../components/LiftCalculator'
+import RankUpOverlay from '../components/RankUpOverlay'
+import RankBadge from '../components/RankBadge'
+import XpProgressBar from '../components/XpProgressBar'
+import { ClockIcon, FlameIcon, PlusIcon, CheckIcon } from '../components/icons'
+
+const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
+
+const XP_LABELS = {
+  workout_completed: 'Workout completed',
+  volume: 'Volume (lifted)',
+  streak: 'Day streak',
+  pr: 'Personal records',
+}
+
+// "mm:ss" z počtu sekund.
+function clock(totalSec) {
+  const m = String(Math.floor(totalSec / 60)).padStart(2, '0')
+  const s = String(totalSec % 60).padStart(2, '0')
+  return `${m}:${s}`
+}
+
+export default function ActiveWorkout() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { user } = useAuth()
+  const startedAt = useRef(new Date().toISOString())
+  // Které cviky už dnes zazářily PR (ať efekt nebliká pořád dokola).
+  const prDone = useRef(new Set())
+  const restored = useRef(false) // ať draft/rutinu načteme jen jednou
+
+  const [name, setName] = useState('Workout')
+  const [exercises, setExercises] = useState([])
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [result, setResult] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [prev, setPrev] = useState({}) // mapa název cviku -> minulý výkon
+  const [elapsed, setElapsed] = useState(0) // sekundy od začátku tréninku
+  const [pr, setPr] = useState(null) // název cviku s aktuálním PR efektem
+  const [savedRoutine, setSavedRoutine] = useState(false)
+  const [calcOpen, setCalcOpen] = useState(false) // kalkulačka kotoučů / 1RM
+
+  // Profil + minulé výkony (Previous).
+  useEffect(() => {
+    if (!user) return
+    getProfile(user.id).then(({ data }) => setProfile(data))
+    getLastPerformance(user.id).then(setPrev)
+  }, [user?.id])
+
+  // Obnova: buď start z rutiny (přišla přes navigaci), nebo rozdělaný draft.
+  useEffect(() => {
+    if (!user || restored.current) return
+    restored.current = true
+
+    const routine = location.state?.routine
+    if (routine) {
+      setName(routine.name || 'Workout')
+      setExercises(
+        routine.exercises.map((ex) => {
+          // Předepsaný počet sérií (min. 1) + cílový rozsah opakování jako nápověda.
+          const count = Math.max(1, Number(ex.sets) || 1)
+          const sets = Array.from({ length: count }, () => ({
+            ...emptySet(),
+            target: ex.reps || '',
+          }))
+          return {
+            exercise_id: ex.exercise_id,
+            name: ex.name,
+            muscle_group: ex.muscle_group,
+            sets,
+          }
+        })
+      )
+      return
+    }
+    const draft = loadDraft(user.id)
+    if (draft && draft.exercises?.length) {
+      setName(draft.name || 'Workout')
+      setExercises(draft.exercises)
+      if (draft.started_at) startedAt.current = draft.started_at
+    }
+  }, [user?.id, location.state])
+
+  // Živý časovač tréninku (od started_at).
+  useEffect(() => {
+    const tick = () =>
+      setElapsed(Math.max(0, Math.floor((Date.now() - new Date(startedAt.current)) / 1000)))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  // Perzistence draftu — kdykoli se trénink změní, ulož ho (přežije refresh).
+  useEffect(() => {
+    if (!user || !restored.current) return
+    if (exercises.length === 0) {
+      clearDraft(user.id)
+      return
+    }
+    saveDraft(user.id, { name, exercises, started_at: startedAt.current })
+  }, [user?.id, name, exercises])
+
+  function readLifts() {
+    try {
+      return JSON.parse(localStorage.getItem(`gymrat_lifts_${user.id}`)) || {}
+    } catch {
+      return {}
+    }
+  }
+
+  // Nejtěžší zátěž cviku z minulého tréninku (baseline pro PR efekt, když není
+  // lokální all-time historie — typicky v API režimu).
+  function bestPrevWeight(name) {
+    const sets = prev[name]?.sets || []
+    return sets.reduce((m, s) => Math.max(m, Number(s.weight) || 0), 0)
+  }
+
+  function addExercise(ex) {
+    setExercises((list) => [
+      ...list,
+      { exercise_id: ex.id, name: ex.name, muscle_group: ex.muscle_group, sets: [emptySet()] },
+    ])
+    setPickerOpen(false)
+  }
+  function removeExercise(i) {
+    setExercises((list) => {
+      const next = list.filter((_, idx) => idx !== i)
+      // Odebraný cvik nesmí nechat viset „superset s dalším" na předchozím,
+      // pokud už žádný další není.
+      if (next.length && next[next.length - 1]) delete next[next.length - 1].supersetWithNext
+      return next
+    })
+  }
+  // Spojí/rozpojí cvik s NÁSLEDUJÍCÍM do supersetu (odcvičíš je střídavě).
+  function toggleSuperset(i) {
+    setExercises((list) =>
+      list.map((ex, idx) => (idx === i ? { ...ex, supersetWithNext: !ex.supersetWithNext } : ex))
+    )
+  }
+  // Přesune cvik nahoru/dolů (dir = -1 / +1).
+  function moveExercise(i, dir) {
+    setExercises((list) => {
+      const j = i + dir
+      if (j < 0 || j >= list.length) return list
+      const copy = [...list]
+      ;[copy[i], copy[j]] = [copy[j], copy[i]]
+      return copy
+    })
+  }
+  function addSet(i) {
+    setExercises((list) =>
+      list.map((ex, idx) => {
+        if (idx !== i) return ex
+        // Nová série podědí váhu/opáčka z poslední (rychlejší zadávání).
+        const last = ex.sets[ex.sets.length - 1]
+        const seed = last
+          ? { ...emptySet(), weight: last.weight, reps: last.reps }
+          : emptySet()
+        return { ...ex, sets: [...ex.sets, seed] }
+      })
+    )
+  }
+  function updateSet(i, j, field, value) {
+    setExercises((list) =>
+      list.map((ex, idx) =>
+        idx !== i
+          ? ex
+          : { ...ex, sets: ex.sets.map((s, k) => (k === j ? { ...s, [field]: value } : s)) }
+      )
+    )
+  }
+  function removeSet(i, j) {
+    setExercises((list) =>
+      list.map((ex, idx) =>
+        idx !== i ? ex : { ...ex, sets: ex.sets.filter((_, k) => k !== j) }
+      )
+    )
+  }
+  function updateNote(i, value) {
+    setExercises((list) => list.map((ex, idx) => (idx === i ? { ...ex, note: value } : ex)))
+  }
+
+  // Předvyplní sérii hodnotami z minulého tréninku (tap na "Previous").
+  function fillFromPrev(i, j, prevSet) {
+    if (!prevSet) return
+    setExercises((list) =>
+      list.map((ex, idx) =>
+        idx !== i
+          ? ex
+          : {
+              ...ex,
+              sets: ex.sets.map((s, k) =>
+                k === j ? { ...s, weight: String(prevSet.weight), reps: String(prevSet.reps) } : s
+              ),
+            }
+      )
+    )
+  }
+
+  // Aplikuje návrh progresivního přetížení — u prázdných pracovních sérií
+  // předvyplní zátěž a nastaví cílová opakování (placeholder). Co už uživatel
+  // zadal, nechá být.
+  function applySuggestion(i, suggestion) {
+    if (!suggestion) return
+    setExercises((list) =>
+      list.map((ex, idx) =>
+        idx !== i
+          ? ex
+          : {
+              ...ex,
+              sets: ex.sets.map((s) =>
+                s.is_warmup
+                  ? s
+                  : {
+                      ...s,
+                      weight: s.weight === '' ? String(suggestion.weight) : s.weight,
+                      target: s.reps === '' ? String(suggestion.reps) : s.target,
+                    }
+              ),
+            }
+      )
+    )
+  }
+
+  // "The Check Moment" — odškrtnutí série.
+  function toggleDone(i, j) {
+    const set = exercises[i].sets[j]
+    const turningOn = !set.done
+    updateSet(i, j, 'done', turningOn)
+    if (!turningOn) return
+
+    if (navigator.vibrate) navigator.vibrate(8) // jemné cuknutí
+
+    // Osobní rekord? Blikne jen když známe předchozí nejlepší zátěž (best > 0)
+    // a nová ji překonává — tím odpovídá skutečnému PR (nebliká u prvního
+    // záznamu cviku ani v API režimu, kde lokální historie vah není).
+    const w = Number(set.weight)
+    if (!set.is_warmup && w > 0) {
+      const best = Number(readLifts()[exercises[i].name]) || bestPrevWeight(exercises[i].name)
+      if (best > 0 && w > best && !prDone.current.has(exercises[i].name)) {
+        prDone.current.add(exercises[i].name)
+        setPr(exercises[i].name)
+        if (navigator.vibrate) navigator.vibrate([12, 50, 25, 50, 50])
+        setTimeout(() => setPr(null), 1300)
+      }
+    }
+  }
+
+  async function saveAsRoutine() {
+    const exs = exercises
+      .filter((ex) => ex.exercise_id)
+      .map((ex) => ({
+        exercise_id: ex.exercise_id,
+        name: ex.name,
+        muscle_group: ex.muscle_group,
+        sets: ex.sets.filter((s) => !s.is_warmup).length || 1, // zapamatuj počet sérií
+      }))
+    if (exs.length === 0) return
+    await saveRoutine(user.id, { name, exercises: exs })
+    setSavedRoutine(true)
+    setTimeout(() => setSavedRoutine(false), 1800)
+  }
+
+  async function finish() {
+    const payload = exercises
+      .map((ex) => ({
+        exercise_id: ex.exercise_id,
+        name: ex.name,
+        note: (ex.note || '').trim() || undefined,
+        sets: ex.sets
+          .filter((s) => Number(s.reps) > 0 || Number(s.weight) > 0)
+          .map((s) => ({
+            reps: Number(s.reps) || 0,
+            weight: Number(s.weight) || 0,
+            rir: s.rir === '' ? null : Number(s.rir),
+            is_warmup: s.is_warmup,
+          })),
+      }))
+      .filter((ex) => ex.sets.length > 0)
+
+    if (payload.length === 0) {
+      alert('Add at least one set (reps).')
+      return
+    }
+
+    setSaving(true)
+    const { data, error } = await saveWorkout(user.id, {
+      name,
+      started_at: startedAt.current,
+      exercises: payload,
+    })
+    setSaving(false)
+    if (error) {
+      alert('Saving failed: ' + error.message)
+      return
+    }
+    clearDraft(user.id)
+    setResult(data)
+  }
+
+  function cancel() {
+    if (exercises.length > 0 && !confirm('Discard this unsaved workout?')) return
+    clearDraft(user.id)
+    navigate('/dashboard')
+  }
+
+  // ---- Rank-up oslava (má přednost před souhrnem) ----
+  if (result && result.rankedUp) {
+    return <RankUpOverlay rank={result.rankAfter} onClose={() => navigate('/dashboard')} />
+  }
+
+  // ---- Souhrn po dokončení ----
+  if (result) {
+    return (
+      <div className="mx-auto flex min-h-full max-w-md flex-col justify-center p-6 text-center">
+        <p className="text-5xl">🎉</p>
+        <h1 className="mt-3 text-2xl font-extrabold text-white">Workout done!</h1>
+        <p className="mt-1 text-gray-400">Great work. Here’s your reward:</p>
+
+        <div className="card mt-6 text-left">
+          <p className="mb-3 text-center text-4xl font-black text-gold">
+            +{result.xp.total} XP
+          </p>
+          <ul className="space-y-1.5">
+            {result.xp.breakdown.map((e) => (
+              <li key={e.reason} className="flex justify-between text-sm">
+                <span className="text-gray-400">{XP_LABELS[e.reason] || e.reason}</span>
+                <span className="font-semibold text-white">+{e.amount}</span>
+              </li>
+            ))}
+          </ul>
+          {result.prCount > 0 && (
+            <p className="mt-3 text-center text-sm" style={{ color: '#ff2d55' }}>
+              🏆 Personal record: {result.prCount}×
+            </p>
+          )}
+        </div>
+
+        <div className="mt-6 space-y-3">
+          <button onClick={() => navigate('/dashboard')} className="btn-primary w-full">
+            Back to overview
+          </button>
+          <button
+            onClick={() => navigate('/history')}
+            className="w-full rounded-xl border border-line py-3 text-gray-300 active:scale-95"
+          >
+            View history
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const rankInfo = profile ? getRank(profile.total_xp ?? 0) : null
+  const totalSets = exercises.reduce((n, ex) => n + ex.sets.length, 0)
+  const doneSets = exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0)
+
+  // Supersety: souvislé běhy cviků spojených `supersetWithNext`. Pro každý
+  // index spočítáme, jestli je ve skupině, písmeno skupiny (A/B/…) a pozici.
+  const ssInfo = []
+  {
+    let group = 0
+    let i = 0
+    while (i < exercises.length) {
+      let j = i
+      while (exercises[j]?.supersetWithNext && j + 1 < exercises.length) j++
+      if (j > i) {
+        group++
+        const letter = String.fromCharCode(64 + group)
+        for (let k = i; k <= j; k++) {
+          ssInfo[k] = { inGroup: true, letter, pos: k - i + 1, first: k === i, last: k === j }
+        }
+      } else {
+        ssInfo[i] = { inGroup: false }
+      }
+      i = j + 1
+    }
+  }
+
+  // ---- Hlavní obrazovka tréninku ----
+  return (
+    <div className="mx-auto max-w-md p-5">
+      {/* PERSONAL RECORD efekt */}
+      {pr && (
+        <div className="pointer-events-none fixed inset-x-0 top-1/3 z-50 flex justify-center">
+          <div className="animate-pr text-center">
+            <p
+              className="text-3xl font-black text-white"
+              style={{ textShadow: '0 0 20px #ff2d55, 0 0 40px #ff2d55aa' }}
+            >
+              PERSONAL RECORD
+            </p>
+            <p className="text-sm font-semibold" style={{ color: '#ff2d55' }}>
+              {pr} 🏆
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Herní HUD — rank, XP postup, streak a živý časovač */}
+      {rankInfo && (
+        <div className="sticky top-0 z-10 -mx-5 mb-3 border-b border-line bg-bg/95 px-5 py-2 backdrop-blur">
+          <div className="mb-1 flex items-center justify-between text-xs">
+            <span className="flex items-center gap-1.5 font-bold" style={{ color: rankInfo.current.color }}>
+              <RankBadge rank={rankInfo.current} size={20} glow={false} emblemOnly />
+              {rankInfo.current.name}
+            </span>
+            <span className="flex items-center gap-3 font-bold text-white">
+              <span className="flex items-center gap-1 font-mono tabular-nums text-accent">
+                <ClockIcon size={14} /> {clock(elapsed)}
+              </span>
+              <span className="flex items-center gap-1">
+                <FlameIcon size={14} className="text-orange-400" /> {profile.current_streak ?? 0}
+              </span>
+            </span>
+          </div>
+          <XpProgressBar rankInfo={rankInfo} />
+        </div>
+      )}
+
+      <header className="mb-4 flex items-center justify-between gap-3">
+        <input
+          className="w-full bg-transparent text-2xl font-extrabold text-white outline-none"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <button
+          onClick={() => setCalcOpen(true)}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line text-base active:scale-95"
+          aria-label="Plate and 1RM calculator"
+          title="Calculator (plates, 1RM)"
+        >
+          🧮
+        </button>
+        <button onClick={cancel} className="shrink-0 text-sm text-gray-400 active:scale-95">
+          Cancel
+        </button>
+      </header>
+
+      {/* Souhrn postupu */}
+      {exercises.length > 0 && (
+        <p className="mb-3 text-sm text-gray-400">
+          {exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'} ·{' '}
+          <span className="font-semibold text-white">{doneSets}</span>/{totalSets} sets
+        </p>
+      )}
+
+      <div className="space-y-4">
+        {/* Cviky */}
+        {exercises.map((ex, i) => {
+          const prevSets = prev[ex.name]?.sets || []
+          const suggestion = suggestProgression(prev[ex.name])
+          const gi = ssInfo[i] || {}
+          return (
+            <section
+              key={i}
+              className="card space-y-3"
+              style={
+                gi.inGroup
+                  ? {
+                      borderColor: 'rgb(var(--color-accent) / 0.45)',
+                      borderLeftWidth: 3,
+                      borderLeftColor: 'rgb(var(--color-accent))',
+                      marginTop: gi.first ? undefined : -8, // spojit karty ve skupině
+                    }
+                  : undefined
+              }
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {gi.inGroup && (
+                    <span className="flex h-6 shrink-0 items-center rounded-md bg-accent/15 px-1.5 text-[0.7rem] font-black text-accent">
+                      {gi.letter}
+                      {gi.pos}
+                    </span>
+                  )}
+                  <div>
+                    <h2 className="font-bold text-white">{ex.name}</h2>
+                    <p className="text-xs text-gray-500">
+                      {ex.sets.filter((s) => s.done).length}/{ex.sets.length} sets done
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => moveExercise(i, -1)}
+                    disabled={i === 0}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 active:scale-90 disabled:opacity-25"
+                    aria-label="Move up"
+                  >
+                    ▲
+                  </button>
+                  <button
+                    onClick={() => moveExercise(i, 1)}
+                    disabled={i === exercises.length - 1}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 active:scale-90 disabled:opacity-25"
+                    aria-label="Move down"
+                  >
+                    ▼
+                  </button>
+                  <button
+                    onClick={() => removeExercise(i)}
+                    className="ml-1 text-xs text-gray-500 active:scale-95"
+                  >
+                    remove
+                  </button>
+                </div>
+              </div>
+
+              {/* Návrh progresivního přetížení — tapem předvyplní prázdné série */}
+              {suggestion && (
+                <button
+                  type="button"
+                  onClick={() => applySuggestion(i, suggestion)}
+                  className="flex w-full items-center gap-2 rounded-lg border py-2 pl-2.5 pr-3 text-left text-xs active:scale-[0.98]"
+                  style={{
+                    borderColor: 'rgb(var(--color-accent) / 0.4)',
+                    background: 'rgb(var(--color-accent) / 0.08)',
+                  }}
+                  title="Suggestion from last time — tap to prefill empty sets"
+                >
+                  <span className="text-sm">🎯</span>
+                  <span className="flex-1">
+                    <span className="font-bold text-accent">
+                      Target: {suggestion.weight} × {suggestion.reps}
+                    </span>
+                    <span className="ml-1 text-gray-500">({suggestion.reason})</span>
+                  </span>
+                  <span className="font-semibold text-accent">↑</span>
+                </button>
+              )}
+
+              {/* Hlavička sloupců */}
+              <div className="grid grid-cols-[1rem_3rem_1fr_1fr_2rem_1.8rem_1rem] items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wide text-gray-400">
+                <span>#</span>
+                <span>Prev</span>
+                <span>Weight</span>
+                <span>Reps</span>
+                <span className="text-center" title="RIR — reps left in reserve before failure (0 = to failure)">
+                  RIR
+                </span>
+                <span className="text-center">✓</span>
+                <span></span>
+              </div>
+
+              {ex.sets.map((s, j) => {
+                const p = prevSets[j]
+                return (
+                  <div
+                    key={j}
+                    className={`grid grid-cols-[1rem_3rem_1fr_1fr_2rem_1.8rem_1rem] items-center gap-1.5 rounded-lg ${
+                      s.done ? 'flash-success' : ''
+                    }`}
+                    style={s.done ? { borderLeft: '2px solid rgb(var(--color-success))', paddingLeft: 4 } : undefined}
+                  >
+                    <span className="text-sm text-gray-400">{j + 1}</span>
+
+                    {/* Previous — minulý výkon, tapem se předvyplní */}
+                    <button
+                      type="button"
+                      onClick={() => fillFromPrev(i, j, p)}
+                      disabled={!p}
+                      className="truncate text-left text-[0.7rem] leading-tight text-gray-500 active:scale-95 disabled:opacity-40"
+                      title={p ? 'Prefill from last time' : 'No history'}
+                    >
+                      {p ? `${p.weight}×${p.reps}` : '–'}
+                    </button>
+
+                    <input
+                      className={`input px-2 py-2 text-center ${s.done ? 'opacity-60' : ''}`}
+                      type="number"
+                      inputMode="decimal"
+                      placeholder={p ? String(p.weight) : '0'}
+                      value={s.weight}
+                      onChange={(e) => updateSet(i, j, 'weight', e.target.value)}
+                    />
+                    <input
+                      className={`input px-2 py-2 text-center ${s.done ? 'opacity-60' : ''}`}
+                      type="number"
+                      inputMode="numeric"
+                      placeholder={s.target || (p ? String(p.reps) : '0')}
+                      value={s.reps}
+                      onChange={(e) => updateSet(i, j, 'reps', e.target.value)}
+                    />
+                    <input
+                      className={`input px-1 py-2 text-center text-sm ${s.done ? 'opacity-60' : ''}`}
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      max="5"
+                      placeholder="–"
+                      value={s.rir}
+                      onChange={(e) => updateSet(i, j, 'rir', e.target.value)}
+                      title="RIR — reps in reserve (0 = to failure)"
+                    />
+                    <button
+                      onClick={() => toggleDone(i, j)}
+                      className={`flex items-center justify-center rounded-lg py-2 text-sm font-black active:scale-95 ${
+                        s.done ? 'text-black' : 'border border-line text-gray-500'
+                      }`}
+                      style={s.done ? { background: 'rgb(var(--color-success))' } : undefined}
+                      aria-label="set completed"
+                    >
+                      ✓
+                    </button>
+                    <button
+                      onClick={() => removeSet(i, j)}
+                      className="text-gray-600 active:scale-95"
+                      aria-label="delete set"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )
+              })}
+
+              {/* Řádek akcí pod sériemi */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => addSet(i)}
+                  className="flex-1 rounded-lg border border-line py-2 text-sm text-gray-300 active:scale-95"
+                >
+                  + Set
+                </button>
+                <label className="flex items-center gap-1.5 px-2 text-xs text-gray-500">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-gray-400"
+                    onChange={(e) => {
+                      // hromadně označí poslední sérii jako rozcvičku
+                      const j = ex.sets.length - 1
+                      if (j >= 0) updateSet(i, j, 'is_warmup', e.target.checked)
+                    }}
+                    checked={ex.sets[ex.sets.length - 1]?.is_warmup || false}
+                  />
+                  last = warm-up
+                </label>
+              </div>
+
+              {/* Poznámka ke cviku (technika, pocit…) */}
+              <input
+                className="input py-2 text-sm"
+                placeholder="Note (form, how it felt…)"
+                value={ex.note || ''}
+                onChange={(e) => updateNote(i, e.target.value)}
+              />
+
+              {/* Superset s dalším cvikem (odcvičíš je střídavě, bez pauzy) */}
+              {i < exercises.length - 1 && (
+                <button
+                  type="button"
+                  onClick={() => toggleSuperset(i)}
+                  className={`flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold active:scale-[0.98] ${
+                    ex.supersetWithNext
+                      ? 'bg-accent/15 text-accent'
+                      : 'text-gray-500 hover:text-gray-300'
+                  }`}
+                >
+                  🔗 {ex.supersetWithNext ? 'Supersetted with next — unlink' : 'Superset with next'}
+                </button>
+              )}
+            </section>
+          )
+        })}
+
+        {/* Přidat cvik */}
+        <button
+          onClick={() => setPickerOpen(true)}
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-3 text-gray-300 active:scale-95"
+        >
+          <PlusIcon size={18} /> Add exercise
+        </button>
+
+        {/* Akce dole */}
+        {exercises.length > 0 && (
+          <div className="space-y-2">
+            <button
+              onClick={finish}
+              disabled={saving}
+              className="btn-primary flex w-full items-center justify-center gap-2 text-lg"
+            >
+              <CheckIcon size={20} />
+              {saving ? 'Saving…' : 'Finish workout'}
+            </button>
+            <button
+              onClick={saveAsRoutine}
+              className="w-full rounded-xl border border-line py-2.5 text-sm text-gray-300 active:scale-95"
+            >
+              {savedRoutine ? '✓ Saved as routine' : '💾 Save as routine'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {pickerOpen && (
+        <ExercisePicker userId={user.id} onPick={addExercise} onClose={() => setPickerOpen(false)} />
+      )}
+
+      {calcOpen && <LiftCalculator onClose={() => setCalcOpen(false)} />}
+    </div>
+  )
+}

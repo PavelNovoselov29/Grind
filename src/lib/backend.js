@@ -1,0 +1,823 @@
+// =============================================================
+//  BACKEND — jediná "brána" k datům. Funguje ve dvou režimech:
+//   1) ONLINE (Supabase) — když je vyplněný .env s klíči
+//   2) LOKÁLNĚ (localStorage) — když klíče chybí; vše běží jen
+//      v tomhle prohlížeči, bez internetu a bez zakládání účtu.
+//  Díky tomu jde appka vyzkoušet hned a Supabase doplnit později
+//  beze změny zbytku kódu.
+// =============================================================
+import { api, API_MODE, getToken, setToken } from './api'
+import { EXERCISES } from './exercises'
+import { DEFAULT_ROUTINES } from './routines'
+import { calcVolume, calcWorkoutXp, epley1RM } from './xp'
+import { getRank } from './ranks'
+
+// Dva režimy:
+//  - API režim (vlastní PostgreSQL server) — když je v .env VITE_API_URL.
+//  - Lokální režim (localStorage) — záloha, když API_URL chybí; appka jede
+//    offline v prohlížeči a dá se vyzkoušet bez serveru.
+export { API_MODE }
+export const LOCAL_MODE = !API_MODE
+
+// ---------- pomocné funkce pro localStorage ----------
+const K_USERS = 'gymrat_users' // seznam účtů
+const K_SESSION = 'gymrat_session' // id přihlášeného uživatele
+const K_PROFILES = 'gymrat_profiles' // mapa id -> profil
+const K_WORKOUTS = 'gymrat_workouts' // pole odcvičených tréninků
+const K_LIFTS_PREFIX = 'gymrat_lifts_' // nejlepší váhy (pro strength ranky)
+const K_ROUTINES_PREFIX = 'gymrat_routines_' // vlastní rutiny uživatele
+const K_DRAFT_PREFIX = 'gymrat_draft_' // rozdělaný (neuložený) trénink
+const K_CUSTOM_EX = 'gymrat_custom_exercises' // vlastní přidané cviky (lokálně)
+const K_BODYWEIGHT_PREFIX = 'gymrat_bodyweight_' // log tělesné váhy v čase
+const K_MEASURE_PREFIX = 'gymrat_measurements_' // míry těla (obvody) v čase
+const K_NUTRI_GOAL_PREFIX = 'gymrat_nutrition_goal_' // denní cíl kalorií + maker
+const K_FOODLOG_PREFIX = 'gymrat_foodlog_' // log snědených jídel
+const K_E1RM_PREFIX = 'gymrat_e1rm_' // nejlepší odhad 1RM na cvik (pro PR)
+
+// Cviky s vlastní vahou (klik, shyby…) — k objemu se u nich přičítá tělesná váha.
+const BW_EXERCISE_NAMES = new Set(
+  EXERCISES.filter((e) => e.equipment === 'bodyweight').map((e) => e.name)
+)
+const isBodyweightExercise = (ex) => BW_EXERCISE_NAMES.has(ex.name)
+
+// Pevné ID „hosta" — účet pro prohlížení bez registrace.
+export const GUEST_ID = 'guest'
+
+function load(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : fallback
+  } catch {
+    return fallback
+  }
+}
+function save(key, value) {
+  localStorage.setItem(key, JSON.stringify(value))
+}
+function makeId() {
+  return 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+}
+// Z názvu udělá "slug" (id) — stejná pravidla jako v exercises.js.
+function slugify(name) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+// Z uloženého uživatele vyrobí "session" ve stejném tvaru jako Supabase,
+// aby zbytek appky nepoznal rozdíl (vždy čte session.user.id).
+function sessionFromUser(user) {
+  if (!user) return null
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      user_metadata: { username: user.username },
+    },
+  }
+}
+
+// Posluchači změn přihlášení (náhrada za onAuthStateChange).
+let listeners = []
+function emitChange(session) {
+  listeners.forEach((cb) => cb('local', session))
+}
+
+// ---------- HOST (guest) — prohlížení bez registrace ----------
+// Vytvoří (jen jednou) účet „Host" + profil a rovnou ho přihlásí.
+// Při prvním založení nasype i ukázková data, ať appka nevypadá prázdně.
+export function loginAsGuest() {
+  const users = load(K_USERS, [])
+  let user = users.find((u) => u.id === GUEST_ID)
+  const isNew = !user
+  if (!user) {
+    user = { id: GUEST_ID, email: 'host@local', password: null, username: 'Host' }
+    users.push(user)
+    save(K_USERS, users)
+  }
+  const profiles = load(K_PROFILES, {})
+  if (!profiles[GUEST_ID]) {
+    profiles[GUEST_ID] = {
+      id: GUEST_ID,
+      username: 'Host',
+      total_xp: 0,
+      current_streak: 0,
+      longest_streak: 0,
+      bodyweight: null,
+    }
+    save(K_PROFILES, profiles)
+  }
+  if (isNew) seedDemoData(GUEST_ID)
+
+  save(K_SESSION, GUEST_ID)
+  const session = sessionFromUser(user)
+  emitChange(session)
+  return session
+}
+
+// Nasype pár ukázkových tréninků do minulosti, aby „Previous" hodnoty,
+// historie a statistiky měly co zobrazovat hned po prvním spuštění.
+function seedDemoData(userId) {
+  const day = 86400000
+  const make = (daysAgo, name, exs) => {
+    const finished = new Date(Date.now() - daysAgo * day)
+    const started = new Date(finished.getTime() - 55 * 60000)
+    const volume = calcVolume(exs)
+    const xp = calcWorkoutXp({ volume, streak: 1, prCount: 0 })
+    return {
+      id: makeId(),
+      user_id: userId,
+      name,
+      started_at: started.toISOString(),
+      finished_at: finished.toISOString(),
+      total_volume: volume,
+      xp_earned: xp.total,
+      exercises: exs,
+    }
+  }
+  // Třetí hodnota = RIR (opáčka v záloze, 0 = do selhání).
+  const set = (weight, reps, rir) => ({ weight, reps, rir, is_warmup: false })
+  const demo = [
+    make(6, 'Push', [
+      { exercise_id: 'bench-press', name: 'Bench Press', sets: [set(60, 10, 3), set(70, 8, 2), set(75, 6, 1)] },
+      { exercise_id: 'overhead-press', name: 'Overhead Press', sets: [set(35, 10, 3), set(40, 8, 2)] },
+      { exercise_id: 'triceps-pushdown', name: 'Triceps Pushdown', sets: [set(25, 12, 3), set(30, 10, 2)] },
+    ]),
+    make(4, 'Pull', [
+      { exercise_id: 'deadlift', name: 'Deadlift', sets: [set(100, 5, 2), set(110, 5, 1)] },
+      { exercise_id: 'lat-pulldown', name: 'Lat Pulldown', sets: [set(55, 10, 3), set(60, 9, 2)] },
+      { exercise_id: 'barbell-curl', name: 'Barbell Curl', sets: [set(25, 12, 3), set(30, 9, 1)] },
+    ]),
+    make(2, 'Legs', [
+      { exercise_id: 'squat', name: 'Squat', sets: [set(90, 8, 2), set(100, 6, 1)] },
+      { exercise_id: 'leg-press', name: 'Leg Press', sets: [set(160, 12, 3), set(180, 10, 2)] },
+      { exercise_id: 'calf-raise', name: 'Calf Raise', sets: [set(80, 15, 3), set(80, 15, 2)] },
+    ]),
+  ]
+
+  const workouts = load(K_WORKOUTS, [])
+  workouts.push(...demo)
+  save(K_WORKOUTS, workouts)
+
+  // Nejlepší váhy (pro PR detekci + strength ranky).
+  const lifts = {}
+  for (const w of demo)
+    for (const ex of w.exercises) {
+      const best = Math.max(0, ...ex.sets.map((s) => Number(s.weight) || 0))
+      if (best > (lifts[ex.name] || 0)) lifts[ex.name] = best
+    }
+  save(K_LIFTS_PREFIX + userId, lifts)
+
+  // XP + streak do profilu.
+  const profiles = load(K_PROFILES, {})
+  if (profiles[userId]) {
+    profiles[userId].total_xp = demo.reduce((s, w) => s + w.xp_earned, 0)
+    profiles[userId].current_streak = 2
+    profiles[userId].longest_streak = 3
+    save(K_PROFILES, profiles)
+  }
+}
+
+// ---------- LOKÁLNÍ AUTH (localStorage) ----------
+const localAuth = {
+  async getSession() {
+    const id = load(K_SESSION, null)
+    const user = load(K_USERS, []).find((u) => u.id === id) || null
+    return { data: { session: sessionFromUser(user) } }
+  },
+  onAuthStateChange(cb) {
+    listeners.push(cb)
+    return {
+      data: {
+        subscription: {
+          unsubscribe() {
+            listeners = listeners.filter((x) => x !== cb)
+          },
+        },
+      },
+    }
+  },
+  async register(email, password, username) {
+    const users = load(K_USERS, [])
+    if (users.some((u) => u.email === email)) {
+      return {
+        data: { session: null },
+        error: { message: 'This email is already registered.' },
+      }
+    }
+    const user = { id: makeId(), email, password, username }
+    users.push(user)
+    save(K_USERS, users)
+
+    // Založ profil (stejné výchozí hodnoty jako v databázi).
+    const profiles = load(K_PROFILES, {})
+    profiles[user.id] = {
+      id: user.id,
+      username,
+      total_xp: 0,
+      current_streak: 0,
+      longest_streak: 0,
+      bodyweight: null,
+    }
+    save(K_PROFILES, profiles)
+
+    // Rovnou přihlas (žádné potvrzování e-mailu v lokálním režimu).
+    save(K_SESSION, user.id)
+    const session = sessionFromUser(user)
+    emitChange(session)
+    return { data: { session }, error: null }
+  },
+  async login(email, password) {
+    const user = load(K_USERS, []).find(
+      (u) => u.email === email && u.password === password
+    )
+    if (!user) {
+      return {
+        data: { session: null },
+        error: { message: 'Wrong email or password.' },
+      }
+    }
+    save(K_SESSION, user.id)
+    const session = sessionFromUser(user)
+    emitChange(session)
+    return { data: { session }, error: null }
+  },
+  async logout() {
+    save(K_SESSION, null)
+    emitChange(null)
+    return { error: null }
+  },
+}
+
+// ---------- ONLINE AUTH (vlastní API + JWT) ----------
+const apiAuth = {
+  async getSession() {
+    if (!getToken()) return { data: { session: null } }
+    const { data, error } = await api('/auth/me')
+    if (error || !data) {
+      setToken(null) // token vypršel / je neplatný
+      return { data: { session: null } }
+    }
+    return { data: { session: { user: data.user } } }
+  },
+  onAuthStateChange(cb) {
+    listeners.push(cb)
+    return {
+      data: {
+        subscription: {
+          unsubscribe() {
+            listeners = listeners.filter((x) => x !== cb)
+          },
+        },
+      },
+    }
+  },
+  async register(email, password, username) {
+    const { data, error } = await api('/auth/register', {
+      method: 'POST',
+      body: { email, password, username },
+    })
+    if (error) return { data: { session: null }, error }
+    setToken(data.token)
+    const session = { user: data.user }
+    emitChange(session)
+    return { data: { session }, error: null }
+  },
+  async login(email, password) {
+    const { data, error } = await api('/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    })
+    if (error) return { data: { session: null }, error }
+    setToken(data.token)
+    const session = { user: data.user }
+    emitChange(session)
+    return { data: { session }, error: null }
+  },
+  async logout() {
+    setToken(null)
+    emitChange(null)
+    return { error: null }
+  },
+}
+
+// Podle režimu vybereme správnou sadu funkcí.
+export const auth = LOCAL_MODE ? localAuth : apiAuth
+
+// ---------- PROFIL (čte se stejně v obou režimech) ----------
+export async function getProfile(userId) {
+  if (LOCAL_MODE) {
+    const data = load(K_PROFILES, {})[userId] || null
+    return { data, error: data ? null : { message: 'Profil nenalezen.' } }
+  }
+  return api('/profile')
+}
+
+// Uloží změny profilu (např. tělesnou váhu). patch = { bodyweight: 75 }
+export async function updateProfile(userId, patch) {
+  if (LOCAL_MODE) {
+    const profiles = load(K_PROFILES, {})
+    if (!profiles[userId]) {
+      return { data: null, error: { message: 'Profil nenalezen.' } }
+    }
+    profiles[userId] = { ...profiles[userId], ...patch }
+    save(K_PROFILES, profiles)
+    return { data: profiles[userId], error: null }
+  }
+  return api('/profile', { method: 'PATCH', body: patch })
+}
+
+// =============================================================
+//  TRÉNINKY (workouts)
+// =============================================================
+
+// Datum jako "YYYY-MM-DD" (pro počítání série dní).
+function dateKey(d) {
+  return new Date(d).toISOString().slice(0, 10)
+}
+// Rozdíl dvou dnů (b - a) v celých dnech.
+function dayDiff(a, b) {
+  return Math.round((new Date(b) - new Date(a)) / 86400000)
+}
+
+// Knihovna cviků (lokálně z JS + vlastní, online z databáze).
+export async function listExercises() {
+  if (LOCAL_MODE) {
+    const custom = load(K_CUSTOM_EX, [])
+    return { data: [...EXERCISES, ...custom], error: null }
+  }
+  return api('/exercises')
+}
+
+// Přidá vlastní cvik. Lokálně do localStorage, online do DB (is_custom=true).
+// ex = { name, muscle_group, equipment }
+export async function addExercise(userId, ex) {
+  const name = (ex.name || '').trim()
+  if (!name) return { data: null, error: { message: 'Enter an exercise name.' } }
+  const muscle_group = ex.muscle_group || 'chest'
+  const equipment = ex.equipment || 'barbell'
+
+  if (LOCAL_MODE) {
+    const custom = load(K_CUSTOM_EX, [])
+    const id = slugify(name)
+    const exists =
+      EXERCISES.some((e) => e.id === id) || custom.some((e) => e.id === id)
+    if (exists) {
+      return { data: null, error: { message: 'An exercise with this name already exists.' } }
+    }
+    const entry = { id, name, muscle_group, equipment, is_custom: true }
+    custom.push(entry)
+    save(K_CUSTOM_EX, custom)
+    return { data: entry, error: null }
+  }
+
+  return api('/exercises', {
+    method: 'POST',
+    body: { name, muscle_group, equipment },
+  })
+}
+
+// Smaže vlastní cvik (lokálně z localStorage, online z DB — řídí RLS).
+export async function deleteExercise(exerciseId) {
+  if (LOCAL_MODE) {
+    const custom = load(K_CUSTOM_EX, []).filter((e) => e.id !== exerciseId)
+    save(K_CUSTOM_EX, custom)
+    return { error: null }
+  }
+  return api(`/exercises/${exerciseId}`, { method: 'DELETE' })
+}
+
+// Spočítá novou sérii dní z posledního tréninku a dneška.
+function computeStreak(prevStreak, lastDate, today) {
+  if (!lastDate) return 1
+  const diff = dayDiff(lastDate, today)
+  if (diff <= 0) return Math.max(prevStreak, 1) // dnes už trénoval
+  // Dny volna NETRESTÁME — série drží, dokud trénuješ aspoň jednou za týden.
+  // (rozumný lifter cvičí s dny odpočinku; každodenní dřina = přetrénování)
+  if (diff <= 7) return prevStreak + 1
+  return 1 // víc než týden pauza → série začíná znovu
+}
+
+// Uloží dokončený trénink, spočítá volume + XP + sérii + rekordy (PR)
+// a přičte XP do profilu. workout = { name, started_at, exercises: [...] }
+// exercises = [{ exercise_id, name, sets: [{ reps, weight, is_warmup }] }]
+export async function saveWorkout(userId, workout) {
+  const now = new Date().toISOString()
+  const today = dateKey(now)
+
+  if (LOCAL_MODE) {
+    const profiles = load(K_PROFILES, {})
+    const profile = profiles[userId] || {}
+    const volume = calcVolume(workout.exercises, {
+      bodyweight: profile.bodyweight,
+      isBodyweightExercise,
+    })
+    const workouts = load(K_WORKOUTS, [])
+    const mine = workouts.filter((w) => w.user_id === userId)
+
+    // Série (streak) z data posledního tréninku.
+    const lastDate = mine.length
+      ? dateKey(mine.map((w) => w.finished_at).sort().slice(-1)[0])
+      : null
+    const streak = computeStreak(profile.current_streak || 0, lastDate, today)
+    const longest = Math.max(profile.longest_streak || 0, streak)
+
+    // Osobní rekordy (PR) podle odhadu 1RM (Epley) — férovější než holá váha:
+    // 5×100 kg je silnější než jednorázový 1×102 kg a jako PR se pozná správně.
+    // Zvlášť držíme i nejlepší váhu (pro editovatelné pole strength ranků).
+    const lifts = load(K_LIFTS_PREFIX + userId, {}) // nejlepší váha na cvik
+    const e1rms = load(K_E1RM_PREFIX + userId, {}) // nejlepší odhad 1RM na cvik
+    let prCount = 0
+    for (const ex of workout.exercises) {
+      const working = ex.sets.filter((s) => !s.is_warmup)
+      const bestWeight = Math.max(0, ...working.map((s) => Number(s.weight) || 0))
+      const bestE1rm = Math.max(0, ...working.map((s) => epley1RM(s.weight, s.reps)))
+      if (bestWeight > (Number(lifts[ex.name]) || 0)) lifts[ex.name] = bestWeight
+      const prevE1 = Number(e1rms[ex.name]) || 0
+      if (bestE1rm > prevE1) {
+        if (prevE1 > 0) prCount++ // překonaný rekord (ne první zápis)
+        e1rms[ex.name] = Math.round(bestE1rm)
+      }
+    }
+    save(K_LIFTS_PREFIX + userId, lifts)
+    save(K_E1RM_PREFIX + userId, e1rms)
+
+    const xp = calcWorkoutXp({ volume, streak, prCount })
+
+    const saved = {
+      id: makeId(),
+      user_id: userId,
+      name: workout.name || 'Workout',
+      started_at: workout.started_at || now,
+      finished_at: now,
+      total_volume: volume,
+      xp_earned: xp.total,
+      exercises: workout.exercises,
+    }
+    workouts.push(saved)
+    save(K_WORKOUTS, workouts)
+
+    const oldXp = profile.total_xp || 0
+    const newXp = oldXp + xp.total
+    profiles[userId] = {
+      ...profile,
+      total_xp: newXp,
+      current_streak: streak,
+      longest_streak: longest,
+    }
+    save(K_PROFILES, profiles)
+
+    return {
+      data: { workout: saved, xp, prCount, ...rankChange(oldXp, newXp) },
+      error: null,
+    }
+  }
+
+  // ----- API režim -----
+  // Server spočítá objem, sérii, PR i XP v jedné transakci a vrátí
+  // staré/nové XP. Rank-up oslavu dopočítáme tady (potřebuje getRank).
+  const { data, error } = await api('/workouts', {
+    method: 'POST',
+    body: {
+      name: workout.name,
+      started_at: workout.started_at || now,
+      exercises: workout.exercises,
+    },
+  })
+  if (error) return { data: null, error }
+  return {
+    data: {
+      workout: data.workout,
+      xp: data.xp,
+      prCount: data.prCount,
+      ...rankChange(data.oldXp, data.newXp),
+    },
+    error: null,
+  }
+}
+
+// Porovná rank před a po přičtení XP (kvůli rank-up oslavě).
+function rankChange(oldXp, newXp) {
+  const before = getRank(oldXp).current
+  const after = getRank(newXp).current
+  return { rankBefore: before, rankAfter: after, rankedUp: after.order > before.order }
+}
+
+// Seznam odcvičených tréninků (nejnovější první).
+export async function listWorkouts(userId) {
+  if (LOCAL_MODE) {
+    const mine = load(K_WORKOUTS, [])
+      .filter((w) => w.user_id === userId)
+      .sort((a, b) => b.finished_at.localeCompare(a.finished_at))
+    return { data: mine, error: null }
+  }
+  return api('/workouts')
+}
+
+// Detail jednoho tréninku (včetně cviků a sérií).
+export async function getWorkout(userId, workoutId) {
+  if (LOCAL_MODE) {
+    const w = load(K_WORKOUTS, []).find(
+      (x) => x.id === workoutId && x.user_id === userId
+    )
+    return { data: w || null, error: w ? null : { message: 'Workout not found.' } }
+  }
+  return api(`/workouts/${workoutId}`)
+}
+
+// =============================================================
+//  PREVIOUS — minulý výkon u každého cviku (progresivní přetížení)
+// =============================================================
+// Vrací mapu: název cviku -> { sets: [{weight, reps, rir}], date }
+// z posledního tréninku, kde se cvik objevil. Funguje v obou režimech.
+export async function getLastPerformance(userId) {
+  if (!LOCAL_MODE) {
+    const { data } = await api('/performance/last')
+    return data || {}
+  }
+  const mine = load(K_WORKOUTS, [])
+    .filter((w) => w.user_id === userId)
+    .sort((a, b) => b.finished_at.localeCompare(a.finished_at))
+
+  const map = {}
+  for (const w of mine) {
+    for (const ex of w.exercises || []) {
+      if (map[ex.name]) continue // bereme jen nejnovější výskyt
+      const sets = (ex.sets || [])
+        .filter((s) => !s.is_warmup)
+        .map((s) => ({
+          weight: Number(s.weight) || 0,
+          reps: Number(s.reps) || 0,
+          rir: s.rir ?? null,
+        }))
+      if (sets.length) map[ex.name] = { sets, date: w.finished_at }
+    }
+  }
+  return map
+}
+
+// Nejlepší (pracovní) váha na cvik — pro ranky síly. Vrací mapu název→váha.
+// Lokálně z uložených „lifts", online z historie tréninků (server dopočítá).
+export async function getBestLifts(userId) {
+  if (LOCAL_MODE) {
+    try {
+      return JSON.parse(localStorage.getItem(K_LIFTS_PREFIX + userId)) || {}
+    } catch {
+      return {}
+    }
+  }
+  const { data } = await api('/lifts')
+  return data || {}
+}
+
+// =============================================================
+//  RUTINY / ŠABLONY — výchozí (vestavěné) + vlastní (localStorage)
+// =============================================================
+// Vrací { defaults, custom }. defaults jsou vestavěné šablony,
+// custom jsou uživatelovy uložené rutiny.
+export async function listRoutines(userId) {
+  if (LOCAL_MODE) {
+    const custom = load(K_ROUTINES_PREFIX + userId, [])
+    return { data: { defaults: DEFAULT_ROUTINES, custom }, error: null }
+  }
+  // API: vestavěné šablony + vlastní rutiny uživatele z databáze.
+  const { data, error } = await api('/routines')
+  if (error) return { data: { defaults: DEFAULT_ROUTINES, custom: [] }, error }
+  return { data: { defaults: DEFAULT_ROUTINES, custom: data || [] }, error: null }
+}
+
+// Uloží novou vlastní rutinu (nebo přepíše stávající podle id).
+// routine = { name, exercises: [{ exercise_id, name, muscle_group }] }
+export async function saveRoutine(userId, routine) {
+  if (LOCAL_MODE) {
+    const list = load(K_ROUTINES_PREFIX + userId, [])
+    const id = routine.id && !routine.builtin ? routine.id : 'r_' + Date.now().toString(36)
+    const entry = {
+      id,
+      name: routine.name || 'Moje rutina',
+      emoji: routine.emoji || '🏋️',
+      exercises: routine.exercises || [],
+    }
+    const idx = list.findIndex((r) => r.id === id)
+    if (idx >= 0) list[idx] = entry
+    else list.push(entry)
+    save(K_ROUTINES_PREFIX + userId, list)
+    return { data: entry, error: null }
+  }
+  // API: server sám rozhodne insert vs. update podle id.
+  return api('/routines', {
+    method: 'POST',
+    body: {
+      id: routine.id,
+      builtin: routine.builtin,
+      name: routine.name || 'Moje rutina',
+      emoji: routine.emoji || '🏋️',
+      exercises: routine.exercises || [],
+    },
+  })
+}
+
+export async function deleteRoutine(userId, routineId) {
+  if (LOCAL_MODE) {
+    const list = load(K_ROUTINES_PREFIX + userId, []).filter((r) => r.id !== routineId)
+    save(K_ROUTINES_PREFIX + userId, list)
+    return { error: null }
+  }
+  return api(`/routines/${routineId}`, { method: 'DELETE' })
+}
+
+// =============================================================
+//  DRAFT — rozdělaný (neuložený) trénink, ať refresh nic neztratí
+// =============================================================
+export function loadDraft(userId) {
+  return load(K_DRAFT_PREFIX + userId, null)
+}
+export function saveDraft(userId, draft) {
+  save(K_DRAFT_PREFIX + userId, draft)
+}
+export function clearDraft(userId) {
+  localStorage.removeItem(K_DRAFT_PREFIX + userId)
+}
+
+// =============================================================
+//  TĚLESNÁ VÁHA — log v čase (graf + poměr síly k váze)
+// =============================================================
+// Záznam = { date: 'YYYY-MM-DD', weight: number }. Jeden na den
+// (opětovné zadání téhož dne přepíše). Nejnovější váha se propíše
+// i do profilu (bodyweight) kvůli rankům síly.
+
+// Vrátí log seřazený chronologicky (nejstarší první).
+export async function getBodyweightLog(userId) {
+  if (LOCAL_MODE) {
+    return { data: load(K_BODYWEIGHT_PREFIX + userId, []), error: null }
+  }
+  return api('/bodyweight')
+}
+
+// Přidá / přepíše záznam pro daný den a aktualizuje profil.
+export async function addBodyweight(userId, weight, date) {
+  const w = Number(weight)
+  if (!w || w <= 0) return { data: null, error: { message: 'Enter a valid weight.' } }
+  const dkey = dateKey(date || new Date())
+
+  if (LOCAL_MODE) {
+    const log = load(K_BODYWEIGHT_PREFIX + userId, [])
+    const idx = log.findIndex((e) => e.date === dkey)
+    const entry = { date: dkey, weight: w }
+    if (idx >= 0) log[idx] = entry
+    else log.push(entry)
+    log.sort((a, b) => a.date.localeCompare(b.date))
+    save(K_BODYWEIGHT_PREFIX + userId, log)
+
+    // Nejnovější (podle data) váha → profil, ať sedí ranky síly.
+    const latest = log[log.length - 1].weight
+    const profiles = load(K_PROFILES, {})
+    if (profiles[userId]) {
+      profiles[userId].bodyweight = latest
+      save(K_PROFILES, profiles)
+    }
+    return { data: entry, error: null }
+  }
+  // API: upsert + propsání nejnovější váhy do profilu řeší server.
+  return api('/bodyweight', { method: 'POST', body: { weight: w, date: dkey } })
+}
+
+// Smaže záznam podle data. Profil srovná na nejnovější zbylý.
+export async function deleteBodyweight(userId, date) {
+  if (LOCAL_MODE) {
+    const log = load(K_BODYWEIGHT_PREFIX + userId, []).filter((e) => e.date !== date)
+    save(K_BODYWEIGHT_PREFIX + userId, log)
+    const profiles = load(K_PROFILES, {})
+    if (profiles[userId]) {
+      profiles[userId].bodyweight = log.length ? log[log.length - 1].weight : null
+      save(K_PROFILES, profiles)
+    }
+    return { error: null }
+  }
+  // API: smazání dne + srovnání profilu řeší server.
+  return api(`/bodyweight/${date}`, { method: 'DELETE' })
+}
+
+// =============================================================
+//  MÍRY TĚLA — obvody (pas, hrudník, biceps…) v čase
+// =============================================================
+// Záznam = { date, ...míry } v cm. Jeden snapshot na den (nová hodnota
+// dané míry přepíše/doplní ten den). Které míry existují řídí UI.
+
+export async function getMeasurements(userId) {
+  if (LOCAL_MODE) {
+    return { data: load(K_MEASURE_PREFIX + userId, []), error: null }
+  }
+  // Server vrací už plochý tvar { date, ...míry } — stejný jako lokálně.
+  return api('/measurements')
+}
+
+// Přidá / doplní míry pro daný den. fields = { date?, waist, chest, ... }.
+export async function addMeasurement(userId, fields) {
+  const dkey = dateKey(fields.date || new Date())
+  const clean = {}
+  for (const [k, v] of Object.entries(fields)) {
+    if (k === 'date') continue
+    const n = Number(v)
+    if (n > 0) clean[k] = n
+  }
+  if (Object.keys(clean).length === 0) {
+    return { data: null, error: { message: 'Enter at least one measurement.' } }
+  }
+  if (LOCAL_MODE) {
+    const log = load(K_MEASURE_PREFIX + userId, [])
+    const idx = log.findIndex((e) => e.date === dkey)
+    // Doplní/přepíše jen zadané míry, ostatní ten den nechá být.
+    const merged = { ...(idx >= 0 ? log[idx] : {}), ...clean, date: dkey }
+    if (idx >= 0) log[idx] = merged
+    else log.push(merged)
+    log.sort((a, b) => a.date.localeCompare(b.date))
+    save(K_MEASURE_PREFIX + userId, log)
+    return { data: merged, error: null }
+  }
+  // API: doplnění/přepis měr daného dne (merge s existujícími) řeší server.
+  return api('/measurements', { method: 'POST', body: { date: dkey, ...clean } })
+}
+
+export async function deleteMeasurement(userId, date) {
+  if (LOCAL_MODE) {
+    const log = load(K_MEASURE_PREFIX + userId, []).filter((e) => e.date !== date)
+    save(K_MEASURE_PREFIX + userId, log)
+    return { error: null }
+  }
+  return api(`/measurements/${date}`, { method: 'DELETE' })
+}
+
+// =============================================================
+//  VÝŽIVA — denní cíl (kalorie + makra) a log snědených jídel
+// =============================================================
+// Cíl = { calories, protein, carbs, fat }. Jídlo = { id, date, name,
+// grams?, kcal, protein, carbs, fat }.
+
+export async function getNutritionGoal(userId) {
+  if (LOCAL_MODE) return { data: load(K_NUTRI_GOAL_PREFIX + userId, null), error: null }
+  return api('/nutrition/goal')
+}
+
+export async function setNutritionGoal(userId, goal) {
+  const clean = {
+    calories: Math.round(Number(goal.calories) || 0),
+    protein: Math.round(Number(goal.protein) || 0),
+    carbs: Math.round(Number(goal.carbs) || 0),
+    fat: Math.round(Number(goal.fat) || 0),
+  }
+  if (LOCAL_MODE) {
+    save(K_NUTRI_GOAL_PREFIX + userId, clean)
+    return { data: clean, error: null }
+  }
+  return api('/nutrition/goal', { method: 'PUT', body: clean })
+}
+
+// Celý log jídel (napříč dny). Filtrování podle dne řeší UI.
+export async function getFoodLog(userId) {
+  if (LOCAL_MODE) return { data: load(K_FOODLOG_PREFIX + userId, []), error: null }
+  return api('/nutrition/food')
+}
+
+// Přidá snědené jídlo. entry = { date?, name, grams?, kcal, protein, carbs, fat }.
+export async function addFood(userId, entry) {
+  const row = {
+    id: makeId(),
+    date: dateKey(entry.date || new Date()),
+    name: (entry.name || 'Food').trim() || 'Food',
+    grams: Number(entry.grams) > 0 ? Number(entry.grams) : null,
+    kcal: Math.round(Number(entry.kcal) || 0),
+    protein: Math.round((Number(entry.protein) || 0) * 10) / 10,
+    carbs: Math.round((Number(entry.carbs) || 0) * 10) / 10,
+    fat: Math.round((Number(entry.fat) || 0) * 10) / 10,
+  }
+  if (LOCAL_MODE) {
+    const log = load(K_FOODLOG_PREFIX + userId, [])
+    log.push(row)
+    save(K_FOODLOG_PREFIX + userId, log)
+    return { data: row, error: null }
+  }
+  // API: id generuje databáze (uuid), lokální row.id se nepoužije.
+  return api('/nutrition/food', {
+    method: 'POST',
+    body: {
+      date: row.date,
+      name: row.name,
+      grams: row.grams,
+      kcal: row.kcal,
+      protein: row.protein,
+      carbs: row.carbs,
+      fat: row.fat,
+    },
+  })
+}
+
+export async function deleteFood(userId, id) {
+  if (LOCAL_MODE) {
+    const log = load(K_FOODLOG_PREFIX + userId, []).filter((f) => f.id !== id)
+    save(K_FOODLOG_PREFIX + userId, log)
+    return { error: null }
+  }
+  return api(`/nutrition/food/${id}`, { method: 'DELETE' })
+}

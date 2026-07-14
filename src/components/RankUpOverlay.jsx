@@ -1,0 +1,69 @@
+// Celoobrazovková oslava postupu na nový rank.
+// Sekvence: nabíjecí kruh → odhalení odznaku + konfety + CTA.
+import { useEffect, useState } from 'react'
+import RankBadge from './RankBadge'
+import Confetti from './Confetti'
+
+export default function RankUpOverlay({ rank, onClose }) {
+  const [phase, setPhase] = useState('charge') // 'charge' → 'reveal'
+
+  useEffect(() => {
+    if (navigator.vibrate) navigator.vibrate([20, 40, 80, 40, 120])
+    const t = setTimeout(() => setPhase('reveal'), 800)
+    return () => clearTimeout(t)
+  }, [])
+
+  function share() {
+    const text = `Just hit ${rank.name} rank in Grind! 💪🔥`
+    if (navigator.share) {
+      navigator.share({ title: 'Grind', text }).catch(() => {})
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text)
+      alert('Copied to clipboard:\n\n' + text)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/95 p-6 text-center">
+      {phase === 'charge' ? (
+        // Nabíjecí kruh
+        <div
+          className="h-28 w-28 rounded-full border-2"
+          style={{ borderColor: `${rank.color}33` }}
+        >
+          <div
+            className="animate-spin-fast h-full w-full rounded-full border-t-2"
+            style={{ borderTopColor: rank.color }}
+          />
+        </div>
+      ) : (
+        <>
+          <Confetti colors={[rank.color, '#ffffff', '#fbbf24']} />
+
+          <p className="animate-rise text-xs uppercase tracking-[0.3em] text-gray-400">
+            New rank unlocked
+          </p>
+
+          <div className="my-8 animate-pop">
+            <RankBadge rank={rank} size="lg" />
+          </div>
+
+          <div
+            className="animate-rise w-full max-w-xs space-y-3"
+            style={{ animationDelay: '0.2s' }}
+          >
+            <button onClick={share} className="btn-primary w-full text-lg">
+              📸 Share it
+            </button>
+            <button
+              onClick={onClose}
+              className="w-full rounded-xl border border-line py-3 text-gray-300 active:scale-95"
+            >
+              Back to overview
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

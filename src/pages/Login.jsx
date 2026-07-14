@@ -1,0 +1,121 @@
+// Obrazovka přihlášení.
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { LOCAL_MODE } from '../lib/backend'
+import { DumbbellIcon } from '../components/icons'
+
+export default function Login() {
+  const { login, guest } = useAuth()
+  const navigate = useNavigate()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    const { error } = await login(email, password)
+    setLoading(false)
+    if (error) setError(přelozChybu(error.message))
+    else navigate('/') // úspěch → na Dashboard
+  }
+
+  return (
+    <div className="relative mx-auto flex min-h-full max-w-md flex-col justify-center overflow-hidden p-6">
+      {/* Záře v pozadí */}
+      <div
+        className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full blur-3xl"
+        style={{ background: 'rgb(var(--color-accent) / 0.18)' }}
+      />
+
+      <div className="relative animate-fade-up">
+        <div
+          className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl text-bg"
+          style={{
+            backgroundImage:
+              'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
+            boxShadow: '0 12px 30px -8px rgb(var(--color-accent) / 0.6)',
+          }}
+        >
+          <DumbbellIcon size={30} />
+        </div>
+        <h1 className="text-4xl font-extrabold tracking-tight text-white">
+          <span className="text-gradient">Grind</span>
+        </h1>
+        <p className="mb-6 mt-1 text-gray-400">Log in and let’s lift.</p>
+      </div>
+
+      {/* Upozornění na lokální režim (bez Supabase) */}
+      {LOCAL_MODE && (
+        <p className="relative mb-6 rounded-xl border border-line bg-card p-3 text-xs text-gold animate-fade-up">
+          🧪 Local mode: your account and data are stored only in this browser.
+          You can connect an online database later.
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <input
+          className="input"
+          type="email"
+          placeholder="E-mail"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <input
+          className="input"
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        {error && <p className="text-sm text-accent">{error}</p>}
+        <button className="btn-primary w-full" disabled={loading}>
+          {loading ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+
+      {/* Prohlížení bez přihlášení (host) — jen v lokálním režimu.
+          V API režimu (vlastní PostgreSQL) host nedává smysl: data by šla
+          do localStorage mimo server, takže tlačítko schováme. */}
+      {LOCAL_MODE && (
+        <>
+          <div className="my-5 flex items-center gap-3 text-xs text-gray-500">
+            <span className="h-px flex-1 bg-line" />
+            or
+            <span className="h-px flex-1 bg-line" />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              guest()
+              navigate('/')
+            }}
+            className="w-full rounded-2xl border border-line py-3.5 font-semibold text-gray-200 active:scale-[0.97]"
+          >
+            👀 Browse without an account
+          </button>
+        </>
+      )}
+
+      <p className="mt-6 text-center text-sm text-gray-400">
+        No account yet?{' '}
+        <Link to="/register" className="font-semibold text-accent">
+          Sign up
+        </Link>
+      </p>
+    </div>
+  )
+}
+
+// Small translation of the most common auth errors.
+function přelozChybu(msg) {
+  if (msg.includes('Invalid login')) return 'Wrong email or password.'
+  if (msg.includes('Email not confirmed'))
+    return 'Email not confirmed yet (check your inbox).'
+  return msg
+}

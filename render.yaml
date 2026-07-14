@@ -1,0 +1,39 @@
+# =============================================================
+#  Render Blueprint — nasadí celý Grind jedním kliknutím:
+#  jedna web služba (Node = API + oddává i sestavený frontend)
+#  + jedna PostgreSQL databáze. Vše se propojí automaticky.
+#
+#  Jak použít:
+#   1) Kód pushni na GitHub.
+#   2) render.com → New → Blueprint → vyber repo → Apply.
+#  Render sám postaví frontend, vytvoří DB, spustí server.
+#  Server při startu aplikuje schéma (idempotentně).
+# =============================================================
+services:
+  - type: web
+    name: grind
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install && npm run build && npm install --prefix server
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Frontend se staví se same-origin API (server oddává i web).
+      - key: VITE_API_MODE
+        value: "1"
+      # Tajný klíč pro JWT — Render vygeneruje náhodný.
+      - key: JWT_SECRET
+        generateValue: true
+      # Připojení k databázi z blueprintu níže.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: grind-db
+          property: connectionString
+
+databases:
+  - name: grind-db
+    plan: free
+    region: frankfurt

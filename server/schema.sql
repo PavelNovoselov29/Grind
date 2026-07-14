@@ -1,0 +1,243 @@
+-- =============================================================
+--  Grind — schéma pro ČISTÝ PostgreSQL (vlastní API server)
+-- =============================================================
+--  Rozdíl oproti supabase/schema.sql:
+--   - vlastní tabulka `users` (email + password_hash) místo auth.users
+--   - žádné RLS ani auth.uid() — vlastnictví hlídá API (WHERE user_id=$1)
+--   - žádný trigger na auth.users — profil zakládá API při registraci
+--  Spouští se přes: server/scripts/apply-schema (viz README).
+-- =============================================================
+
+-- gen_random_uuid() je v jádře od PG13, ale jistota neuškodí:
+create extension if not exists pgcrypto;
+
+-- -------------------------------------------------------------
+-- USERS — přihlašovací účet (email + zahashované heslo)
+-- -------------------------------------------------------------
+create table if not exists users (
+  id            uuid primary key default gen_random_uuid(),
+  email         text unique not null,
+  password_hash text not null,
+  username      text not null,
+  created_at    timestamptz not null default now()
+);
+
+-- -------------------------------------------------------------
+-- PROFILES — veřejný profil (1:1 s users)
+-- -------------------------------------------------------------
+create table if not exists profiles (
+  id              uuid primary key references users (id) on delete cascade,
+  username        text unique not null,
+  total_xp        integer not null default 0,
+  current_streak  integer not null default 0,
+  longest_streak  integer not null default 0,
+  bodyweight      numeric,
+  created_at      timestamptz not null default now()
+);
+
+-- -------------------------------------------------------------
+-- EXERCISES — knihovna cviků (předdefinované + vlastní)
+-- -------------------------------------------------------------
+create table if not exists exercises (
+  id            uuid primary key default gen_random_uuid(),
+  name          text not null,
+  muscle_group  text not null,
+  equipment     text not null,
+  is_custom     boolean not null default false,
+  created_by    uuid references profiles (id) on delete cascade
+);
+
+-- -------------------------------------------------------------
+-- WORKOUTS — jeden trénink (session)
+-- -------------------------------------------------------------
+create table if not exists workouts (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references profiles (id) on delete cascade,
+  name          text not null default 'Trénink',
+  started_at    timestamptz not null default now(),
+  finished_at   timestamptz,
+  total_volume  numeric not null default 0,
+  xp_earned     integer not null default 0
+);
+create index if not exists workouts_user_idx on workouts (user_id, finished_at desc);
+
+-- -------------------------------------------------------------
+-- WORKOUT_EXERCISES — které cviky jsou v tréninku
+-- -------------------------------------------------------------
+create table if not exists workout_exercises (
+  id           uuid primary key default gen_random_uuid(),
+  workout_id   uuid not null references workouts (id) on delete cascade,
+  exercise_id  uuid references exercises (id),
+  name         text not null default '',   -- název (kvůli vlastním/lokálním id)
+  order_index  integer not null default 0
+);
+
+-- -------------------------------------------------------------
+-- SETS — jednotlivá série (opáčka × váha)
+-- -------------------------------------------------------------
+create table if not exists sets (
+  id                   uuid primary key default gen_random_uuid(),
+  workout_exercise_id  uuid not null references workout_exercises (id) on delete cascade,
+  set_number           integer not null,
+  reps                 integer not null default 0,
+  weight               numeric not null default 0,
+  rir                  integer,
+  is_warmup            boolean not null default false,
+  completed_at         timestamptz not null default now()
+);
+
+-- -------------------------------------------------------------
+-- XP_EVENTS — historie získaných XP (audit)
+-- -------------------------------------------------------------
+create table if not exists xp_events (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references profiles (id) on delete cascade,
+  workout_id  uuid references workouts (id) on delete cascade,
+  amount      integer not null,
+  reason      text not null,
+  created_at  timestamptz not null default now()
+);
+
+-- -------------------------------------------------------------
+-- ROUTINES — vlastní tréninkové šablony
+-- -------------------------------------------------------------
+create table if not exists routines (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references profiles (id) on delete cascade,
+  name        text not null default 'Moje rutina',
+  emoji       text not null default '🏋️',
+  exercises   jsonb not null default '[]'::jsonb,
+  created_at  timestamptz not null default now()
+);
+create index if not exists routines_user_idx on routines (user_id);
+
+-- -------------------------------------------------------------
+-- BODYWEIGHT_LOG — tělesná váha v čase (1 na den)
+-- -------------------------------------------------------------
+create table if not exists bodyweight_log (
+  user_id  uuid not null references profiles (id) on delete cascade,
+  date     date not null,
+  weight   numeric not null,
+  primary key (user_id, date)
+);
+
+-- -------------------------------------------------------------
+-- MEASUREMENTS — obvody těla v čase (JSONB hodnoty)
+-- -------------------------------------------------------------
+create table if not exists measurements (
+  user_id  uuid not null references profiles (id) on delete cascade,
+  date     date not null,
+  values   jsonb not null default '{}'::jsonb,
+  primary key (user_id, date)
+);
+
+-- -------------------------------------------------------------
+-- NUTRITION_GOALS — denní cíl kalorií + maker (1 na uživatele)
+-- -------------------------------------------------------------
+create table if not exists nutrition_goals (
+  user_id   uuid primary key references profiles (id) on delete cascade,
+  calories  integer not null default 0,
+  protein   integer not null default 0,
+  carbs     integer not null default 0,
+  fat       integer not null default 0
+);
+
+-- -------------------------------------------------------------
+-- FOOD_LOG — log snědených jídel
+-- -------------------------------------------------------------
+create table if not exists food_log (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references profiles (id) on delete cascade,
+  date        date not null,
+  name        text not null default 'Jídlo',
+  grams       numeric,
+  kcal        integer not null default 0,
+  protein     numeric not null default 0,
+  carbs       numeric not null default 0,
+  fat         numeric not null default 0,
+  created_at  timestamptz not null default now()
+);
+create index if not exists food_log_user_date_idx on food_log (user_id, date);
+
+-- =============================================================
+--  SEED — základní knihovna cviků (jen pokud je tabulka prázdná)
+-- =============================================================
+insert into exercises (name, muscle_group, equipment, is_custom)
+select v.name, v.muscle_group, v.equipment, false
+from (values
+  ('Bench Press',                'chest',     'barbell'),
+  ('Incline Bench Press',        'chest',     'barbell'),
+  ('Machine Chest Press',        'chest',     'machine'),
+  ('Incline Machine Chest Press','chest',     'machine'),
+  ('Pec Deck',                   'chest',     'machine'),
+  ('Dumbbell Press',             'chest',     'dumbbell'),
+  ('Incline Dumbbell Press',     'chest',     'dumbbell'),
+  ('Dumbbell Fly',               'chest',     'dumbbell'),
+  ('Cable Crossover',            'chest',     'cable'),
+  ('Low-to-High Cable Fly',      'chest',     'cable'),
+  ('Push-up',                    'chest',     'bodyweight'),
+  ('Dips',                       'chest',     'bodyweight'),
+  ('Deadlift',                   'back',      'barbell'),
+  ('Barbell Row',                'back',      'barbell'),
+  ('T-Bar Row',                  'back',      'barbell'),
+  ('Dumbbell Row',               'back',      'dumbbell'),
+  ('Chest-Supported Row',        'back',      'machine'),
+  ('Seated Cable Row',           'back',      'cable'),
+  ('Sagittal Plane Row',         'back',      'cable'),
+  ('Lat Pulldown',               'back',      'cable'),
+  ('Pull-up',                    'back',      'bodyweight'),
+  ('Chin-up',                    'back',      'bodyweight'),
+  ('Straight-arm Pulldown',      'back',      'cable'),
+  ('Cable Pullover',             'back',      'cable'),
+  ('Shrugs',                     'back',      'barbell'),
+  ('Squat',                      'legs',      'barbell'),
+  ('Front Squat',                'legs',      'barbell'),
+  ('Smith Machine Squat',        'legs',      'machine'),
+  ('Hack Squat',                 'legs',      'machine'),
+  ('Leg Press',                  'legs',      'machine'),
+  ('Romanian Deadlift',          'legs',      'barbell'),
+  ('Stiff-leg Deadlift',         'legs',      'barbell'),
+  ('Bulgarian Split Squat',      'legs',      'dumbbell'),
+  ('Walking Lunge',              'legs',      'dumbbell'),
+  ('Goblet Squat',               'legs',      'dumbbell'),
+  ('Leg Extension',              'legs',      'machine'),
+  ('Lying Leg Curl',             'legs',      'machine'),
+  ('Seated Leg Curl',            'legs',      'machine'),
+  ('Calf Raise',                 'legs',      'machine'),
+  ('Seated Calf Raise',          'legs',      'machine'),
+  ('Hip Thrust',                 'legs',      'barbell'),
+  ('Hip Abduction',              'legs',      'machine'),
+  ('Hip Adduction',              'legs',      'machine'),
+  ('Overhead Press',             'shoulders', 'barbell'),
+  ('Dumbbell Shoulder Press',    'shoulders', 'dumbbell'),
+  ('Arnold Press',               'shoulders', 'dumbbell'),
+  ('Machine Shoulder Press',     'shoulders', 'machine'),
+  ('Lateral Raise',              'shoulders', 'dumbbell'),
+  ('Machine Lateral Raise',      'shoulders', 'machine'),
+  ('Cable Lateral Raise',        'shoulders', 'cable'),
+  ('Cable Y-Raise',              'shoulders', 'cable'),
+  ('Rear Delt Fly',              'shoulders', 'dumbbell'),
+  ('Reverse Pec Deck',           'shoulders', 'machine'),
+  ('Face Pull',                  'shoulders', 'cable'),
+  ('Barbell Curl',               'arms',      'barbell'),
+  ('EZ-bar Curl',                'arms',      'barbell'),
+  ('Dumbbell Curl',              'arms',      'dumbbell'),
+  ('Incline Dumbbell Curl',      'arms',      'dumbbell'),
+  ('Hammer Curl',                'arms',      'dumbbell'),
+  ('Preacher Curl',              'arms',      'barbell'),
+  ('Cable Curl',                 'arms',      'cable'),
+  ('Triceps Pushdown',           'arms',      'cable'),
+  ('Rope Pushdown',              'arms',      'cable'),
+  ('Overhead Triceps Extension', 'arms',      'dumbbell'),
+  ('Skullcrusher',               'arms',      'barbell'),
+  ('Close-grip Bench Press',     'arms',      'barbell'),
+  ('Triceps Dips',               'arms',      'bodyweight'),
+  ('Plank',                      'core',      'bodyweight'),
+  ('Crunch',                     'core',      'bodyweight'),
+  ('Cable Crunch',               'core',      'cable'),
+  ('Hanging Leg Raise',          'core',      'bodyweight'),
+  ('Leg Raise',                  'core',      'bodyweight'),
+  ('Ab Wheel Rollout',           'core',      'bodyweight'),
+  ('Cable Woodchopper',          'core',      'cable')
+) as v(name, muscle_group, equipment)
+where not exists (select 1 from exercises where is_custom = false);

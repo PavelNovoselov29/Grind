@@ -1,0 +1,397 @@
+/* Tailwind direktivy — sem se "vloží" všechny vygenerované styly. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===========================================================
+   BARVY TÉMAT (CSS proměnné)
+   Hodnoty jsou ve formátu "R G B" (bez čárek) — díky tomu fungují
+   v Tailwindu i průhlednosti (např. bg-card/95). Přepínání témat
+   = nastavení atributu data-theme na <html> (viz src/lib/theme.js).
+   :root je výchozí "Černá".
+   =========================================================== */
+:root {
+  --color-bg: 8 8 8;
+  --color-card: 17 17 17;
+  --color-line: 34 34 34;
+  /* Značkový akcent výchozího tématu — elektrická oranž „grind / oheň". */
+  --color-accent: 255 106 26;
+  --color-accent-dim: 214 74 8;
+
+  /* Sémantické tokeny — sdílené napříč tématy (dřív hardcode hex). */
+  --color-success: 45 199 120; /* splněná série, cíl */
+  --color-danger: 255 69 89; /* smazání, chyba */
+  --color-pr: 255 45 120; /* osobní rekord */
+  --color-gold: 251 191 36; /* XP / medaile */
+
+  /* Pohyb — jednotný ease + délka pro nadpisy, tlačítka, přechody. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 200ms;
+}
+
+/* Téma „Black" — černá se skoro bílým akcentem (jak ukazuje náhled v Settings).
+   Bez tohohle bloku by Black spadl na oranžový :root a všechno bylo oranžové. */
+[data-theme='black'] {
+  --color-bg: 8 8 8;
+  --color-card: 17 17 17;
+  --color-line: 34 34 34;
+  --color-accent: 232 232 232;
+  --color-accent-dim: 176 176 176;
+}
+[data-theme='midnight'] {
+  --color-bg: 6 10 20;
+  --color-card: 13 21 38;
+  --color-line: 30 41 59;
+  --color-accent: 59 130 246;
+  --color-accent-dim: 29 78 216;
+}
+[data-theme='lead'] {
+  --color-bg: 17 17 19;
+  --color-card: 28 28 30;
+  --color-line: 44 44 46;
+  --color-accent: 255 255 255;
+  --color-accent-dim: 209 209 214;
+}
+[data-theme='green'] {
+  --color-bg: 5 10 8;
+  --color-card: 13 26 18;
+  --color-line: 26 46 32;
+  --color-accent: 34 197 94;
+  --color-accent-dim: 22 163 74;
+}
+[data-theme='purple'] {
+  --color-bg: 10 7 16;
+  --color-card: 22 16 31;
+  --color-line: 42 31 58;
+  --color-accent: 168 85 247;
+  --color-accent-dim: 126 34 206;
+}
+[data-theme='orange'] {
+  --color-bg: 15 10 6;
+  --color-card: 31 24 16;
+  --color-line: 58 42 26;
+  --color-accent: 249 115 22;
+  --color-accent-dim: 194 65 12;
+}
+[data-theme='cyan'] {
+  --color-bg: 5 13 16;
+  --color-card: 13 26 31;
+  --color-line: 26 46 54;
+  --color-accent: 34 211 238;
+  --color-accent-dim: 8 145 178;
+}
+[data-theme='neon'] {
+  /* OLED černá + radioaktivní zelená — "cyberpunk dungeon" */
+  --color-bg: 0 0 0;
+  --color-card: 10 13 10;
+  --color-line: 28 36 28;
+  --color-accent: 0 255 65;
+  --color-accent-dim: 0 204 51;
+}
+
+/* Základní nastavení stránky (mobile-first, tmavé téma). */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: rgb(var(--color-bg));
+  /* Jemná záře v barvě tématu shora — appka „dýchá" */
+  background-image: radial-gradient(
+    120% 80% at 50% -10%,
+    rgb(var(--color-accent) / 0.07),
+    transparent 60%
+  );
+  background-attachment: fixed;
+  color: #f2f2f2;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Zabrání "gumovému" přetahování na mobilu */
+  overscroll-behavior: none;
+}
+
+::selection {
+  background: rgb(var(--color-accent) / 0.3);
+}
+
+/* ---- Herní vizuální efekty ---- */
+
+/* Lesklý pruh přejíždějící přes XP bar (shimmer). */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  width: 40%;
+  /* Jeden přejezd při naplnění baru — ne nekonečná smyčka (klidnější UI). */
+  animation: shimmer 1.6s var(--ease-out) 1;
+}
+
+/* Jemné pulzující záření kolem odznaku ranku. */
+@keyframes pulseGlow {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.82;
+    transform: scale(1.03);
+  }
+}
+.rank-glow {
+  /* Jemnější a pomalejší dech — ať nervózně „nebliká". */
+  animation: pulseGlow 5s ease-in-out infinite;
+}
+
+/* ---- Dopaminové efekty (čisté CSS, žádná knihovna) ---- */
+
+/* "Springy pop" — herní pocit odměny (odznak, checkmark). */
+@keyframes pop {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.animate-pop {
+  animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Probliknutí splněné série (zelená záře přejede a zhasne). */
+@keyframes flashSuccess {
+  0% {
+    background-color: rgb(var(--color-success) / 0.25);
+    box-shadow: 0 0 18px rgb(var(--color-success) / 0.5);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+.flash-success {
+  animation: flashSuccess 0.6s ease-out;
+}
+
+/* "PERSONAL RECORD" text — vyletí, podrží, zmizí. */
+@keyframes prPop {
+  0% {
+    transform: translateY(0) scale(0.5);
+    opacity: 0;
+  }
+  25% {
+    transform: translateY(-18px) scale(1.1);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-22px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-46px) scale(0.95);
+    opacity: 0;
+  }
+}
+.animate-pr {
+  animation: prPop 1.3s ease-out forwards;
+}
+
+/* Nabíjecí kruh u rank-upu. */
+@keyframes spinFast {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin-fast {
+  animation: spinFast 0.9s linear infinite;
+}
+
+/* Konfety padající dolů (pro rank-up). */
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-12vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confettiFall linear forwards;
+}
+
+/* Částice vyletující do stran (PR burst). Směr přes --tx/--ty. */
+@keyframes prParticle {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(0);
+    opacity: 0;
+  }
+}
+.pr-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  animation: prParticle 0.8s ease-out forwards;
+}
+
+/* Postupné odkrytí (fade-in zdola) — nadpisy rank-upu. */
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-rise {
+  animation: riseIn 0.5s ease-out both;
+}
+
+/* Vlastní komponentové třídy pomocí @apply (kratší zápis v JSX). */
+@layer components {
+  .btn-primary {
+    /* Výrazné akcentové tlačítko — gradient v barvě tématu + záře.
+       text-bg = tmavý text na světlém akcentu (čitelné ve všech tématech). */
+    @apply text-bg font-bold rounded-2xl px-5 py-3.5
+           transition-all active:scale-[0.97];
+    background-image: linear-gradient(
+      135deg,
+      rgb(var(--color-accent)),
+      rgb(var(--color-accent-dim))
+    );
+    box-shadow: 0 10px 28px -10px rgb(var(--color-accent) / 0.6);
+  }
+  .card {
+    /* Jemný vertikální přechod + vnitřní světlo nahoře = hloubka (elevation 1). */
+    @apply border border-line rounded-2xl p-4;
+    background-image: linear-gradient(
+      180deg,
+      rgb(var(--color-card)),
+      rgb(var(--color-card) / 0.55)
+    );
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset,
+      0 2px 6px rgb(0 0 0 / 0.35), 0 18px 34px -22px rgb(0 0 0 / 0.8);
+  }
+  .input {
+    @apply w-full bg-bg border border-line rounded-xl px-4 py-3
+           text-white placeholder-gray-500 outline-none transition;
+  }
+  .input:focus {
+    border-color: rgb(var(--color-accent));
+    box-shadow: 0 0 0 3px rgb(var(--color-accent) / 0.15);
+  }
+}
+
+/* ---- Designové utility ---- */
+@layer utilities {
+  /* Text vyplněný gradientem (nadpisy, čísla). */
+  .text-gradient {
+    background-image: linear-gradient(
+      120deg,
+      rgb(var(--color-accent)),
+      rgb(var(--color-accent-dim))
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Skleněný (glass) povrch — pro lišty a hero. */
+  .glass {
+    background-color: rgb(var(--color-card) / 0.6);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+  }
+  /* Tenké světlo po horním okraji karty. */
+  .edge-light {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Plynulý nástup obsahu po načtení obrazovky. */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-fade-up {
+  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Pomalu rotující barevná záře za hero kartou. */
+@keyframes auraSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.aura {
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 0deg,
+    transparent,
+    rgb(var(--color-accent) / 0.12),
+    transparent 40%
+  );
+  /* Velmi pomalé, sotva znatelné otáčení — ambient, ne blikačka. */
+  animation: auraSpin 42s linear infinite;
+  pointer-events: none;
+}
+
+/* Respektuj uživatele, kteří nechtějí animace. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .aura,
+  .rank-glow,
+  .shimmer::after {
+    animation: none;
+  }
+}

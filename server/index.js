@@ -1,0 +1,693 @@
+// =============================================================
+//  Grind API server — Express + PostgreSQL (náhrada za Supabase).
+//  Endpointy zrcadlí funkce z frontendu (src/lib/backend.js) a vracejí
+//  data ve stejném tvaru jako lokální režim, aby appka nepoznala rozdíl.
+// =============================================================
+import 'dotenv/config'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import express from 'express'
+import cors from 'cors'
+import { q, one, tx, pool } from './db.js'
+import {
+  hashPassword,
+  verifyPassword,
+  signToken,
+  requireAuth,
+  sessionUser,
+} from './auth.js'
+import { calcVolume, calcWorkoutXp, epley1RM, computeStreak } from './xp.js'
+
+const app = express()
+// Povolíme všechny originy — API běží jen lokálně (localhost) a chráníme ho
+// JWT tokenem, ne cookies. Desktopová appka běží z file:// (origin "null"),
+// takže omezení na jeden origin by ji zablokovalo.
+app.use(cors())
+app.use(express.json({ limit: '1mb' }))
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const asUuid = (v) => (typeof v === 'string' && UUID_RE.test(v) ? v : null)
+const dateKey = (d) => new Date(d).toISOString().slice(0, 10)
+
+// Obalí async handler, aby chyby spadly do error middleware.
+const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
+
+// -------------------------------------------------------------
+//  Zdraví
+// -------------------------------------------------------------
+app.get('/health', h(async (_req, res) => {
+  await q('select 1')
+  res.json({ ok: true })
+}))
+
+// =============================================================
+//  AUTH
+// =============================================================
+app.post('/auth/register', h(async (req, res) => {
+  const email = (req.body.email || '').trim().toLowerCase()
+  const password = req.body.password || ''
+  const username = (req.body.username || '').trim() || email.split('@')[0]
+  if (!email || !password) return res.status(400).json({ error: 'Zadej e-mail a heslo.' })
+
+  const exists = await one('select 1 from users where email=$1', [email])
+  if (exists) return res.status(409).json({ error: 'Tento e-mail už je registrovaný.' })
+  const nameTaken = await one('select 1 from profiles where lower(username)=lower($1)', [username])
+  if (nameTaken) return res.status(409).json({ error: 'Tuto přezdívku už někdo má, zvol jinou.' })
+
+  const user = await tx(async (c) => {
+    const hash = await hashPassword(password)
+    const u = (await c.query(
+      'insert into users (email, password_hash, username) values ($1,$2,$3) returning id, email, username',
+      [email, hash, username]
+    )).rows[0]
+    await c.query('insert into profiles (id, username) values ($1,$2)', [u.id, username])
+    return u
+  })
+  res.json({ token: signToken(user), user: sessionUser(user) })
+}))
+
+app.post('/auth/login', h(async (req, res) => {
+  const email = (req.body.email || '').trim().toLowerCase()
+  const password = req.body.password || ''
+  const user = await one(
+    'select id, email, username, password_hash from users where email=$1',
+    [email]
+  )
+  if (!user || !(await verifyPassword(password, user.password_hash))) {
+    return res.status(401).json({ error: 'Špatný e-mail nebo heslo.' })
+  }
+  res.json({ token: signToken(user), user: sessionUser(user) })
+}))
+
+// Ověření tokenu → vrátí session usera (pro obnovení přihlášení po refreshi).
+// Kontrolujeme i to, že účet v DB pořád existuje — kdyby byl smazaný, token
+// je neplatný (jinak by appka visela na „Couldn't load your profile").
+app.get('/auth/me', requireAuth, h(async (req, res) => {
+  const exists = await one('select 1 from profiles where id=$1', [req.user.id])
+  if (!exists) return res.status(401).json({ error: 'Účet neexistuje.' })
+  res.json({ user: sessionUser(req.user) })
+}))
+
+// =============================================================
+//  PROFIL
+// =============================================================
+app.get('/profile', requireAuth, h(async (req, res) => {
+  const p = await one(
+    'select username, total_xp, current_streak, longest_streak, bodyweight from profiles where id=$1',
+    [req.user.id]
+  )
+  if (!p) return res.status(404).json({ error: 'Profil nenalezen.' })
+  res.json(p)
+}))
+
+app.patch('/profile', requireAuth, h(async (req, res) => {
+  const allowed = ['username', 'total_xp', 'current_streak', 'longest_streak', 'bodyweight']
+  const patch = req.body || {}
+  const keys = Object.keys(patch).filter((k) => allowed.includes(k))
+  if (!keys.length) return res.status(400).json({ error: 'Nic k uložení.' })
+  const sets = keys.map((k, i) => `${k}=$${i + 2}`).join(', ')
+  const vals = keys.map((k) => patch[k])
+  const updated = await one(
+    `update profiles set ${sets} where id=$1 returning username, total_xp, current_streak, longest_streak, bodyweight`,
+    [req.user.id, ...vals]
+  )
+  res.json(updated)
+}))
+
+// =============================================================
+//  CVIKY
+// =============================================================
+app.get('/exercises', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    `select id, name, muscle_group, equipment, is_custom
+       from exercises
+      where is_custom=false or created_by=$1
+      order by name`,
+    [req.user.id]
+  )
+  res.json(rows)
+}))
+
+app.post('/exercises', requireAuth, h(async (req, res) => {
+  const name = (req.body.name || '').trim()
+  if (!name) return res.status(400).json({ error: 'Zadej název cviku.' })
+  const muscle_group = req.body.muscle_group || 'chest'
+  const equipment = req.body.equipment || 'barbell'
+  const dup = await one(
+    'select 1 from exercises where lower(name)=lower($1) and (is_custom=false or created_by=$2)',
+    [name, req.user.id]
+  )
+  if (dup) return res.status(409).json({ error: 'Cvik s tímto názvem už existuje.' })
+  const ex = await one(
+    `insert into exercises (name, muscle_group, equipment, is_custom, created_by)
+     values ($1,$2,$3,true,$4) returning id, name, muscle_group, equipment`,
+    [name, muscle_group, equipment, req.user.id]
+  )
+  res.json(ex)
+}))
+
+app.delete('/exercises/:id', requireAuth, h(async (req, res) => {
+  await q('delete from exercises where id=$1 and created_by=$2', [
+    asUuid(req.params.id),
+    req.user.id,
+  ])
+  res.json({ ok: true })
+}))
+
+// =============================================================
+//  TRÉNINKY
+// =============================================================
+
+// Načte tréninky (volitelně jeden) i s cviky a sériemi ve tvaru lokálního režimu.
+async function loadWorkouts(userId, workoutId) {
+  const params = [userId]
+  let where = 'w.user_id=$1'
+  if (workoutId) {
+    params.push(workoutId)
+    where += ' and w.id=$2'
+  }
+  const workouts = await q(
+    `select id, user_id, name, started_at, finished_at, total_volume, xp_earned
+       from workouts w where ${where} order by w.finished_at desc nulls last`,
+    params
+  )
+  if (!workouts.length) return []
+  const ids = workouts.map((w) => w.id)
+  const rows = await q(
+    `select we.workout_id, we.order_index, we.name as ex_name,
+            s.set_number, s.reps, s.weight, s.rir, s.is_warmup
+       from workout_exercises we
+       left join sets s on s.workout_exercise_id=we.id
+      where we.workout_id = any($1::uuid[])
+      order by we.order_index, s.set_number`,
+    [ids]
+  )
+  // total_volume je v PG `numeric` → ovladač ho vrací jako STRING. Přetypujeme
+  // na číslo, jinak by se v grafech/součtech spojoval jako text.
+  const byWorkout = new Map(
+    workouts.map((w) => [w.id, { ...w, total_volume: Number(w.total_volume) || 0, exercises: [] }])
+  )
+  const exKey = (wid, oi, name) => `${wid}|${oi}|${name}`
+  const exMap = new Map()
+  for (const r of rows) {
+    const key = exKey(r.workout_id, r.order_index, r.ex_name)
+    let ex = exMap.get(key)
+    if (!ex) {
+      ex = { name: r.ex_name, sets: [] }
+      exMap.set(key, ex)
+      byWorkout.get(r.workout_id).exercises.push(ex)
+    }
+    if (r.set_number != null) {
+      ex.sets.push({
+        weight: Number(r.weight) || 0,
+        reps: Number(r.reps) || 0,
+        rir: r.rir,
+        is_warmup: r.is_warmup,
+      })
+    }
+  }
+  return [...byWorkout.values()]
+}
+
+app.get('/workouts', requireAuth, h(async (req, res) => {
+  res.json(await loadWorkouts(req.user.id))
+}))
+
+app.get('/workouts/:id', requireAuth, h(async (req, res) => {
+  const list = await loadWorkouts(req.user.id, asUuid(req.params.id))
+  if (!list.length) return res.status(404).json({ error: 'Trénink nenalezen.' })
+  res.json(list[0])
+}))
+
+// Uloží dokončený trénink — spočítá objem, sérii, PR a XP v jedné transakci.
+app.post('/workouts', requireAuth, h(async (req, res) => {
+  const userId = req.user.id
+  const workout = req.body || {}
+  const exercises = Array.isArray(workout.exercises) ? workout.exercises : []
+  const now = new Date().toISOString()
+  const today = dateKey(now)
+
+  const profile = await one(
+    'select total_xp, current_streak, longest_streak, bodyweight from profiles where id=$1',
+    [userId]
+  )
+  if (!profile) return res.status(404).json({ error: 'Profil nenalezen.' })
+
+  // Které názvy cviků jsou "s vlastní vahou" (přičítá se tělesná váha do objemu).
+  const bwRows = await q("select name from exercises where equipment='bodyweight'")
+  const bwNames = new Set(bwRows.map((r) => r.name))
+  const exForVolume = exercises.map((ex) => ({
+    sets: ex.sets || [],
+    bodyweight: bwNames.has(ex.name),
+  }))
+  const volume = calcVolume(exForVolume, profile.bodyweight)
+
+  // Datum posledního tréninku → série.
+  const last = await one(
+    'select finished_at from workouts where user_id=$1 and finished_at is not null order by finished_at desc limit 1',
+    [userId]
+  )
+  const lastDate = last?.finished_at ? dateKey(last.finished_at) : null
+  const streak = computeStreak(profile.current_streak || 0, lastDate, today)
+  const longest = Math.max(profile.longest_streak || 0, streak)
+
+  // PR: nejlepší odhad 1RM na cvik z historie (před vložením tohoto tréninku).
+  const prevRows = await q(
+    `select we.name, max(s.weight * (1 + s.reps / 30.0)) as e1rm
+       from sets s
+       join workout_exercises we on we.id = s.workout_exercise_id
+       join workouts w on w.id = we.workout_id
+      where w.user_id=$1 and s.is_warmup=false
+      group by we.name`,
+    [userId]
+  )
+  const prevE1 = new Map(prevRows.map((r) => [r.name, Number(r.e1rm) || 0]))
+  let prCount = 0
+  for (const ex of exercises) {
+    const working = (ex.sets || []).filter((s) => !s.is_warmup)
+    const bestE1 = Math.max(0, ...working.map((s) => epley1RM(s.weight, s.reps)))
+    const prev = prevE1.get(ex.name) || 0
+    if (bestE1 > prev && prev > 0) prCount++
+  }
+
+  const xp = calcWorkoutXp({ volume, streak, prCount })
+  const oldXp = profile.total_xp || 0
+  const newXp = oldXp + xp.total
+
+  const saved = await tx(async (c) => {
+    const w = (await c.query(
+      `insert into workouts (user_id, name, started_at, finished_at, total_volume, xp_earned)
+       values ($1,$2,$3,$4,$5,$6) returning id, user_id, name, started_at, finished_at, total_volume, xp_earned`,
+      [userId, workout.name || 'Trénink', workout.started_at || now, now, volume, xp.total]
+    )).rows[0]
+
+    for (let i = 0; i < exercises.length; i++) {
+      const ex = exercises[i]
+      const we = (await c.query(
+        `insert into workout_exercises (workout_id, exercise_id, name, order_index)
+         values ($1,$2,$3,$4) returning id`,
+        [w.id, asUuid(ex.exercise_id), ex.name || '', i]
+      )).rows[0]
+      const sets = ex.sets || []
+      for (let j = 0; j < sets.length; j++) {
+        const s = sets[j]
+        await c.query(
+          `insert into sets (workout_exercise_id, set_number, reps, weight, rir, is_warmup)
+           values ($1,$2,$3,$4,$5,$6)`,
+          [
+            we.id,
+            j + 1,
+            Number(s.reps) || 0,
+            Number(s.weight) || 0,
+            s.rir == null || s.rir === '' ? null : Number(s.rir),
+            !!s.is_warmup,
+          ]
+        )
+      }
+    }
+
+    for (const e of xp.breakdown) {
+      await c.query(
+        'insert into xp_events (user_id, workout_id, amount, reason) values ($1,$2,$3,$4)',
+        [userId, w.id, e.amount, e.reason]
+      )
+    }
+    await c.query(
+      'update profiles set total_xp=$2, current_streak=$3, longest_streak=$4 where id=$1',
+      [userId, newXp, streak, longest]
+    )
+    return w
+  })
+
+  res.json({ workout: saved, xp, prCount, oldXp, newXp })
+}))
+
+// PREVIOUS — poslední výkon u každého cviku (pro progresivní přetížení).
+app.get('/performance/last', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    `select w.finished_at, we.name, we.order_index,
+            s.reps, s.weight, s.rir, s.is_warmup, s.set_number
+       from workouts w
+       join workout_exercises we on we.workout_id = w.id
+       join sets s on s.workout_exercise_id = we.id
+      where w.user_id=$1
+      order by w.finished_at desc, we.order_index, s.set_number`,
+    [req.user.id]
+  )
+  const map = {}
+  const seenAt = {}
+  for (const r of rows) {
+    if (r.is_warmup) continue
+    // Bereme jen nejnovější výskyt cviku (podle finished_at).
+    if (map[r.name] && seenAt[r.name] !== String(r.finished_at)) continue
+    if (!map[r.name]) { map[r.name] = { sets: [], date: r.finished_at }; seenAt[r.name] = String(r.finished_at) }
+    map[r.name].sets.push({
+      weight: Number(r.weight) || 0,
+      reps: Number(r.reps) || 0,
+      rir: r.rir ?? null,
+    })
+  }
+  res.json(map)
+}))
+
+// =============================================================
+//  JÍDLO — proxy na Open Food Facts (server-side, žádné CORS problémy,
+//  funguje i z desktopu file://). Vrací tvar { name, kcal, protein,
+//  carbs, fat } / 100 g, stejný jako lokální databáze potravin.
+// =============================================================
+const OFF = 'https://world.openfoodfacts.org'
+const OFF_UA = 'Grind/1.0 (personal fitness tracker)'
+
+function mapOff(p) {
+  if (!p) return null
+  const n = p.nutriments || {}
+  let kcal = n['energy-kcal_100g']
+  if (kcal == null && n['energy_100g'] != null) kcal = n['energy_100g'] / 4.184
+  if (kcal == null || !isFinite(kcal)) return null
+  const base = (p.product_name || '').trim()
+  if (!base) return null
+  const brand = (p.brands || '').split(',')[0]?.trim()
+  const r1 = (v) => (v == null ? 0 : Math.round(Number(v) * 10) / 10)
+  return {
+    name: (brand ? `${base} · ${brand}` : base).slice(0, 60),
+    kcal: Math.round(kcal),
+    protein: r1(n.proteins_100g),
+    carbs: r1(n.carbohydrates_100g),
+    fat: r1(n.fat_100g),
+    off: true,
+  }
+}
+
+app.get('/food/search', requireAuth, h(async (req, res) => {
+  const q = (req.query.q || '').trim()
+  if (q.length < 2) return res.json([])
+  const url =
+    `${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}` +
+    `&search_simple=1&action=process&json=1&page_size=20` +
+    `&fields=product_name,brands,nutriments`
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': OFF_UA } })
+      if (!r.ok) continue // OFF občas 503 → retry
+      const data = await r.json()
+      const seen = new Set()
+      return res.json(
+        (data.products || []).map(mapOff).filter((f) => f && !seen.has(f.name) && seen.add(f.name))
+      )
+    } catch {
+      /* zkusit znovu / vzdát */
+    }
+  }
+  res.json([])
+}))
+
+app.get('/food/barcode/:code', requireAuth, h(async (req, res) => {
+  const code = String(req.params.code).replace(/\D/g, '')
+  if (!code) return res.json(null)
+  try {
+    const r = await fetch(`${OFF}/api/v2/product/${code}.json?fields=product_name,brands,nutriments`, {
+      headers: { 'User-Agent': OFF_UA },
+    })
+    if (!r.ok) return res.json(null)
+    const data = await r.json()
+    return res.json(data.status === 1 ? mapOff(data.product) : null)
+  } catch {
+    res.json(null)
+  }
+}))
+
+// Nejlepší (pracovní) váha na cvik z historie — pro ranky síly.
+app.get('/lifts', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    `select we.name, max(s.weight) as best
+       from sets s
+       join workout_exercises we on we.id = s.workout_exercise_id
+       join workouts w on w.id = we.workout_id
+      where w.user_id=$1 and s.is_warmup=false and s.weight > 0
+      group by we.name`,
+    [req.user.id]
+  )
+  const map = {}
+  for (const r of rows) map[r.name] = Number(r.best) || 0
+  res.json(map)
+}))
+
+// =============================================================
+//  RUTINY
+// =============================================================
+app.get('/routines', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    'select id, name, emoji, exercises from routines where user_id=$1 order by created_at asc',
+    [req.user.id]
+  )
+  res.json(rows)
+}))
+
+app.post('/routines', requireAuth, h(async (req, res) => {
+  const r = req.body || {}
+  const name = r.name || 'Moje rutina'
+  const emoji = r.emoji || '🏋️'
+  const exercises = JSON.stringify(r.exercises || [])
+  const existing = r.id && !r.builtin ? asUuid(r.id) : null
+  if (existing) {
+    const upd = await one(
+      `update routines set name=$3, emoji=$4, exercises=$5::jsonb
+        where id=$1 and user_id=$2 returning id, name, emoji, exercises`,
+      [existing, req.user.id, name, emoji, exercises]
+    )
+    if (upd) return res.json(upd)
+  }
+  const ins = await one(
+    `insert into routines (user_id, name, emoji, exercises)
+     values ($1,$2,$3,$4::jsonb) returning id, name, emoji, exercises`,
+    [req.user.id, name, emoji, exercises]
+  )
+  res.json(ins)
+}))
+
+app.delete('/routines/:id', requireAuth, h(async (req, res) => {
+  await q('delete from routines where id=$1 and user_id=$2', [
+    asUuid(req.params.id),
+    req.user.id,
+  ])
+  res.json({ ok: true })
+}))
+
+// =============================================================
+//  TĚLESNÁ VÁHA
+// =============================================================
+app.get('/bodyweight', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    'select to_char(date, \'YYYY-MM-DD\') as date, weight from bodyweight_log where user_id=$1 order by date asc',
+    [req.user.id]
+  )
+  res.json(rows.map((r) => ({ date: r.date, weight: Number(r.weight) })))
+}))
+
+app.post('/bodyweight', requireAuth, h(async (req, res) => {
+  const w = Number(req.body.weight)
+  if (!w || w <= 0) return res.status(400).json({ error: 'Zadej platnou váhu.' })
+  const dkey = dateKey(req.body.date || new Date())
+  await tx(async (c) => {
+    await c.query(
+      `insert into bodyweight_log (user_id, date, weight) values ($1,$2,$3)
+       on conflict (user_id, date) do update set weight=excluded.weight`,
+      [req.user.id, dkey, w]
+    )
+    const latest = (await c.query(
+      'select weight from bodyweight_log where user_id=$1 order by date desc limit 1',
+      [req.user.id]
+    )).rows[0]
+    await c.query('update profiles set bodyweight=$2 where id=$1', [
+      req.user.id,
+      latest ? latest.weight : null,
+    ])
+  })
+  res.json({ date: dkey, weight: w })
+}))
+
+app.delete('/bodyweight/:date', requireAuth, h(async (req, res) => {
+  await tx(async (c) => {
+    await c.query('delete from bodyweight_log where user_id=$1 and date=$2', [
+      req.user.id,
+      req.params.date,
+    ])
+    const latest = (await c.query(
+      'select weight from bodyweight_log where user_id=$1 order by date desc limit 1',
+      [req.user.id]
+    )).rows[0]
+    await c.query('update profiles set bodyweight=$2 where id=$1', [
+      req.user.id,
+      latest ? latest.weight : null,
+    ])
+  })
+  res.json({ ok: true })
+}))
+
+// =============================================================
+//  MÍRY TĚLA
+// =============================================================
+app.get('/measurements', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    'select to_char(date, \'YYYY-MM-DD\') as date, values from measurements where user_id=$1 order by date asc',
+    [req.user.id]
+  )
+  res.json(rows.map((r) => ({ date: r.date, ...r.values })))
+}))
+
+app.post('/measurements', requireAuth, h(async (req, res) => {
+  const fields = req.body || {}
+  const dkey = dateKey(fields.date || new Date())
+  const clean = {}
+  for (const [k, v] of Object.entries(fields)) {
+    if (k === 'date') continue
+    const n = Number(v)
+    if (n > 0) clean[k] = n
+  }
+  if (!Object.keys(clean).length) return res.status(400).json({ error: 'Zadej aspoň jednu míru.' })
+  const merged = await tx(async (c) => {
+    const existing = (await c.query(
+      'select values from measurements where user_id=$1 and date=$2',
+      [req.user.id, dkey]
+    )).rows[0]
+    const m = { ...(existing?.values || {}), ...clean }
+    await c.query(
+      `insert into measurements (user_id, date, values) values ($1,$2,$3::jsonb)
+       on conflict (user_id, date) do update set values=excluded.values`,
+      [req.user.id, dkey, JSON.stringify(m)]
+    )
+    return m
+  })
+  res.json({ date: dkey, ...merged })
+}))
+
+app.delete('/measurements/:date', requireAuth, h(async (req, res) => {
+  await q('delete from measurements where user_id=$1 and date=$2', [
+    req.user.id,
+    req.params.date,
+  ])
+  res.json({ ok: true })
+}))
+
+// =============================================================
+//  VÝŽIVA
+// =============================================================
+app.get('/nutrition/goal', requireAuth, h(async (req, res) => {
+  const g = await one(
+    'select calories, protein, carbs, fat from nutrition_goals where user_id=$1',
+    [req.user.id]
+  )
+  res.json(g || null)
+}))
+
+app.put('/nutrition/goal', requireAuth, h(async (req, res) => {
+  const g = req.body || {}
+  const clean = {
+    calories: Math.round(Number(g.calories) || 0),
+    protein: Math.round(Number(g.protein) || 0),
+    carbs: Math.round(Number(g.carbs) || 0),
+    fat: Math.round(Number(g.fat) || 0),
+  }
+  const saved = await one(
+    `insert into nutrition_goals (user_id, calories, protein, carbs, fat)
+     values ($1,$2,$3,$4,$5)
+     on conflict (user_id) do update set
+       calories=excluded.calories, protein=excluded.protein,
+       carbs=excluded.carbs, fat=excluded.fat
+     returning calories, protein, carbs, fat`,
+    [req.user.id, clean.calories, clean.protein, clean.carbs, clean.fat]
+  )
+  res.json(saved)
+}))
+
+app.get('/nutrition/food', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    `select id, to_char(date, 'YYYY-MM-DD') as date, name, grams, kcal, protein, carbs, fat
+       from food_log where user_id=$1 order by created_at asc`,
+    [req.user.id]
+  )
+  res.json(rows.map((r) => ({
+    id: r.id,
+    date: r.date,
+    name: r.name,
+    grams: r.grams == null ? null : Number(r.grams),
+    kcal: r.kcal,
+    protein: Number(r.protein),
+    carbs: Number(r.carbs),
+    fat: Number(r.fat),
+  })))
+}))
+
+app.post('/nutrition/food', requireAuth, h(async (req, res) => {
+  const e = req.body || {}
+  const row = await one(
+    `insert into food_log (user_id, date, name, grams, kcal, protein, carbs, fat)
+     values ($1,$2,$3,$4,$5,$6,$7,$8)
+     returning id, to_char(date, 'YYYY-MM-DD') as date, name, grams, kcal, protein, carbs, fat`,
+    [
+      req.user.id,
+      dateKey(e.date || new Date()),
+      (e.name || 'Jídlo').trim() || 'Jídlo',
+      Number(e.grams) > 0 ? Number(e.grams) : null,
+      Math.round(Number(e.kcal) || 0),
+      Math.round((Number(e.protein) || 0) * 10) / 10,
+      Math.round((Number(e.carbs) || 0) * 10) / 10,
+      Math.round((Number(e.fat) || 0) * 10) / 10,
+    ]
+  )
+  res.json({
+    ...row,
+    grams: row.grams == null ? null : Number(row.grams),
+    protein: Number(row.protein),
+    carbs: Number(row.carbs),
+    fat: Number(row.fat),
+  })
+}))
+
+app.delete('/nutrition/food/:id', requireAuth, h(async (req, res) => {
+  await q('delete from food_log where id=$1 and user_id=$2', [
+    asUuid(req.params.id),
+    req.user.id,
+  ])
+  res.json({ ok: true })
+}))
+
+// -------------------------------------------------------------
+//  Frontend — server oddává i sestavenou appku z ../dist, takže na jednom
+//  adrese běží web I API (ideální pro tunel / hosting). App používá
+//  HashRouter, takže stačí odbavit index.html na „/" + statické assety.
+// -------------------------------------------------------------
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const DIST = path.join(__dirname, '..', 'dist')
+app.use(express.static(DIST))
+
+// -------------------------------------------------------------
+//  Error middleware
+// -------------------------------------------------------------
+app.use((err, _req, res, _next) => {
+  console.error(err)
+  res.status(500).json({ error: err.message || 'Serverová chyba.' })
+})
+
+// Aplikuje schéma (idempotentní — create table if not exists, seed jen když
+// prázdno). Díky tomu produkční DB (Render/Neon) nepotřebuje ruční krok.
+async function ensureSchema() {
+  const sqlPath = path.join(__dirname, 'schema.sql')
+  const sql = fs.readFileSync(sqlPath, 'utf8')
+  await pool.query(sql)
+  console.log('Schéma připraveno.')
+}
+
+const PORT = process.env.PORT || 4000
+ensureSchema()
+  .then(() => {
+    app.listen(PORT, () => console.log(`Grind API běží na portu ${PORT}`))
+  })
+  .catch((err) => {
+    console.error('Inicializace schématu selhala:', err)
+    process.exit(1)
+  })
+
+process.on('SIGTERM', () => pool.end())

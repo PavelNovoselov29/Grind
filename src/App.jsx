@@ -1,0 +1,81 @@
+// Hlavní komponenta — routování (přepínání obrazovek) a ochrana stránek.
+import { Navigate, Route, Routes, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from './context/AuthContext'
+import BottomNav from './components/BottomNav'
+import Onboarding from './components/Onboarding'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import Home from './pages/Home'
+import Dashboard from './pages/Dashboard'
+import BuildWorkout from './pages/BuildWorkout'
+import ActiveWorkout from './pages/ActiveWorkout'
+import History from './pages/History'
+import Stats from './pages/Stats'
+import Profile from './pages/Profile'
+import Settings from './pages/Settings'
+import Nutrition from './pages/Nutrition'
+import WorkoutDetail from './pages/WorkoutDetail'
+import RankGallery from './pages/RankGallery'
+import RankPreview from './pages/RankPreview'
+
+// "Strážce" chráněných stránek: bez přihlášení přesměruje na /login.
+function RequireAuth({ children }) {
+  const { session, loading } = useAuth()
+  if (loading) return <p className="p-6 text-gray-400">Loading…</p>
+  if (!session) return <Navigate to="/login" replace />
+  return children
+}
+
+// Layout sekcí: obsah stránky + spodní navigační lišta (s odsazením, ať ji
+// obsah nezakryje). Rozcestník ji záměrně nepoužívá — je čistě celoobrazovkový.
+// Během aktivního tréninku lištu skrýváme, ať uživatel omylem neodejde z rozdělaného
+// tréninku a nepletl se „+" se „Start workout".
+function ProtectedLayout() {
+  const { pathname } = useLocation()
+  const hideNav = pathname === '/workout/active'
+  return (
+    <RequireAuth>
+      <div className={`min-h-full ${hideNav ? '' : 'pb-28'}`}>
+        <Outlet />
+        {!hideNav && <BottomNav />}
+      </div>
+    </RequireAuth>
+  )
+}
+
+export default function App() {
+  return (
+    <>
+      <Routes>
+      {/* Veřejné stránky */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      {/* Veřejný náhled designu ranků (bez přihlášení) */}
+      <Route path="/rank-preview" element={<RankPreview />} />
+
+      {/* Rozcestník + Výživa — bez spodní lišty (lišta patří jen do Tréninku) */}
+      <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+      <Route path="/nutrition" element={<RequireAuth><Nutrition /></RequireAuth>} />
+
+      {/* Chráněné sekce (jen po přihlášení) — se spodní lištou */}
+      <Route element={<ProtectedLayout />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/workout/new" element={<BuildWorkout />} />
+        <Route path="/workout/active" element={<ActiveWorkout />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/history/:id" element={<WorkoutDetail />} />
+        <Route path="/stats" element={<Stats />} />
+        <Route path="/ranks" element={<RankGallery />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/settings" element={<Settings />} />
+      </Route>
+
+      {/* Cokoli neznámého → domů */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+
+      {/* Uvítací onboarding pro nový účet (sám se skryje, když už proběhl) */}
+      <Onboarding />
+    </>
+  )
+}
