@@ -1,0 +1,98 @@
+# =============================================================
+#  Codemagic CI/CD — staví Grind pro App Store i Google Play
+#  v cloudu (iOS build běží na cloudovém Macu → NEpotřebuješ Mac).
+#
+#  Jak to rozjet (codemagic.io, free tier ~500 build min/měsíc):
+#   1) Přihlas se přes GitHub, přidej repo PavelNovoselov29/Grind.
+#   2) iOS: v Codemagic → Teams → Integrations připoj App Store Connect
+#      API key (vytvoříš v App Store Connect → Users and Access → Keys).
+#      Bundle ID `com.pavelnovoselov.grind` zaregistruj na Apple Developeru.
+#   3) Android: nahraj upload-keystore.jks do Codemagic (Environment
+#      variables, skupina `android_signing`, viz níže) + hodnoty hesel.
+#   4) Nastav VITE_API_URL na URL hostovaného backendu (Render).
+#   5) Spusť workflow. Artefakty (.aab / .ipa) stáhneš, nebo je necháš
+#      publikovat rovnou do konzolí (odkomentuj `publishing`).
+# =============================================================
+
+workflows:
+  # ---------- ANDROID (Google Play) ----------
+  android:
+    name: Grind Android
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      groups:
+        - android_signing   # CM_KEYSTORE, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
+      vars:
+        VITE_API_URL: "https://REPLACE_WITH_RENDER_URL.onrender.com"
+      node: 20
+      java: 17
+    scripts:
+      - name: Install deps & build web (mobile mode)
+        script: |
+          npm ci
+          echo "VITE_API_URL=$VITE_API_URL" > .env.mobile
+          npm run build:mobile
+          npx cap sync android
+      - name: Set up keystore
+        script: |
+          echo $CM_KEYSTORE | base64 --decode > android/upload-keystore.jks
+          cat > android/keystore.properties <<EOF
+          storeFile=../upload-keystore.jks
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          keyPassword=$CM_KEY_PASSWORD
+          EOF
+      - name: Build release AAB
+        script: |
+          cd android
+          ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/**/*.aab
+    # publishing:
+    #   google_play:
+    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    #     track: internal
+
+  # ---------- iOS (App Store) — běží na cloudovém Macu ----------
+  ios:
+    name: Grind iOS
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: "Grind ASC key"   # název integrace z Codemagic UI
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.pavelnovoselov.grind
+      vars:
+        VITE_API_URL: "https://REPLACE_WITH_RENDER_URL.onrender.com"
+        BUNDLE_ID: "com.pavelnovoselov.grind"
+      node: 20
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install deps & build web (mobile mode)
+        script: |
+          npm ci
+          echo "VITE_API_URL=$VITE_API_URL" > .env.mobile
+          npm run build:mobile
+          npx cap sync ios
+      - name: Install CocoaPods
+        script: |
+          cd ios/App && pod install
+      - name: Set up code signing
+        script: |
+          xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          cd ios/App
+          xcode-project build-ipa \
+            --workspace App.xcworkspace \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    # publishing:
+    #   app_store_connect:
+    #     auth: integration
+    #     submit_to_testflight: true

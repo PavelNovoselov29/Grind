@@ -6,11 +6,14 @@ import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext'
 import { initTheme } from './lib/theme'
 import { I18nProvider, getSavedLang } from './lib/i18n'
+import { initNative } from './lib/native'
 
 // Nastav uložené barevné téma hned na začátku (před vykreslením).
 initTheme()
 // Nastav jazyk dokumentu podle uložené volby.
 document.documentElement.setAttribute('lang', getSavedLang())
+// Nativní (mobilní) inicializace — na webu/desktopu se přeskočí.
+initNative()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

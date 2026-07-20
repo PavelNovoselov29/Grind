@@ -7,15 +7,26 @@ import { VitePWA } from 'vite-plugin-pwa'
 // SINGLE_FILE=1 → sbalí celou appku do jednoho index.html (inline JS/CSS),
 // aby fungovala i po dvojkliku (file://) jako samostatná desktopová appka.
 // V tom režimu se PWA (service worker) VYPÍNÁ — z file:// nedává smysl.
-const singleFile = process.env.SINGLE_FILE === '1'
+//
+// `--mode mobile` (vite build --mode mobile) → build pro Capacitor (Android/iOS).
+// Capacitor obsluhuje appku z lokálního http serveru ve webview, takže:
+//  - base musí být RELATIVNÍ (./), assety se načítají z balíčku appky,
+//  - PWA service worker se VYPÍNÁ (ve webview zbytečný a plete caching),
+//  - API URL se bere z `.env.mobile` (absolutní https na hostovaný backend —
+//    same-origin režim tu NEfunguje, appka běží z capacitor://localhost).
+export default defineConfig(({ mode }) => {
+  const singleFile = process.env.SINGLE_FILE === '1'
+  const mobile = mode === 'mobile'
 
-export default defineConfig({
-  // Desktop (file://) potřebuje relativní cesty; hostovaná PWA běží z rootu domény.
-  base: singleFile ? './' : '/',
+  return {
+  // Desktop (file://) i mobil (Capacitor webview) potřebují relativní cesty;
+  // hostovaná PWA běží z rootu domény.
+  base: singleFile || mobile ? './' : '/',
   plugins: [
     react(),
-    ...(singleFile
-      ? [viteSingleFile()]
+    ...(singleFile ? [viteSingleFile()] : []),
+    ...(singleFile || mobile
+      ? []
       : [
           VitePWA({
             registerType: 'autoUpdate',
@@ -72,4 +83,5 @@ export default defineConfig({
           }),
         ]),
   ],
+  }
 })
