@@ -561,9 +561,9 @@ function GoalModal({ goal, bodyweight, onSave, onClose }) {
             ['fat', 'Fat (g)'],
           ].map(([k, label]) => (
             <div key={k}>
-              <label className="mb-1 block text-xs text-gray-500">{label}</label>
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-400">{label}</label>
               <input
-                className="input py-2 text-center text-lg font-bold"
+                className="input py-3.5 text-center text-2xl font-black"
                 type="number"
                 inputMode="decimal"
                 value={g[k]}

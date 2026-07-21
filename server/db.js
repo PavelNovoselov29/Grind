@@ -4,10 +4,16 @@ import pg from 'pg'
 
 const { Pool } = pg
 
+const connectionString =
+  process.env.DATABASE_URL || 'postgres://postgres:grind@127.0.0.1:5432/grind'
+
+// Cloud DB (Neon/Render) vyžaduje SSL; lokální Postgres ne. rejectUnauthorized:false
+// = šifrované spojení bez ověřování CA (Neon/Render mají vlastní cert chain).
+const isRemote = !/localhost|127\.0\.0\.1/.test(connectionString)
+
 export const pool = new Pool({
-  connectionString:
-    process.env.DATABASE_URL ||
-    'postgres://postgres:grind@127.0.0.1:5432/grind',
+  connectionString,
+  ssl: isRemote ? { rejectUnauthorized: false } : false,
 })
 
 // Krátká pomůcka: query s parametry → řádky.

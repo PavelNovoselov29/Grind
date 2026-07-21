@@ -1,13 +1,17 @@
 # =============================================================
-#  Render Blueprint — nasadí celý Grind jedním kliknutím:
-#  jedna web služba (Node = API + oddává i sestavený frontend)
-#  + jedna PostgreSQL databáze. Vše se propojí automaticky.
+#  Render Blueprint — nasadí celý Grind jako JEDNU web službu
+#  (Node = API + oddává i sestavený frontend/PWA).
+#
+#  Databáze: PERMANENTNÍ Neon PostgreSQL (mimo Render), aby
+#  nevypršela jako Render free Postgres (~30 dní). DATABASE_URL
+#  se zadává ručně v Render dashboardu (Neon connection string).
 #
 #  Jak použít:
 #   1) Kód pushni na GitHub.
-#   2) render.com → New → Blueprint → vyber repo → Apply.
-#  Render sám postaví frontend, vytvoří DB, spustí server.
-#  Server při startu aplikuje schéma (idempotentně).
+#   2) Vytvoř Neon projekt → zkopíruj connection string (pooled, s ?sslmode=require).
+#   3) render.com → New → Blueprint → vyber repo → Apply.
+#   4) Render se zeptá na DATABASE_URL → vlož Neon connection string.
+#  Server při startu aplikuje schéma (idempotentně) → tabulky vzniknou samy.
 # =============================================================
 services:
   - type: web
@@ -21,19 +25,13 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "20"
-      # Frontend se staví se same-origin API (server oddává i web).
+      # Frontend se staví se same-origin API (server oddává i web/PWA).
       - key: VITE_API_MODE
         value: "1"
       # Tajný klíč pro JWT — Render vygeneruje náhodný.
       - key: JWT_SECRET
         generateValue: true
-      # Připojení k databázi z blueprintu níže.
+      # Neon connection string — zadá se ručně při Apply (Render se zeptá).
+      # sync:false = Render ho nepřepíše a bere ho z dashboardu.
       - key: DATABASE_URL
-        fromDatabase:
-          name: grind-db
-          property: connectionString
-
-databases:
-  - name: grind-db
-    plan: free
-    region: frankfurt
+        sync: false
