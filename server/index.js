@@ -661,6 +661,13 @@ app.delete('/nutrition/food/:id', requireAuth, h(async (req, res) => {
 // -------------------------------------------------------------
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST = path.join(__dirname, '..', 'dist')
+
+// Privacy policy — veřejná stránka vyžadovaná App Store i Google Play.
+// Servíruje se přímo serverem, takže URL je https://<host>/privacy.
+app.get('/privacy', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'privacy.html'))
+})
+
 app.use(express.static(DIST))
 
 // -------------------------------------------------------------
