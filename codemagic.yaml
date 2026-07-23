@@ -24,7 +24,7 @@ workflows:
       groups:
         - android_signing   # CM_KEYSTORE, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
       vars:
-        VITE_API_URL: "https://REPLACE_WITH_RENDER_URL.onrender.com"
+        VITE_API_URL: "https://grind-kene.onrender.com"
       node: 20
       java: 17
     scripts:
@@ -66,7 +66,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.pavelnovoselov.grind
       vars:
-        VITE_API_URL: "https://REPLACE_WITH_RENDER_URL.onrender.com"
+        VITE_API_URL: "https://grind-kene.onrender.com"
         BUNDLE_ID: "com.pavelnovoselov.grind"
       node: 20
       xcode: latest
