@@ -92,7 +92,11 @@ workflows:
             --scheme App
     artifacts:
       - build/ios/ipa/*.ipa
-    # publishing:
-    #   app_store_connect:
-    #     auth: integration
-    #     submit_to_testflight: true
+    publishing:
+      # Po úspěšném buildu nahraje .ipa rovnou na TestFlight.
+      # Vyžaduje připojenou App Store Connect integraci (viz `integrations` výše).
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # Zatím se nepodává ke schválení do App Store — jen TestFlight (beta).
+        submit_to_app_store: false
