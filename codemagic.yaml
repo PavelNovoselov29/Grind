@@ -68,6 +68,12 @@ workflows:
       vars:
         VITE_API_URL: "https://grind-kene.onrender.com"
         BUNDLE_ID: "com.pavelnovoselov.grind"
+        TEAM_ID: "59386RG9LS"           # Apple Developer Team ID
+        # Číselné Apple ID appky z App Store Connect (App Information →
+        # General Information → Apple ID, např. 6740000000). Když ho vyplníš,
+        # Codemagic si sám zjistí poslední build number a přičte +1 (nikdy
+        # neodmítnutý upload). Když necháš prázdné, použije se build z projektu.
+        APP_STORE_APPLE_ID: ""
       node: 20
       xcode: latest
       cocoapods: default
@@ -84,6 +90,23 @@ workflows:
       - name: Set up code signing
         script: |
           xcode-project use-profiles
+      - name: Auto-increment build number
+        script: |
+          cd ios/App
+          # Zjisti nejvyšší build number už nahraný na TestFlight a přičti +1,
+          # ať Apple upload nikdy neodmítne kvůli duplicitnímu build number.
+          # Když APP_STORE_APPLE_ID není vyplněné, necháme build z projektu.
+          if [ -n "$APP_STORE_APPLE_ID" ]; then
+            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo "")
+            if [ -n "$LATEST" ]; then
+              echo "Poslední build na TestFlightu: $LATEST → nastavuji $(($LATEST + 1))"
+              agvtool new-version -all $(($LATEST + 1))
+            else
+              echo "Nepodařilo se zjistit poslední build — používám build number z projektu."
+            fi
+          else
+            echo "APP_STORE_APPLE_ID není nastaveno — používám build number z projektu."
+          fi
       - name: Build IPA
         script: |
           cd ios/App
