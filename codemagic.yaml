@@ -25,7 +25,7 @@ workflows:
         - android_signing   # CM_KEYSTORE, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
       vars:
         VITE_API_URL: "https://grind-kene.onrender.com"
-      node: 20
+      node: 22
       java: 17
     scripts:
       - name: Install deps & build web (mobile mode)
@@ -71,7 +71,7 @@ workflows:
         # řádek `APP_STORE_APPLE_ID: "6740000000"`, Codemagic si sám zjistí
         # poslední build number a přičte +1 (upload nikdy neodmítnut). Bez něj
         # se použije build number z projektu (ios/App/App.xcodeproj).
-      node: 20
+      node: 22
       xcode: latest
       cocoapods: default
     scripts:
