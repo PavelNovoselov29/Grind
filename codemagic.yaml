@@ -62,9 +62,6 @@ workflows:
     integrations:
       app_store_connect: "Grind ASC key"   # název integrace z Codemagic UI
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.pavelnovoselov.grind
       vars:
         VITE_API_URL: "https://grind-kene.onrender.com"
         BUNDLE_ID: "com.pavelnovoselov.grind"
@@ -89,6 +86,14 @@ workflows:
           cd ios/App && pod install
       - name: Set up code signing
         script: |
+          # Ruční podpis přes App Store Connect API klíč (integrace "Grind ASC
+          # key"). --create je klíčové: když certifikát/profil ještě neexistují
+          # (náš případ „No matching profiles found"), Codemagic je sám vytvoří.
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
           xcode-project use-profiles
       - name: Auto-increment build number
         script: |
