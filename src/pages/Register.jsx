@@ -1,8 +1,9 @@
 // Obrazovka registrace nového účtu.
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { TrophyIcon } from '../components/icons'
+import { onWaking, warmUp } from '../lib/api'
 
 export default function Register() {
   const { register } = useAuth()
@@ -13,6 +14,14 @@ export default function Register() {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
+  const [waking, setWaking] = useState(false)
+
+  // Probuď server při otevření obrazovky a poslouchej, jestli se zrovna
+  // rozjíždí (cold start Renderu), ať můžeme ukázat hlášku místo zamrznutí.
+  useEffect(() => {
+    warmUp()
+    return onWaking(setWaking)
+  }, [])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -86,8 +95,13 @@ export default function Register() {
         />
         {error && <p className="text-sm text-accent">{error}</p>}
         {info && <p className="text-sm text-gold">{info}</p>}
+        {waking && !error && (
+          <p className="text-sm text-gray-400">
+            Waking up the server… this can take up to a minute on the first try.
+          </p>
+        )}
         <button className="btn-primary w-full" disabled={loading}>
-          {loading ? 'Creating…' : 'Sign up'}
+          {loading ? (waking ? 'Waking up server…' : 'Creating…') : 'Sign up'}
         </button>
       </form>
 

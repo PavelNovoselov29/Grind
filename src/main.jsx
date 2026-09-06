@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext'
 import { initTheme } from './lib/theme'
 import { I18nProvider, getSavedLang } from './lib/i18n'
 import { initNative } from './lib/native'
+import { warmUp } from './lib/api'
 
 // Nastav uložené barevné téma hned na začátku (před vykreslením).
 initTheme()
@@ -14,6 +15,9 @@ initTheme()
 document.documentElement.setAttribute('lang', getSavedLang())
 // Nativní (mobilní) inicializace — na webu/desktopu se přeskočí.
 initNative()
+// Probuď backend hned při startu (Render free tier server uspává). Než
+// uživatel vyplní přihlášení/registraci, server je už nažhavený. Nic neblokuje.
+warmUp()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

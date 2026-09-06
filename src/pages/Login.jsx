@@ -1,9 +1,10 @@
 // Obrazovka přihlášení.
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { LOCAL_MODE } from '../lib/backend'
 import { DumbbellIcon } from '../components/icons'
+import { onWaking, warmUp } from '../lib/api'
 
 export default function Login() {
   const { login, guest } = useAuth()
@@ -12,6 +13,13 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [waking, setWaking] = useState(false)
+
+  // Probuď server při otevření obrazovky a sleduj cold start (viz Register).
+  useEffect(() => {
+    warmUp()
+    return onWaking(setWaking)
+  }, [])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -74,8 +82,13 @@ export default function Login() {
           required
         />
         {error && <p className="text-sm text-accent">{error}</p>}
+        {waking && !error && (
+          <p className="text-sm text-gray-400">
+            Waking up the server… this can take up to a minute on the first try.
+          </p>
+        )}
         <button className="btn-primary w-full" disabled={loading}>
-          {loading ? 'Logging in…' : 'Log in'}
+          {loading ? (waking ? 'Waking up server…' : 'Logging in…') : 'Log in'}
         </button>
       </form>
 

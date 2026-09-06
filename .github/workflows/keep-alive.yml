@@ -1,0 +1,37 @@
+# =============================================================
+#  Keep backend awake — drží Render free-tier server vzhůru.
+#
+#  Render free tier uspí server po ~15 min nečinnosti a studený start
+#  pak trvá 30-50 s (nový uživatel to při registraci vnímá jako zamrznutí).
+#  Tenhle workflow každých 10 min pingne /health, takže server nikdy neusne.
+#  Běží zdarma na GitHub Actions.
+#
+#  Pozn.: GitHub scheduled workflow se po ~60 dnech NEČINNOSTI repa vypne —
+#  stačí občas do repa pushnout, nebo workflow spustit ručně (tlačítko
+#  "Run workflow" v záložce Actions), aby zase běžel.
+# =============================================================
+name: Keep backend awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *' # každých 10 minut
+  workflow_dispatch: {} # umožní ruční spuštění z GitHub UI
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health (s trpělivostí na cold start)
+        run: |
+          URL="https://grind-kene.onrender.com/health"
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 "$URL" || echo "000")
+            echo "Pokus $i: HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "Server je vzhůru."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Server neodpověděl 200 ani po několika pokusech."
+          exit 1
