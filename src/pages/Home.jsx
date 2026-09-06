@@ -11,6 +11,7 @@ import {
 } from '../lib/backend'
 import { DumbbellIcon, AppleIcon, ChevronRight, FlameIcon } from '../components/icons'
 import { useI18n } from '../lib/i18n'
+import { useCountUp } from '../lib/useCountUp'
 
 function todayKey() {
   const d = new Date()
@@ -22,6 +23,10 @@ export default function Home() {
   const { t } = useI18n()
   const { user } = useAuth()
   const [stats, setStats] = useState(null) // { streak, workouts, kcal, goal }
+  // Plynulé narolování čísel při načtení (premium detail).
+  const streak = useCountUp(stats?.streak ?? 0)
+  const workouts = useCountUp(stats?.workouts ?? 0)
+  const kcal = useCountUp(stats?.kcal ?? 0)
 
   useEffect(() => {
     if (!user) return
@@ -82,10 +87,10 @@ export default function Home() {
             {stats && (
               <div className="mb-3 flex items-center gap-3 text-sm font-bold">
                 <span className="flex items-center gap-1">
-                  <FlameIcon size={15} /> {stats.streak} day{stats.streak === 1 ? '' : 's'}
+                  <FlameIcon size={15} /> {streak} day{stats.streak === 1 ? '' : 's'}
                 </span>
                 <span className="opacity-60">·</span>
-                <span>{stats.workouts} workout{stats.workouts === 1 ? '' : 's'}</span>
+                <span className="tabular-nums">{workouts} workout{stats.workouts === 1 ? '' : 's'}</span>
               </div>
             )}
             <span className="block text-3xl font-black">{t('home.training')}</span>
@@ -120,7 +125,7 @@ export default function Home() {
             {stats && (
               <div className="mb-3 text-sm font-bold text-accent">
                 {stats.goal
-                  ? `${stats.kcal} / ${stats.goal} kcal today`
+                  ? `${kcal} / ${stats.goal} kcal today`
                   : 'Set your daily goal'}
               </div>
             )}

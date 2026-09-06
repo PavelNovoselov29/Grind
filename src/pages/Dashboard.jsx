@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
+import { useCountUp } from '../lib/useCountUp'
 import {
   PlayIcon,
   FlameIcon,
@@ -51,6 +52,8 @@ export default function Dashboard() {
     })
   }, [user?.id])
 
+  const streak = useCountUp(profile?.current_streak ?? 0)
+
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
   if (error) return <p className="p-6 text-accent">{error}</p>
 
@@ -77,9 +80,9 @@ export default function Dashboard() {
             <span className="text-gradient">{profile?.username || 'lifter'}</span>
           </h1>
         </div>
-        <div className="flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-2 text-sm font-bold text-white">
+        <div className="flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-2 text-sm font-bold text-white tabular-nums">
           <FlameIcon size={16} className="text-orange-400" />
-          {profile?.current_streak ?? 0}
+          {streak}
         </div>
       </header>
 
@@ -229,13 +232,14 @@ export default function Dashboard() {
 }
 
 function MiniStat({ icon, label, value }) {
+  const shown = useCountUp(value)
   return (
     <div className="card flex items-center gap-3">
       <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-accent">
         {icon}
       </span>
       <div>
-        <p className="text-xl font-bold leading-none text-white">{value}</p>
+        <p className="text-xl font-bold leading-none text-white tabular-nums">{shown}</p>
         <p className="mt-1 text-xs text-gray-500">{label}</p>
       </div>
     </div>

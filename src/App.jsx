@@ -36,7 +36,11 @@ function ProtectedLayout() {
   return (
     <RequireAuth>
       <div className={`min-h-full ${hideNav ? '' : 'pb-28'}`}>
-        <Outlet />
+        {/* Klíč = cesta → při přepnutí sekce se obsah plynule přehraje,
+            zatímco spodní lišta zůstává na místě (necuká). */}
+        <div key={pathname} className="route-view">
+          <Outlet />
+        </div>
         {!hideNav && <BottomNav />}
       </div>
     </RequireAuth>

@@ -28,15 +28,19 @@ export default function BottomNav() {
         {/* Prostřední akce — „+" spustí rovnou aktivní trénink. */}
         <button
           onClick={() => navigate('/workout/active')}
-          className="-mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-bg transition-transform active:scale-95"
+          className="group -mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-bg transition-transform duration-200 ease-out will-change-transform hover:scale-105 active:scale-90"
           style={{
             backgroundImage:
               'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
             boxShadow: '0 10px 28px -6px rgb(var(--color-accent) / 0.65)',
+            transitionTimingFunction: 'var(--ease-spring)',
           }}
           aria-label={t('nav.startWorkout')}
         >
-          <PlusIcon size={28} />
+          <PlusIcon
+            size={28}
+            className="transition-transform duration-300 group-hover:rotate-90"
+          />
         </button>
 
         {/* Pravá skupina */}
@@ -61,19 +65,31 @@ function Tab({ to, label, Icon }) {
     >
       {({ isActive }) => (
         <span
-          className="flex flex-col items-center gap-1 transition-all duration-200"
+          className="flex flex-col items-center gap-1 transition-all duration-300"
           style={{
             color: isActive ? '#ffffff' : 'rgb(255 255 255 / 0.6)',
+            transform: isActive ? 'translateY(-2px)' : 'none',
             filter: isActive
               ? 'drop-shadow(0 0 6px rgb(255 255 255 / 0.95)) drop-shadow(0 0 14px rgb(255 255 255 / 0.55))'
               : 'drop-shadow(0 0 4px rgb(255 255 255 / 0.35))',
             textShadow: isActive
               ? '0 0 8px rgb(255 255 255 / 0.8)'
               : '0 0 6px rgb(255 255 255 / 0.25)',
+            transitionTimingFunction: 'var(--ease-spring)',
           }}
         >
           <Icon size={22} />
           <span>{label}</span>
+          {/* Animovaný indikátor aktivní záložky — tečka, která pružně naskočí. */}
+          <span
+            className="h-1 w-1 rounded-full bg-white transition-all duration-300"
+            style={{
+              opacity: isActive ? 1 : 0,
+              transform: isActive ? 'scale(1)' : 'scale(0)',
+              boxShadow: '0 0 6px rgb(255 255 255 / 0.9)',
+              transitionTimingFunction: 'var(--ease-spring)',
+            }}
+          />
         </span>
       )}
     </NavLink>
