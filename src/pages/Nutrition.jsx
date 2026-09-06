@@ -17,6 +17,7 @@ import { searchFoods, lookupBarcode } from '../lib/openfoodfacts'
 import NutritionTrend from '../components/NutritionTrend'
 import BarcodeScanner from '../components/BarcodeScanner'
 import { ChevronRight, PlusIcon, TrashIcon, XIcon, SearchIcon } from '../components/icons'
+import { useCountUp } from '../lib/useCountUp'
 
 function localKey(d) {
   const y = d.getFullYear()
@@ -72,6 +73,9 @@ export default function Nutrition() {
     [dayFoods]
   )
 
+  // Plynulé narolování hlavního čísla kalorií.
+  const kcalShown = useCountUp(totals.kcal, 700)
+
   function shiftDay(delta) {
     const d = new Date(date)
     d.setDate(d.getDate() + delta)
@@ -97,8 +101,8 @@ export default function Nutrition() {
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
 
   return (
-    <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
-      <header className="animate-fade-up">
+    <div className="route-view mx-auto max-w-md space-y-5 p-5 pt-7">
+      <header>
         <button
           onClick={() => navigate(-1)}
           className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
@@ -137,8 +141,8 @@ export default function Nutrition() {
         <div className="flex items-end justify-between">
           <div>
             <p className="text-xs uppercase tracking-wide text-gray-500">Calories</p>
-            <p className="text-3xl font-black text-white">
-              {totals.kcal}
+            <p className="text-3xl font-black text-white tabular-nums">
+              {kcalShown}
               <span className="text-base font-semibold text-gray-500"> / {goal.calories}</span>
             </p>
           </div>

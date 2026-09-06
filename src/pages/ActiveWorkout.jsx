@@ -24,6 +24,7 @@ import RankUpOverlay from '../components/RankUpOverlay'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import { ClockIcon, FlameIcon, PlusIcon, CheckIcon } from '../components/icons'
+import { useCountUp } from '../lib/useCountUp'
 
 const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
 
@@ -326,6 +327,9 @@ export default function ActiveWorkout() {
     navigate('/dashboard')
   }
 
+  // Narolování získaného XP na odměnové obrazovce (hook volán vždy).
+  const xpShown = useCountUp(result?.xp?.total ?? 0, 1100)
+
   // ---- Rank-up oslava (má přednost před souhrnem) ----
   if (result && result.rankedUp) {
     return <RankUpOverlay rank={result.rankAfter} onClose={() => navigate('/dashboard')} />
@@ -335,36 +339,40 @@ export default function ActiveWorkout() {
   if (result) {
     return (
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center p-6 text-center">
-        <p className="text-5xl">🎉</p>
-        <h1 className="mt-3 text-2xl font-extrabold text-white">Workout done!</h1>
-        <p className="mt-1 text-gray-400">Great work. Here’s your reward:</p>
+        <p className="text-6xl animate-pop">🎉</p>
+        <h1 className="mt-3 text-2xl font-extrabold text-white animate-rise" style={{ animationDelay: '0.15s' }}>
+          Workout done!
+        </h1>
+        <p className="mt-1 text-gray-400 animate-rise" style={{ animationDelay: '0.25s' }}>
+          Great work. Here’s your reward:
+        </p>
 
-        <div className="card mt-6 text-left">
-          <p className="mb-3 text-center text-4xl font-black text-gold">
-            +{result.xp.total} XP
+        <div className="card mt-6 text-left animate-fade-up" style={{ animationDelay: '0.3s' }}>
+          <p className="mb-3 text-center text-5xl font-black text-gold tabular-nums">
+            +{xpShown} XP
           </p>
-          <ul className="space-y-1.5">
+          <ul className="stagger space-y-1.5">
             {result.xp.breakdown.map((e) => (
               <li key={e.reason} className="flex justify-between text-sm">
                 <span className="text-gray-400">{XP_LABELS[e.reason] || e.reason}</span>
-                <span className="font-semibold text-white">+{e.amount}</span>
+                <span className="font-semibold text-white tabular-nums">+{e.amount}</span>
               </li>
             ))}
           </ul>
           {result.prCount > 0 && (
-            <p className="mt-3 text-center text-sm" style={{ color: '#ff2d55' }}>
+            <p className="mt-3 text-center text-sm animate-pop" style={{ color: '#ff2d55', animationDelay: '0.6s' }}>
               🏆 Personal record: {result.prCount}×
             </p>
           )}
         </div>
 
-        <div className="mt-6 space-y-3">
+        <div className="mt-6 space-y-3 animate-fade-up" style={{ animationDelay: '0.45s' }}>
           <button onClick={() => navigate('/dashboard')} className="btn-primary w-full">
             Back to overview
           </button>
           <button
             onClick={() => navigate('/history')}
-            className="w-full rounded-xl border border-line py-3 text-gray-300 active:scale-95"
+            className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white active:scale-95"
           >
             View history
           </button>

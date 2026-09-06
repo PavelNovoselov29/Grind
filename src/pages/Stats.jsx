@@ -32,14 +32,16 @@ export default function Stats() {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold transition active:scale-95 ${
-                active ? 'text-bg' : 'text-gray-400'
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold transition-all duration-300 active:scale-95 ${
+                active ? 'text-bg' : 'text-gray-400 hover:text-gray-200'
               }`}
               style={
                 active
                   ? {
                       backgroundImage:
                         'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
+                      boxShadow: '0 6px 16px -8px rgb(var(--color-accent) / 0.7)',
+                      transitionTimingFunction: 'var(--ease-spring)',
                     }
                   : undefined
               }
@@ -51,7 +53,8 @@ export default function Stats() {
         })}
       </div>
 
-      <div className="animate-fade-up" style={{ animationDelay: '120ms' }}>
+      {/* Klíč = aktivní záložka → obsah se při přepnutí plynule přehraje. */}
+      <div key={tab} className="animate-fade-up">
         {tab === 'progres' && <ProgressCharts />}
         {tab === 'sila' && <StrengthRanks />}
         {tab === 'telo' && (

@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getWorkout } from '../lib/backend'
 import { ChevronRight, DumbbellIcon, ClockIcon, TrophyIcon } from '../components/icons'
+import { useCountUp } from '../lib/useCountUp'
 
 // Sjednotí tvar dat z lokálního i online režimu na [{ name, sets }].
 function normalizeExercises(workout) {
@@ -44,6 +45,10 @@ export default function WorkoutDetail() {
     })
   }, [user?.id, id])
 
+  // Narolování souhrnných čísel (hooky voláme vždy, před early returny).
+  const volShown = useCountUp(Math.round(workout?.total_volume ?? 0), 900)
+  const xpShown = useCountUp(workout?.xp_earned ?? 0)
+
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
   if (!workout) return <p className="p-6 text-accent">Workout not found.</p>
 
@@ -74,9 +79,9 @@ export default function WorkoutDetail() {
 
       {/* Souhrn */}
       <section className="grid grid-cols-3 gap-3 animate-fade-up" style={{ animationDelay: '60ms' }}>
-        <Stat icon={<DumbbellIcon size={16} />} value={`${Math.round(workout.total_volume).toLocaleString('en')}`} unit="kg" />
+        <Stat icon={<DumbbellIcon size={16} />} value={volShown.toLocaleString('en')} unit="kg" />
         <Stat icon={<ClockIcon size={16} />} value={dur || '—'} unit="" />
-        <Stat icon={<TrophyIcon size={16} />} value={`+${workout.xp_earned}`} unit="XP" gold />
+        <Stat icon={<TrophyIcon size={16} />} value={`+${xpShown}`} unit="XP" gold />
       </section>
 
       <p className="text-xs uppercase tracking-wide text-gray-500 animate-fade-up" style={{ animationDelay: '120ms' }}>

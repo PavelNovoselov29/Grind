@@ -7,6 +7,7 @@ import { getRank, TIER_LIST, RANKS } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import { ChevronRight } from '../components/icons'
+import { useCountUp } from '../lib/useCountUp'
 
 export default function Profile() {
   const { user, logout } = useAuth()
@@ -24,6 +25,10 @@ export default function Profile() {
       setLoading(false)
     })
   }, [user?.id]) // závisíme na ID, ne na celém objektu user
+
+  // Narolování hlavních čísel (voláno vždy — hooky před early returnem).
+  const totalXp = useCountUp(profile?.total_xp ?? 0, 1100)
+  const longest = useCountUp(profile?.longest_streak ?? 0)
 
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
   if (error || !profile)
@@ -59,14 +64,11 @@ export default function Profile() {
         </button>
       </section>
 
-      <section className="grid grid-cols-2 gap-3">
-        <Stat
-          label="Total XP"
-          value={(profile.total_xp ?? 0).toLocaleString('en')}
-        />
+      <section className="grid grid-cols-2 gap-3 animate-fade-up" style={{ animationDelay: '120ms' }}>
+        <Stat label="Total XP" value={totalXp.toLocaleString('en')} />
         <Stat
           label="Longest streak"
-          value={`${profile.longest_streak ?? 0} ${(profile.longest_streak ?? 0) === 1 ? 'day' : 'days'}`}
+          value={`${longest} ${(profile.longest_streak ?? 0) === 1 ? 'day' : 'days'}`}
         />
       </section>
 
@@ -116,14 +118,16 @@ export default function Profile() {
 
       <button
         onClick={() => navigate('/settings')}
-        className="w-full rounded-xl border border-line py-3 text-gray-300 active:scale-95"
+        className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white active:scale-95 animate-fade-up"
+        style={{ animationDelay: '240ms' }}
       >
         ⚙️ Appearance settings
       </button>
 
       <button
         onClick={logout}
-        className="w-full rounded-xl border border-line py-3 text-gray-300 active:scale-95"
+        className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-danger/40 hover:text-white active:scale-95 animate-fade-up"
+        style={{ animationDelay: '280ms' }}
       >
         Log out
       </button>
