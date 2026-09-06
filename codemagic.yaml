@@ -116,8 +116,10 @@ workflows:
       - name: Build IPA
         script: |
           cd ios/App
+          # SPM projekt → stavíme .xcodeproj přímo (žádný .xcworkspace neexistuje;
+          # ten vyrábí až CocoaPods, které tu nepoužíváme).
           xcode-project build-ipa \
-            --workspace App.xcworkspace \
+            --project App.xcodeproj \
             --scheme App
     artifacts:
       - build/ios/ipa/*.ipa
