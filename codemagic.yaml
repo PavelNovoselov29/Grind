@@ -81,9 +81,10 @@ workflows:
           echo "VITE_API_URL=$VITE_API_URL" > .env.mobile
           npm run build:mobile
           npx cap sync ios
-      - name: Install CocoaPods
-        script: |
-          cd ios/App && pod install
+      # Pozn.: tenhle Capacitor iOS projekt používá Swift Package Manager
+      # (složka ios/App/CapApp-SPM), NE CocoaPods — žádný Podfile neexistuje.
+      # Závislosti (SPM) si vyřeší přímo Xcode při build-ipa, takže krok
+      # `pod install` tu není a ani být nesmí (jinak „No Podfile found").
       - name: Set up code signing
         script: |
           # Ruční podpis přes App Store Connect API klíč (integrace "Grind ASC
