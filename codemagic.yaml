@@ -131,7 +131,9 @@ workflows:
             --project App.xcodeproj \
             --scheme App
     artifacts:
-      - build/ios/ipa/*.ipa
+      # build-ipa běží z ios/App, takže IPA vzniká v ios/App/build/ios/ipa/.
+      # (Špatná cesta = „No artifacts were found" a nic se nenahraje na TestFlight.)
+      - ios/App/build/ios/ipa/*.ipa
     publishing:
       # Po úspěšném buildu nahraje .ipa rovnou na TestFlight.
       # Vyžaduje připojenou App Store Connect integraci (viz `integrations` výše).
