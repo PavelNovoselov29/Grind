@@ -88,11 +88,20 @@ workflows:
       - name: Set up code signing
         script: |
           # Ruční podpis přes App Store Connect API klíč (integrace "Grind ASC
-          # key"). --create je klíčové: když certifikát/profil ještě neexistují
-          # (náš případ „No matching profiles found"), Codemagic je sám vytvoří.
+          # key").
+          #
+          # Pozor: distribuční certifikát už v Apple účtu existuje (vytvořený na
+          # jiném Macu), ale jeho privátní klíč tady NENÍ a stáhnout ho z Applu
+          # nelze → „Cannot save Signing Certificates without certificate private
+          # key". Proto vygenerujeme VLASTNÍ čerstvý privátní klíč a s ním
+          # fetch-signing-files vytvoří NOVÝ distribuční certifikát + provisioning
+          # profil pro náš bundle ID (--create).
           keychain initialize
+          CERT_KEY=/tmp/dist_cert_key.pem
+          openssl genrsa -out "$CERT_KEY" 2048
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --type IOS_APP_STORE \
+            --certificate-key=@file:"$CERT_KEY" \
             --create
           keychain add-certificates
           xcode-project use-profiles
