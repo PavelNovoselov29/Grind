@@ -5,9 +5,10 @@ import { useAuth } from '../context/AuthContext'
 import { LOCAL_MODE } from '../lib/backend'
 import { DumbbellIcon } from '../components/icons'
 import { onWaking, warmUp } from '../lib/api'
+import GoogleSignIn from '../components/GoogleSignIn'
 
 export default function Login() {
-  const { login, guest } = useAuth()
+  const { login, guest, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -29,6 +30,16 @@ export default function Login() {
     setLoading(false)
     if (error) setError(přelozChybu(error.message))
     else navigate('/') // úspěch → na Dashboard
+  }
+
+  // Google nám vrátil ID token → pošli ho serveru a přihlas se.
+  async function handleGoogle(credential) {
+    setError('')
+    setLoading(true)
+    const { error } = await loginWithGoogle(credential)
+    setLoading(false)
+    if (error) setError(přelozChybu(error.message))
+    else navigate('/')
   }
 
   return (
@@ -91,6 +102,10 @@ export default function Login() {
           {loading ? (waking ? 'Waking up server…' : 'Logging in…') : 'Log in'}
         </button>
       </form>
+
+      {/* Přihlášení Googlem — zobrazí se jen když má server nastavené
+          Google Client ID (jinak komponenta nevykreslí nic). */}
+      <GoogleSignIn onCredential={handleGoogle} text="continue_with" />
 
       {/* Prohlížení bez přihlášení (host) — jen v lokálním režimu.
           V API režimu (vlastní PostgreSQL) host nedává smysl: data by šla

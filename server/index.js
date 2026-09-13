@@ -18,6 +18,7 @@ import {
   sessionUser,
 } from './auth.js'
 import { calcVolume, calcWorkoutXp, epley1RM, computeStreak } from './xp.js'
+import { verifyGoogleToken, googleEnabled, GOOGLE_CLIENT_ID } from './google.js'
 
 const app = express()
 // Povolíme všechny originy — API běží jen lokálně (localhost) a chráníme ho
@@ -45,6 +46,14 @@ app.get('/health', h(async (_req, res) => {
 // =============================================================
 //  AUTH
 // =============================================================
+// Co server umí — frontend se zeptá při startu přihlašovací obrazovky.
+// Client ID je veřejná hodnota (jde stejně vidět v prohlížeči), takže ho
+// můžeme poslat. Výhoda: nastavuje se JEN na serveru, frontend se nemusí
+// kvůli němu znovu buildit.
+app.get('/auth/config', (_req, res) => {
+  res.json({ googleClientId: GOOGLE_CLIENT_ID || null })
+})
+
 app.post('/auth/register', h(async (req, res) => {
   const email = (req.body.email || '').trim().toLowerCase()
   const password = req.body.password || ''
@@ -75,11 +84,88 @@ app.post('/auth/login', h(async (req, res) => {
     'select id, email, username, password_hash from users where email=$1',
     [email]
   )
+  // Účet založený přes Google žádné heslo nemá → poradíme, kudy dovnitř.
+  if (user && !user.password_hash) {
+    return res.status(401).json({ error: 'Tenhle účet používá přihlášení přes Google.' })
+  }
   if (!user || !(await verifyPassword(password, user.password_hash))) {
     return res.status(401).json({ error: 'Špatný e-mail nebo heslo.' })
   }
   res.json({ token: signToken(user), user: sessionUser(user) })
 }))
+
+// -------------------------------------------------------------
+//  Přihlášení / registrace přes Google (jedno tlačítko pro obojí).
+//  Frontend pošle ID token z Google Identity Services, my ho ověříme
+//  a podle e-mailu buď najdeme účet, propojíme ho, nebo založíme nový.
+// -------------------------------------------------------------
+app.post('/auth/google', h(async (req, res) => {
+  if (!googleEnabled()) {
+    return res.status(503).json({ error: 'Přihlášení přes Google není na serveru nastavené.' })
+  }
+
+  let g
+  try {
+    g = await verifyGoogleToken(req.body?.credential)
+  } catch (err) {
+    return res.status(401).json({ error: err.message || 'Google přihlášení selhalo.' })
+  }
+
+  // 1) Známe už tenhle Google účet?
+  let user = await one(
+    'select id, email, username from users where google_sub=$1',
+    [g.sub]
+  )
+
+  // 2) Ne, ale e-mail už v DB je (registrace heslem) → účty propojíme.
+  if (!user) {
+    const byEmail = await one(
+      'select id, email, username from users where email=$1',
+      [g.email]
+    )
+    if (byEmail) {
+      user = await one(
+        `update users set google_sub=$2, avatar_url=coalesce(avatar_url,$3)
+          where id=$1 returning id, email, username`,
+        [byEmail.id, g.sub, g.picture]
+      )
+    }
+  }
+
+  // 3) Úplně nový uživatel → založíme účet i profil (bez hesla).
+  if (!user) {
+    const username = await freeUsername(g.name || g.email.split('@')[0])
+    user = await tx(async (c) => {
+      const u = (await c.query(
+        `insert into users (email, password_hash, username, google_sub, avatar_url)
+         values ($1, null, $2, $3, $4)
+         returning id, email, username`,
+        [g.email, username, g.sub, g.picture]
+      )).rows[0]
+      await c.query('insert into profiles (id, username) values ($1,$2)', [u.id, username])
+      return u
+    })
+  }
+
+  res.json({ token: signToken(user), user: sessionUser(user) })
+}))
+
+// Z Google jména udělá volnou přezdívku ("Pavel Novoselov" → "Pavel",
+// případně "Pavel2"…). Přezdívka je v profiles unikátní.
+async function freeUsername(raw) {
+  const base =
+    String(raw)
+      .trim()
+      .split(/\s+/)[0]
+      .replace(/[^\p{L}\p{N}_.-]/gu, '')
+      .slice(0, 20) || 'Lifter'
+  for (let i = 0; i < 50; i++) {
+    const candidate = i === 0 ? base : `${base}${i + 1}`
+    const taken = await one('select 1 from profiles where lower(username)=lower($1)', [candidate])
+    if (!taken) return candidate
+  }
+  return `${base}${Date.now().toString(36).slice(-4)}`
+}
 
 // Ověření tokenu → vrátí session usera (pro obnovení přihlášení po refreshi).
 // Kontrolujeme i to, že účet v DB pořád existuje — kdyby byl smazaný, token
@@ -687,10 +773,37 @@ async function ensureSchema() {
   console.log('Schéma připraveno.')
 }
 
+// -------------------------------------------------------------
+//  Keep-alive — Render free tier uspí službu po ~15 min bez příchozího
+//  requestu a studený start pak trvá 30-50 s (na telefonu to vypadá,
+//  že appka zamrzla). Server proto sám sobě každých 10 minut pingne
+//  /health přes svoji VEŘEJNOU adresu — to se počítá jako provoz.
+//
+//  RENDER_EXTERNAL_URL dosazuje Render automaticky, takže lokálně
+//  (npm run dev) se nic nespustí. Vypnout jde přes KEEP_AWAKE=0.
+// -------------------------------------------------------------
+function startKeepAlive() {
+  const base = process.env.RENDER_EXTERNAL_URL
+  if (!base || process.env.KEEP_AWAKE === '0') return
+  const url = `${base.replace(/\/$/, '')}/health`
+  const tick = async () => {
+    try {
+      await fetch(url, { signal: AbortSignal.timeout(20000) })
+    } catch (err) {
+      console.warn('Keep-alive ping selhal:', err.message)
+    }
+  }
+  setInterval(tick, 10 * 60 * 1000).unref()
+  console.log(`Keep-alive zapnutý (${url}, každých 10 min).`)
+}
+
 const PORT = process.env.PORT || 4000
 ensureSchema()
   .then(() => {
-    app.listen(PORT, () => console.log(`Grind API běží na portu ${PORT}`))
+    app.listen(PORT, () => {
+      console.log(`Grind API běží na portu ${PORT}`)
+      startKeepAlive()
+    })
   })
   .catch((err) => {
     console.error('Inicializace schématu selhala:', err)

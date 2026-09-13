@@ -248,6 +248,13 @@ const localAuth = {
     emitChange(null)
     return { error: null }
   },
+  // Google přihlášení potřebuje server (ověření tokenu) → lokálně není.
+  async google() {
+    return {
+      data: { session: null },
+      error: { message: 'Google sign-in needs the online server.' },
+    }
+  },
 }
 
 // ---------- ONLINE AUTH (vlastní API + JWT) ----------
@@ -288,6 +295,19 @@ const apiAuth = {
     const { data, error } = await api('/auth/login', {
       method: 'POST',
       body: { email, password },
+    })
+    if (error) return { data: { session: null }, error }
+    setToken(data.token)
+    const session = { user: data.user }
+    emitChange(session)
+    return { data: { session }, error: null }
+  },
+  // Přihlášení / registrace Googlem — `credential` je ID token, který nám
+  // dá Google v prohlížeči; ověřuje ho až server (viz server/google.js).
+  async google(credential) {
+    const { data, error } = await api('/auth/google', {
+      method: 'POST',
+      body: { credential },
     })
     if (error) return { data: { session: null }, error }
     setToken(data.token)

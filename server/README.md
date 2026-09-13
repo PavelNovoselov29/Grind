@@ -80,3 +80,47 @@ Kořenový `.env` má `VITE_API_URL=http://localhost:4000` → appka jede v API 
 | GET/POST/DELETE | `/measurements` | obvody těla |
 | GET/PUT | `/nutrition/goal` | denní cíl kalorií + maker |
 | GET/POST/DELETE | `/nutrition/food` | log jídel |
+
+## Přihlášení přes Google (Gmail)
+
+Tlačítko „Sign in with Google" se v appce ukáže **jen když má server
+nastavenou proměnnou `GOOGLE_CLIENT_ID`**. Bez ní se nic nerozbije —
+přihlášení jede dál na e-mail + heslo.
+
+Jak to zapnout (jednorázově, ~2 minuty):
+
+1. <https://console.cloud.google.com> → nový projekt (třeba „Grind").
+2. **APIs & Services → OAuth consent screen**: typ *External*, název appky
+   „Grind", support e-mail = tvůj, uložit. (Testovací režim stačí — pro
+   vlastní přihlášení limit 100 uživatelů.)
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**
+   → typ **Web application**, název „Grind web".
+   - *Authorized JavaScript origins*:
+     - `https://grind-kene.onrender.com`
+     - `http://localhost:5173` (pro vývoj)
+   - *Authorized redirect URIs*: nic (Google Identity Services je nepotřebuje).
+4. Zkopíruj **Client ID** (končí `.apps.googleusercontent.com`).
+5. Render → služba **grind** → Environment → `GOOGLE_CLIENT_ID` = ten Client ID
+   → Save (služba se restartuje). Lokálně stejnou proměnnou do `server/.env`.
+
+Client ID **není tajný** (vidí ho i prohlížeč), proto ho server posílá
+frontendu na `GET /auth/config` — díky tomu se frontend kvůli němu nemusí
+znovu buildit. Client *secret* appka nepotřebuje vůbec.
+
+### Jak to funguje uvnitř
+
+- Prohlížeč dostane od Googlu **ID token** (JWT) a pošle ho na `POST /auth/google`.
+- Server token ověří **podpisem** proti veřejným klíčům Googlu
+  (`server/google.js`, bez další knihovny — `crypto.createPublicKey` + `jsonwebtoken`)
+  a zkontroluje `aud` (naše Client ID), `iss` a `email_verified`.
+- Podle `google_sub` / e-mailu účet najde, propojí s existujícím (registrovaným
+  heslem) nebo založí nový bez hesla. Vrátí náš vlastní JWT — zbytek appky
+  nepozná rozdíl.
+
+## Keep-alive (Render free tier)
+
+Render free službu uspí po ~15 min bez requestu a studený start trvá 30–50 s.
+Server si proto **sám každých 10 minut pingne vlastní `/health`**
+(`startKeepAlive` v `index.js`) — běží jen na Renderu, kde existuje
+`RENDER_EXTERNAL_URL`; vypnout jde přes `KEEP_AWAKE=0`.
+Workflow `.github/workflows/keep-alive.yml` zůstává jako záložní budík (30 min).

@@ -4,9 +4,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { TrophyIcon } from '../components/icons'
 import { onWaking, warmUp } from '../lib/api'
+import GoogleSignIn from '../components/GoogleSignIn'
 
 export default function Register() {
-  const { register } = useAuth()
+  const { register, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
@@ -41,6 +42,17 @@ export default function Register() {
     // Podle nastavení Supabase může být nutné potvrdit e-mail.
     if (data.session) navigate('/')
     else setInfo('Done! Check your email and confirm your registration.')
+  }
+
+  // Registrace přes Google — server účet buď najde, nebo rovnou založí.
+  async function handleGoogle(credential) {
+    setError('')
+    setInfo('')
+    setLoading(true)
+    const { error } = await loginWithGoogle(credential)
+    setLoading(false)
+    if (error) setError(error.message)
+    else navigate('/')
   }
 
   return (
@@ -104,6 +116,9 @@ export default function Register() {
           {loading ? (waking ? 'Waking up server…' : 'Creating…') : 'Sign up'}
         </button>
       </form>
+
+      {/* Registrace Googlem (jen když má server nastavené Client ID). */}
+      <GoogleSignIn onCredential={handleGoogle} text="signup_with" />
 
       <p className="mt-6 text-center text-sm text-gray-400">
         Already have an account?{' '}

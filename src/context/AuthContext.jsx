@@ -51,6 +51,11 @@ export function AuthProvider({ children }) {
     return auth.login(email, password)
   }
 
+  // Přihlášení Googlem — `credential` je ID token z tlačítka Googlu.
+  async function loginWithGoogle(credential) {
+    return auth.google(credential)
+  }
+
   async function logout() {
     return auth.logout()
   }
@@ -69,6 +74,7 @@ export function AuthProvider({ children }) {
     isGuest: session?.user?.id === 'guest',
     register,
     login,
+    loginWithGoogle,
     logout,
     guest,
   }

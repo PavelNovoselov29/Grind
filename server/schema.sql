@@ -22,6 +22,16 @@ create table if not exists users (
   created_at    timestamptz not null default now()
 );
 
+-- Migrace pro účty přes Google („Sign in with Google"):
+--  - password_hash smí být NULL (uživatel heslo nemá, přihlašuje se Googlem),
+--  - google_sub = trvalé ID uživatele u Googlu (nemění se ani při změně e-mailu),
+--  - avatar_url = profilovka z Google účtu.
+-- Blok je idempotentní, běží při každém startu serveru.
+alter table users alter column password_hash drop not null;
+alter table users add column if not exists google_sub text;
+alter table users add column if not exists avatar_url text;
+create unique index if not exists users_google_sub_idx on users (google_sub);
+
 -- -------------------------------------------------------------
 -- PROFILES — veřejný profil (1:1 s users)
 -- -------------------------------------------------------------
