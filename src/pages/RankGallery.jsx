@@ -22,13 +22,14 @@ const TIER_META = {
 
 export default function RankGallery() {
   const { user } = useAuth()
+  const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const navigate = useNavigate()
   const [xp, setXp] = useState(0)
 
   useEffect(() => {
-    if (!user) return
-    getProfile(user.id).then(({ data }) => setXp(data?.total_xp ?? 0))
-  }, [user?.id])
+    if (!userId) return
+    getProfile(userId).then(({ data }) => setXp(data?.total_xp ?? 0))
+  }, [userId])
 
   const me = getRank(xp).current
 

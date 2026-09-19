@@ -18,6 +18,7 @@ import {
 
 export default function Dashboard() {
   const { user, isGuest } = useAuth()
+  const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const navigate = useNavigate()
   const [profile, setProfile] = useState(null)
   const [workouts, setWorkouts] = useState([])
@@ -27,13 +28,13 @@ export default function Dashboard() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     Promise.all([
-      getProfile(user.id),
-      listWorkouts(user.id),
-      listRoutines(user.id),
-      getNutritionGoal(user.id),
-      getFoodLog(user.id),
+      getProfile(userId),
+      listWorkouts(userId),
+      listRoutines(userId),
+      getNutritionGoal(userId),
+      getFoodLog(userId),
     ]).then(([p, w, r, g, f]) => {
       if (p.error) setError('Couldn’t load your profile.')
       else setProfile(p.data)
@@ -50,7 +51,7 @@ export default function Dashboard() {
       }
       setLoading(false)
     })
-  }, [user?.id])
+  }, [userId])
 
   const streak = useCountUp(profile?.current_streak ?? 0)
 

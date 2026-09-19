@@ -49,16 +49,17 @@ const dm = (d) => `${d.getDate()}.${d.getMonth() + 1}.`
 
 export default function ProgressCharts() {
   const { user } = useAuth()
+  const userId = user?.id // efekty potřebují jen id, ne celý objekt
   const [workouts, setWorkouts] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!user) return
-    listWorkouts(user.id).then(({ data }) => {
+    if (!userId) return
+    listWorkouts(userId).then(({ data }) => {
       setWorkouts(data || [])
       setLoading(false)
     })
-  }, [user?.id])
+  }, [userId])
 
   if (loading) return <p className="text-gray-400">Loading…</p>
   if (workouts.length === 0)

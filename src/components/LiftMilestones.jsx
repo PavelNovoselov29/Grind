@@ -23,6 +23,7 @@ import { PlusIcon, ChevronRight } from './icons'
 
 export default function LiftMilestones() {
   const { user } = useAuth()
+  const userId = user?.id // efekty potřebují jen id, ne celý objekt
   const navigate = useNavigate()
   const [goals, setGoals] = useState([])
   const [lifts, setLifts] = useState({})
@@ -33,8 +34,8 @@ export default function LiftMilestones() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!user) return
-    Promise.all([getLiftGoals(user.id), getBestLifts(user.id), listExercises()]).then(
+    if (!userId) return
+    Promise.all([getLiftGoals(userId), getBestLifts(userId), listExercises()]).then(
       ([g, l, ex]) => {
         setGoals(g || [])
         setLifts(l || {})
@@ -42,7 +43,7 @@ export default function LiftMilestones() {
         setLoading(false)
       }
     )
-  }, [user?.id])
+  }, [userId])
 
   // Souhrn přes všechny cviky: kolik milníků padlo a který je nejblíž.
   const summary = useMemo(() => {

@@ -35,17 +35,18 @@ function duration(w) {
 export default function WorkoutDetail() {
   const { id } = useParams()
   const { user } = useAuth()
+  const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const navigate = useNavigate()
   const [workout, setWorkout] = useState(null)
   const [review, setReview] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     // Detail + historie naráz: z historie se počítá rozbor (porovnání se
     // starším tréninkem, stagnace). Bereme jen tréninky STARŠÍ než tenhle,
     // ať se do porovnání nepletou pozdější.
-    Promise.all([getWorkout(user.id, id), listWorkouts(user.id)]).then(([w, all]) => {
+    Promise.all([getWorkout(userId, id), listWorkouts(userId)]).then(([w, all]) => {
       setWorkout(w.data)
       if (w.data) {
         const older = (all.data || []).filter(
@@ -55,7 +56,7 @@ export default function WorkoutDetail() {
       }
       setLoading(false)
     })
-  }, [user?.id, id])
+  }, [userId, id])
 
   // Narolování souhrnných čísel (hooky voláme vždy, před early returny).
   const volShown = useCountUp(Math.round(workout?.total_volume ?? 0), 900)

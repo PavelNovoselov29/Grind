@@ -11,20 +11,21 @@ import { useCountUp } from '../lib/useCountUp'
 
 export default function Profile() {
   const { user, logout } = useAuth()
+  const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const navigate = useNavigate()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true) // než data dorazí
   const [error, setError] = useState('') // kdyby dotaz selhal
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     // Načti profil. Zpracujeme i error, aby appka nezůstala viset.
-    getProfile(user.id).then(({ data, error }) => {
+    getProfile(userId).then(({ data, error }) => {
       if (error) setError('Couldn’t load your profile.')
       else setProfile(data)
       setLoading(false)
     })
-  }, [user?.id]) // závisíme na ID, ne na celém objektu user
+  }, [userId]) // závisíme na ID, ne na celém objektu user
 
   // Narolování hlavních čísel (voláno vždy — hooky před early returnem).
   const totalXp = useCountUp(profile?.total_xp ?? 0, 1100)

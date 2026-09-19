@@ -86,6 +86,7 @@ export default function ActiveWorkout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
+  const userId = user?.id // efekty potřebují jen id, ne celý objekt
   // Na tuhle obrazovku pustí jen RequireAuth, takže `user` existuje hned
   // při prvním renderu a nemusíme na něj čekat v efektu.
   const initial = useRef(null)
@@ -115,10 +116,10 @@ export default function ActiveWorkout() {
 
   // Profil + minulé výkony (Previous).
   useEffect(() => {
-    if (!user) return
-    getProfile(user.id).then(({ data }) => setProfile(data))
-    getLastPerformance(user.id).then(setPrev)
-  }, [user?.id])
+    if (!userId) return
+    getProfile(userId).then(({ data }) => setProfile(data))
+    getLastPerformance(userId).then(setPrev)
+  }, [userId])
 
   // Živý časovač tréninku (od started_at).
   useEffect(() => {
@@ -134,13 +135,13 @@ export default function ActiveWorkout() {
   // hrozilo, že tenhle efekt stihne dřív a prázdným stavem draft smaže.
   // Obnova se teď děje už při prvním renderu, takže závod neexistuje.
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     if (exercises.length === 0) {
-      clearDraft(user.id)
+      clearDraft(userId)
       return
     }
-    saveDraft(user.id, { name, exercises, started_at: startedAt.current })
-  }, [user?.id, name, exercises])
+    saveDraft(userId, { name, exercises, started_at: startedAt.current })
+  }, [userId, name, exercises])
 
   function readLifts() {
     try {

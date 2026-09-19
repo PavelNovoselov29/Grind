@@ -22,6 +22,7 @@ export default function Home() {
   const navigate = useNavigate()
   const { t } = useI18n()
   const { user } = useAuth()
+  const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const [stats, setStats] = useState(null) // { streak, workouts, kcal, goal }
   // Plynulé narolování čísel při načtení (premium detail).
   const streak = useCountUp(stats?.streak ?? 0)
@@ -29,12 +30,12 @@ export default function Home() {
   const kcal = useCountUp(stats?.kcal ?? 0)
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     Promise.all([
-      getProfile(user.id),
-      listWorkouts(user.id),
-      getNutritionGoal(user.id),
-      getFoodLog(user.id),
+      getProfile(userId),
+      listWorkouts(userId),
+      getNutritionGoal(userId),
+      getFoodLog(userId),
     ]).then(([p, w, g, f]) => {
       const today = todayKey()
       const kcal = (f.data || [])
@@ -47,7 +48,7 @@ export default function Home() {
         goal: g.data?.calories ?? 0,
       })
     })
-  }, [user?.id])
+  }, [userId])
 
   return (
     <div className="relative mx-auto flex min-h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-8 pt-14">

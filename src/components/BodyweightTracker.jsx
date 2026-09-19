@@ -32,6 +32,7 @@ function dm(iso) {
 
 export default function BodyweightTracker() {
   const { user } = useAuth()
+  const userId = user?.id // efekty potřebují jen id, ne celý objekt
   const [log, setLog] = useState([])
   const [loading, setLoading] = useState(true)
   const [value, setValue] = useState('')
@@ -44,15 +45,15 @@ export default function BodyweightTracker() {
   }
 
   useEffect(() => {
-    if (!user) return
-    getBodyweightLog(user.id).then(({ data }) => {
+    if (!userId) return
+    getBodyweightLog(userId).then(({ data }) => {
       const l = data || []
       setLog(l)
       // Předvyplň poslední známou váhou (rychlá úprava).
       if (l.length) setValue(String(l[l.length - 1].weight))
       setLoading(false)
     })
-  }, [user?.id])
+  }, [userId])
 
   async function add() {
     setError('')

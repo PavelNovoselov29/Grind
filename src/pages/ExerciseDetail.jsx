@@ -50,19 +50,20 @@ export default function ExerciseDetail() {
   const { name: raw } = useParams()
   const name = decodeURIComponent(raw || '')
   const { user } = useAuth()
+  const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const navigate = useNavigate()
   const [workouts, setWorkouts] = useState([])
   const [goal, setGoal] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!user) return
-    Promise.all([listWorkouts(user.id), getLiftGoals(user.id)]).then(([w, goals]) => {
+    if (!userId) return
+    Promise.all([listWorkouts(userId), getLiftGoals(userId)]).then(([w, goals]) => {
       setWorkouts(w.data || [])
       setGoal((goals || []).find((g) => g.exercise === name) || null)
       setLoading(false)
     })
-  }, [user?.id, name])
+  }, [userId, name])
 
   const sessions = useMemo(() => historyFor(workouts, name), [workouts, name])
 

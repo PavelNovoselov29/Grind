@@ -40,6 +40,7 @@ function dm(iso) {
 
 export default function MeasurementsTracker() {
   const { user } = useAuth()
+  const userId = user?.id // efekty potřebují jen id, ne celý objekt
   const [log, setLog] = useState([])
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState({})
@@ -53,12 +54,12 @@ export default function MeasurementsTracker() {
   }
 
   useEffect(() => {
-    if (!user) return
-    getMeasurements(user.id).then(({ data }) => {
+    if (!userId) return
+    getMeasurements(userId).then(({ data }) => {
       setLog(data || [])
       setLoading(false)
     })
-  }, [user?.id])
+  }, [userId])
 
   async function save() {
     setError('')

@@ -31,6 +31,7 @@ const DEFAULT_GOAL = { calories: 2200, protein: 150, carbs: 220, fat: 70 }
 export default function Nutrition() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const [goal, setGoal] = useState(null)
   const [log, setLog] = useState([])
   const [bodyweight, setBodyweight] = useState(0)
@@ -44,18 +45,18 @@ export default function Nutrition() {
   }
 
   useEffect(() => {
-    if (!user) return
+    if (!userId) return
     Promise.all([
-      getNutritionGoal(user.id),
-      getFoodLog(user.id),
-      getProfile(user.id),
+      getNutritionGoal(userId),
+      getFoodLog(userId),
+      getProfile(userId),
     ]).then(([g, l, p]) => {
       setGoal(g.data || DEFAULT_GOAL)
       setLog(l.data || [])
       setBodyweight(Number(p.data?.bodyweight) || 0)
       setLoading(false)
     })
-  }, [user?.id])
+  }, [userId])
 
   // Jídla vybraného dne + součty.
   const dayFoods = useMemo(() => log.filter((f) => f.date === date), [log, date])

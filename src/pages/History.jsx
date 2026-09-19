@@ -8,17 +8,18 @@ import { DumbbellIcon, ClockIcon } from '../components/icons'
 
 export default function History() {
   const { user } = useAuth()
+  const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const navigate = useNavigate()
   const [workouts, setWorkouts] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!user) return
-    listWorkouts(user.id).then(({ data }) => {
+    if (!userId) return
+    listWorkouts(userId).then(({ data }) => {
       setWorkouts(data || [])
       setLoading(false)
     })
-  }, [user?.id])
+  }, [userId])
 
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
 
