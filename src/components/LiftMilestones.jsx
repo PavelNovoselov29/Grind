@@ -247,10 +247,10 @@ function GoalCard({ goal, best, onOpen, onEdit, onDelete }) {
             className="truncate text-lg font-black leading-tight tracking-[0.04em]"
             style={{ color: p.current ? p.current.color : '#6b7280' }}
           >
-            {p.current ? p.current.title : 'БЕЗ РАНГА'}
+            {p.current ? p.current.title : 'UNRANKED'}
           </p>
           <p className="mt-1 truncate text-[11px] leading-tight text-gray-500">
-            {p.current ? p.current.motto : `первый ранг на ${p.ladder[0].weight} кг`}
+            {p.current ? p.current.motto : `first rank at ${p.ladder[0].weight} kg`}
           </p>
         </div>
 
@@ -296,23 +296,23 @@ function GoalCard({ goal, best, onOpen, onEdit, onDelete }) {
         <div className="mt-3 space-y-1">
           <div className="flex items-end justify-between gap-3">
             <p className="min-w-0 text-xs text-gray-400">
-              ступень · <span className="tabular-nums text-gray-300">{p.next.weight} кг</span>
+              step · <span className="tabular-nums text-gray-300">{p.next.weight} kg</span>
             </p>
             <p className="shrink-0 text-sm font-black tabular-nums text-white">
               +{p.toGo}
-              <span className="ml-0.5 text-[11px] font-bold text-gray-500">кг</span>
+              <span className="ml-0.5 text-[11px] font-bold text-gray-500">kg</span>
             </p>
           </div>
           {p.nextRank && (
             <div className="flex items-end justify-between gap-3">
               <p className="min-w-0 truncate text-xs text-gray-500">
-                повышение до{' '}
+                next rank{' '}
                 <span className="font-black tracking-[0.04em]" style={{ color: p.nextRank.color }}>
                   {p.nextRank.title}
                 </span>
-                <span className="text-gray-600"> · {p.nextRank.weight} кг</span>
+                <span className="text-gray-600"> · {p.nextRank.weight} kg</span>
               </p>
-              <p className="shrink-0 text-xs font-bold tabular-nums text-gray-400">+{p.toRank} кг</p>
+              <p className="shrink-0 text-xs font-bold tabular-nums text-gray-400">+{p.toRank} kg</p>
             </div>
           )}
         </div>
@@ -321,7 +321,7 @@ function GoalCard({ goal, best, onOpen, onEdit, onDelete }) {
           className="mt-3 text-sm font-black tracking-wide"
           style={{ color: p.ladder[p.ladder.length - 1].color }}
         >
-          ВЕНЕЦ ВЗЯТ — ставь цель выше
+          GOAL CLAIMED — set a heavier one
         </p>
       )}
 

@@ -169,11 +169,11 @@ export default function ExerciseDetail() {
 
           {progress.next && (
             <p className="mt-2 text-sm text-gray-300">
-              <span className="font-black tabular-nums text-white">{progress.toGo} кг</span> до
-              ступени {progress.next.weight} кг
+              <span className="font-black tabular-nums text-white">{progress.toGo} kg</span> to the{' '}
+              {progress.next.weight} kg step
               {progress.nextRank && (
                 <span className="block text-xs text-gray-500">
-                  ещё {progress.toRank} кг до{' '}
+                  {progress.toRank} kg more to{' '}
                   <span className="font-black tracking-wide" style={{ color: progress.nextRank.color }}>
                     {progress.nextRank.title}
                   </span>
