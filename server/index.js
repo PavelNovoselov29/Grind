@@ -812,6 +812,11 @@ app.get('/privacy', (_req, res) => {
   res.sendFile(path.join(__dirname, 'privacy.html'))
 })
 
+// Podpora — App Store vyžaduje funkční support URL u každé verze.
+app.get('/support', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'support.html'))
+})
+
 app.use(express.static(DIST))
 
 // -------------------------------------------------------------

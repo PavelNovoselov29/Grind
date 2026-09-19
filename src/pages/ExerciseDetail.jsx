@@ -12,7 +12,7 @@ import { useAuth } from '../context/AuthContext'
 import { listWorkouts, getLiftGoals } from '../lib/backend'
 import { epley1RM } from '../lib/xp'
 import { ladderProgress } from '../lib/milestones'
-import { Ladder, TierEmblem } from '../components/LiftMilestones'
+import { Ladder, RankEmblem } from '../components/LiftMilestones'
 import { ChevronRight, TrophyIcon, DumbbellIcon, ChartIcon } from '../components/icons'
 
 const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
@@ -131,7 +131,7 @@ export default function ExerciseDetail() {
               <span className="text-right text-xs font-black tracking-[0.08em] text-white">
                 {progress.current.title}
               </span>
-              <TierEmblem tier={progress.current} apex={progress.done} size={44} />
+              <RankEmblem tier={progress.current} size={48} />
             </div>
           )}
         </div>
@@ -169,8 +169,16 @@ export default function ExerciseDetail() {
 
           {progress.next && (
             <p className="mt-2 text-sm text-gray-300">
-              <span className="font-black tabular-nums text-white">{progress.toGo} kg</span> to{' '}
-              <span className="font-black tracking-wide text-accent">{progress.next.title}</span>
+              <span className="font-black tabular-nums text-white">{progress.toGo} кг</span> до
+              ступени {progress.next.weight} кг
+              {progress.nextRank && (
+                <span className="block text-xs text-gray-500">
+                  ещё {progress.toRank} кг до{' '}
+                  <span className="font-black tracking-wide" style={{ color: progress.nextRank.color }}>
+                    {progress.nextRank.title}
+                  </span>
+                </span>
+              )}
             </p>
           )}
 

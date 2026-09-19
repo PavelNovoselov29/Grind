@@ -19,7 +19,7 @@ import {
 } from '../lib/backend'
 import { buildLadder, ladderProgress } from '../lib/milestones'
 import { STARTER_GOALS } from '../lib/starterGoals'
-import { PlusIcon, TrophyIcon, ChevronRight } from './icons'
+import { PlusIcon, ChevronRight } from './icons'
 
 export default function LiftMilestones() {
   const { user } = useAuth()
@@ -130,7 +130,8 @@ export default function LiftMilestones() {
                 className="h-full rounded-full transition-all duration-1000"
                 style={{
                   width: `${summary.pct}%`,
-                  background: 'rgb(var(--color-accent))',
+                  backgroundImage:
+                    'linear-gradient(90deg, #9AA4AF, #4ADE80, #38BDF8, #A855F7, #FB923C, #FBBF24, #EF4444, #FF2D2D)',
                 }}
               />
             </div>
@@ -237,47 +238,90 @@ function GoalCard({ goal, best, onOpen, onEdit, onDelete }) {
         </button>
       </div>
 
-      {/* --- Váha teď → váha další mety. Čísla nesou celou kartu. --- */}
-      <div className="mt-3 flex items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-3xl font-black leading-none tabular-nums text-white">
-            {p.best}
-            <span className="ml-1 text-sm font-bold text-gray-500">kg</span>
+      {/* --- Rank karta: odznak + titul + čísla --- */}
+      <div className="mt-3 flex items-center gap-4">
+        <RankEmblem tier={p.current} size={64} />
+
+        <div className="min-w-0 flex-1">
+          <p
+            className="truncate text-lg font-black leading-tight tracking-[0.04em]"
+            style={{ color: p.current ? p.current.color : '#6b7280' }}
+          >
+            {p.current ? p.current.title : 'БЕЗ РАНГА'}
           </p>
-          <p className="mt-1.5 truncate text-[11px] font-black uppercase tracking-[0.12em] text-gray-500">
-            {p.current ? p.current.title : 'no milestone yet'}
+          <p className="mt-1 truncate text-[11px] leading-tight text-gray-500">
+            {p.current ? p.current.motto : `первый ранг на ${p.ladder[0].weight} кг`}
           </p>
         </div>
 
-        {p.next && (
-          <div className="shrink-0 text-right">
-            <p className="text-xl font-black leading-none tabular-nums text-accent">
-              {p.next.weight}
-              <span className="ml-0.5 text-xs font-bold text-gray-500">kg</span>
-            </p>
-            <p className="mt-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-accent">
-              {p.next.title}
-            </p>
-          </div>
-        )}
+        <div className="shrink-0 text-right">
+          <p className="text-2xl font-black leading-none tabular-nums text-white">{p.best}</p>
+          <p className="text-[10px] font-bold uppercase tracking-wide text-gray-500">kg now</p>
+        </div>
       </div>
 
-      {/* --- Postup --- */}
+      {/* --- Segmentová dráha: každý díl = jeden rank, jako progress v hře --- */}
+      <div className="mt-4 flex gap-1">
+        {p.ladder.map((m) => {
+          const done = p.best >= m.weight
+          const isNext = p.next && m.weight === p.next.weight
+          return (
+            <span
+              key={m.weight}
+              title={`${m.title} · ${m.weight} kg`}
+              className="relative h-2 flex-1 overflow-hidden rounded-sm"
+              style={{
+                background: done ? m.color : m.soft,
+                boxShadow: isNext
+                  ? `inset 0 0 0 1px ${m.color}`
+                  : m.isApex
+                    ? `inset 0 0 0 1px ${m.color}`
+                    : 'none',
+              }}
+            >
+              {/* Rozdělaný díl se plní podle toho, jak blízko jsi. */}
+              {isNext && (
+                <span
+                  className="absolute inset-y-0 left-0 transition-all duration-700"
+                  style={{ width: `${p.pct}%`, background: m.color, opacity: 0.85 }}
+                />
+              )}
+            </span>
+          )
+        })}
+      </div>
+
+      {/* --- Co dál --- */}
       {p.next ? (
-        <>
-          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-accent transition-all duration-700"
-              style={{ width: `${Math.max(2, p.pct)}%` }}
-            />
+        <div className="mt-3 space-y-1">
+          <div className="flex items-end justify-between gap-3">
+            <p className="min-w-0 text-xs text-gray-400">
+              ступень · <span className="tabular-nums text-gray-300">{p.next.weight} кг</span>
+            </p>
+            <p className="shrink-0 text-sm font-black tabular-nums text-white">
+              +{p.toGo}
+              <span className="ml-0.5 text-[11px] font-bold text-gray-500">кг</span>
+            </p>
           </div>
-          <p className="mt-2 text-xs text-gray-400">
-            <span className="font-black tabular-nums text-white">{p.toGo} kg</span> to go
-          </p>
-        </>
+          {p.nextRank && (
+            <div className="flex items-end justify-between gap-3">
+              <p className="min-w-0 truncate text-xs text-gray-500">
+                повышение до{' '}
+                <span className="font-black tracking-[0.04em]" style={{ color: p.nextRank.color }}>
+                  {p.nextRank.title}
+                </span>
+                <span className="text-gray-600"> · {p.nextRank.weight} кг</span>
+              </p>
+              <p className="shrink-0 text-xs font-bold tabular-nums text-gray-400">+{p.toRank} кг</p>
+            </div>
+          )}
+        </div>
       ) : (
-        <p className="mt-3 text-sm font-black tracking-wide text-accent">
-          GOAL CLAIMED — set a heavier one
+        <p
+          className="mt-3 text-sm font-black tracking-wide"
+          style={{ color: p.ladder[p.ladder.length - 1].color }}
+        >
+          ВЕНЕЦ ВЗЯТ — ставь цель выше
         </p>
       )}
 
@@ -306,7 +350,7 @@ export function Ladder({ ladder, best, next, onDelete }) {
   return (
     <div className="relative mt-3 animate-fade-up">
       {/* páteř cesty */}
-      <span className="absolute bottom-2 left-[11px] top-2 w-px bg-line" aria-hidden />
+      <span className="absolute bottom-3 left-[12px] top-3 w-px bg-line" aria-hidden />
 
       <ol className="space-y-2.5">
         {rows.map((m) => {
@@ -314,30 +358,19 @@ export function Ladder({ ladder, best, next, onDelete }) {
           const isNext = next && m.weight === next.weight
           return (
             <li key={m.weight} className="relative flex items-center gap-3">
+              {/* Malý znak ranku místo tečky — na cestě je hned vidět,
+                  jak se odznak mění, a nedobyté jsou ztlumené. */}
               <span
-                className={`z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-black ${isNext ? 'ms-next' : ''}`}
-                style={{
-                  background: done ? 'rgb(var(--color-accent))' : 'rgb(var(--color-bg))',
-                  border: done
-                    ? 'none'
-                    : `1.5px solid ${isNext ? 'rgb(var(--color-accent))' : 'rgb(var(--color-line))'}`,
-                  color: done ? 'rgb(var(--color-bg))' : isNext ? 'rgb(var(--color-accent))' : m.color,
-                  '--ms-glow': 'rgb(var(--color-accent) / 0.25)',
-                }}
+                className={`z-10 shrink-0 rounded-full ${isNext ? 'ms-next' : ''}`}
+                style={{ opacity: done ? 1 : isNext ? 0.9 : 0.4, '--ms-glow': m.soft }}
               >
-                {done ? '✓' : m.index + 1}
+                <RankEmblem tier={m} size={26} />
               </span>
 
               <span className="min-w-0 flex-1">
                 <span
                   className={`block truncate font-black tracking-[0.08em] ${m.isApex ? 'text-sm' : 'text-xs'}`}
-                  style={{
-                    color: done
-                      ? '#ffffff'
-                      : isNext
-                        ? 'rgb(var(--color-accent))'
-                        : m.color,
-                  }}
+                  style={{ color: m.color, opacity: done || isNext ? 1 : 0.55 }}
                 >
                   {m.title}
                 </span>
@@ -368,28 +401,197 @@ export function Ladder({ ladder, best, next, onDelete }) {
   )
 }
 
-// Odznak titulu — šestiúhelník v barvě tieru. Apex se navíc pomalu leskne.
-export function TierEmblem({ tier, apex, size = 56 }) {
-  const color = tier?.color || '#2a2f36'
+// =============================================================
+//  ODZNAK RANKU — vlastní geometrie (žádná předloha z existující hry):
+//  vnější deska s uříznutými rohy, uvnitř jádro a nad ním tolik „šipek",
+//  kolik je divize. Čím výš v žebříčku, tím plnější a světlejší deska.
+// =============================================================
+// Kreslíme ve čtverci 100×100 a škálujeme přes viewBox — odznak vypadá
+// stejně v 24 px v seznamu i ve 120 px na detailu.
+const PLATE_PTS = '50,3 91,26 91,74 50,97 9,74 9,26'
+const CORE_PTS = '50,17 78,33 78,67 50,83 22,67 22,33'
+const RIVETS = [
+  [50, 9],
+  [84, 29],
+  [84, 71],
+  [50, 91],
+  [16, 71],
+  [16, 29],
+]
+
+// Motiv ranku — všechno z posilovny. Kreslené od nuly.
+function motif(index, isApex, c) {
+  if (isApex) {
+    // OWN THE PIN — celý zásobník, skrz něj pin a nahoře navlečený kotouč.
+    return (
+      <g>
+        <circle cx="50" cy="27" r="5" fill="none" stroke={c} strokeWidth="2.8" />
+        <rect x="41" y="33" width="18" height="5" rx="1.5" fill={c} />
+        <g fill={c}>
+          <rect x="34" y="44" width="32" height="5" rx="1.5" />
+          <rect x="34" y="52" width="32" height="5" rx="1.5" />
+          <rect x="34" y="60" width="32" height="5" rx="1.5" />
+          <rect x="34" y="68" width="32" height="5" rx="1.5" />
+        </g>
+        <rect x="48" y="38" width="4" height="38" rx="1.5" fill="#07090b" opacity="0.7" />
+      </g>
+    )
+  }
+  switch (index) {
+    case 0: // SHOW UP — prostě se ukaž
+      return (
+        <g fill="none" stroke={c} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M34,58 L50,40 L66,58" />
+        </g>
+      )
+    case 1: // NO EXCUSES — přeškrtnutý kruh
+      return (
+        <g fill="none" stroke={c} strokeWidth="5">
+          <circle cx="50" cy="50" r="18" />
+          <path d="M37,63 L63,37" strokeLinecap="round" />
+        </g>
+      )
+    case 2: // SHUT UP AND LIFT — činka
+      return (
+        <g fill={c}>
+          <rect x="30" y="47" width="40" height="6" rx="2" />
+          <rect x="24" y="40" width="6" height="20" rx="2" />
+          <rect x="70" y="40" width="6" height="20" rx="2" />
+          <rect x="16" y="44" width="5" height="12" rx="2" opacity="0.8" />
+          <rect x="79" y="44" width="5" height="12" rx="2" opacity="0.8" />
+        </g>
+      )
+    case 3: // ADD THE PLATE — kotouč s plusem
+      return (
+        <g>
+          <circle cx="50" cy="50" r="19" fill="none" stroke={c} strokeWidth="6" />
+          <g stroke={c} strokeWidth="5" strokeLinecap="round">
+            <path d="M50,40 L50,60 M40,50 L60,50" />
+          </g>
+        </g>
+      )
+    case 4: // DON'T FUCKING MISS — zaměřovač se zásahem
+      return (
+        <g>
+          <circle cx="50" cy="50" r="18" fill="none" stroke={c} strokeWidth="3.5" />
+          <circle cx="50" cy="50" r="7" fill={c} />
+          <g stroke={c} strokeWidth="3.5" strokeLinecap="round">
+            <path d="M50,24 L50,32 M50,68 L50,76 M24,50 L32,50 M68,50 L76,50" />
+          </g>
+        </g>
+      )
+    case 5: // LEAVE NOTHING — prázdná nádrž
+      return (
+        <g>
+          <path d="M28,60 A22,22 0 0 1 72,60" fill="none" stroke={c} strokeWidth="4" opacity="0.4" />
+          <path d="M28,60 A22,22 0 0 1 34,45" fill="none" stroke={c} strokeWidth="4" />
+          <path d="M50,60 L33,44" stroke={c} strokeWidth="4" strokeLinecap="round" />
+          <circle cx="50" cy="60" r="4" fill={c} />
+        </g>
+      )
+    default: // BREAK THE STACK — rozlomený zásobník
+      return (
+        <g fill={c}>
+          <rect x="32" y="30" width="36" height="6" rx="2" />
+          <rect x="32" y="40" width="36" height="6" rx="2" />
+          <rect x="32" y="60" width="36" height="6" rx="2" opacity="0.85" />
+          <rect x="32" y="70" width="36" height="6" rx="2" opacity="0.85" />
+          <path d="M30,56 L44,50 L38,56 L52,49 L46,57 L62,50 L70,54" fill="none" stroke={c} strokeWidth="3.5" strokeLinejoin="round" />
+        </g>
+      )
+  }
+}
+
+export function RankEmblem({ tier, size = 64, locked = false }) {
+  const has = !!tier && !locked
+  const c = has ? tier.color : '#3a4048'
+  const r = tier?.isApex ? 7 : (tier?.rankIndex ?? 0)
+  const gid = `rg-${r}-${size}-${has ? 'on' : 'off'}`
+
+  // Detail roste s rankem — spodní odznak je holý plech, horní ověšený.
+  const ticks = r >= 2 ? 12 : r >= 1 ? 6 : 0
+  const rivets = r >= 3
+  const ring = r >= 4
+  const bevel = r >= 5
+  const spikes = r >= 6
+
   return (
-    <span
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden ${apex ? 'apex-sheen' : ''}`}
-      style={{
-        width: size,
-        height: size,
-        clipPath: 'polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)',
-        background: tier ? color : 'rgb(var(--color-card))',
-        border: tier ? 'none' : '1px solid rgb(var(--color-line))',
-      }}
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      className={`shrink-0 ${tier?.isApex && has ? 'apex-sheen' : ''}`}
+      role="img"
+      aria-label={tier?.title || 'unranked'}
     >
-      {tier ? (
-        <span className="relative text-bg">
-          <TrophyIcon size={Math.round(size * 0.36)} />
-        </span>
-      ) : (
-        <span className="text-[10px] font-bold text-gray-600">—</span>
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0.75" y2="1">
+          <stop offset="0%" stopColor={c} stopOpacity={has ? 1 : 0.35} />
+          <stop offset="100%" stopColor={c} stopOpacity={has ? 0.4 : 0.12} />
+        </linearGradient>
+      </defs>
+
+      {has && <circle cx="50" cy="50" r="47" fill={c} opacity={0.05 + r * 0.012} />}
+
+      {/* trny (jen nejvyšší ranky) */}
+      {spikes && has && (
+        <g fill={c} opacity="0.9">
+          <polygon points="50,0 55,9 45,9" />
+          <polygon points="50,100 55,91 45,91" />
+          <polygon points="97,35 90,40 90,30" />
+          <polygon points="97,65 90,70 90,60" />
+          <polygon points="3,35 10,40 10,30" />
+          <polygon points="3,65 10,70 10,60" />
+        </g>
       )}
-    </span>
+
+      {ring && has && (
+        <circle cx="50" cy="50" r="44" fill="none" stroke={c} strokeWidth="1.2" opacity="0.5" />
+      )}
+
+      {ticks > 0 && (
+        <g stroke={c} strokeWidth="1.6" opacity={has ? 0.5 : 0.2} strokeLinecap="round">
+          {Array.from({ length: ticks }).map((_, i) => {
+            const a = (i * 2 * Math.PI) / ticks
+            return (
+              <line
+                key={i}
+                x1={50 + Math.cos(a) * 46}
+                y1={50 + Math.sin(a) * 46}
+                x2={50 + Math.cos(a) * 41}
+                y2={50 + Math.sin(a) * 41}
+              />
+            )
+          })}
+        </g>
+      )}
+
+      <polygon points={PLATE_PTS} fill={`url(#${gid})`} />
+      {bevel && has && (
+        <polyline points="9,26 50,3 91,26" fill="none" stroke="#ffffff" strokeWidth="1.8" opacity="0.32" />
+      )}
+      <polygon points={CORE_PTS} fill="#07090b" opacity="0.9" />
+      {r >= 2 && (
+        <polygon points={CORE_PTS} fill="none" stroke={c} strokeWidth="1.2" opacity={has ? 0.6 : 0.2} />
+      )}
+      {tier?.isApex && has && (
+        <polygon points="50,21 74,35 74,65 50,79 26,65 26,35" fill="none" stroke="#FBBF24" strokeWidth="1.4" opacity="0.8" />
+      )}
+
+      {rivets && (
+        <g fill={c} opacity={has ? 0.9 : 0.25}>
+          {RIVETS.map(([x, y]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r="2" />
+          ))}
+        </g>
+      )}
+
+      {has ? (
+        motif(tier.rankIndex ?? 0, tier.isApex, c)
+      ) : (
+        <rect x="42" y="48" width="16" height="3" fill="#4b5563" />
+      )}
+    </svg>
   )
 }
 
