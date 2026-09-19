@@ -50,7 +50,7 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
       se mezitím změnily na osobní milníky, text opravit.
       (XP ranky účtu zůstávají, jen už nejsou hlavní slib; navíc
       opravena věta, že tělesná váha slouží „strength ranks".)
-- [ ] Prázdné stavy: Nutrition bez jídla a Stats bez tréninků vypadají
+- [x] Prázdné stavy: Nutrition bez jídla a Stats bez tréninků vypadají
       mrtvě — doplnit jednu větu, co s tím udělat.
 - [ ] Projít obrazovky na šířce telefonu (390 px) a opravit, co se láme.
 
@@ -97,3 +97,4 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - `useEffect` deps: 13 obrazovek přepsáno na `userId` (0 varování exhaustive-deps, build OK) — commit 5497733
 - Osobní váhy: import 17 cviků vidí jen majitelský účet a data se stahují lazy chunkem, v hlavním bundlu už nejsou
 - Onboarding: hlavní slib je milníková žebříčka cviku; tělesná váha už neslibuje strength ranky
+- Prázdné stavy: Stats/Progress i Nutrition mají teď vysvětlení a jedno tlačítko dál (workout / add food)
