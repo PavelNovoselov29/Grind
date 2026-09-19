@@ -52,7 +52,9 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
       opravena věta, že tělesná váha slouží „strength ranks".)
 - [x] Prázdné stavy: Nutrition bez jídla a Stats bez tréninků vypadají
       mrtvě — doplnit jednu větu, co s tím udělat.
-- [ ] Projít obrazovky na šířce telefonu (390 px) a opravit, co se láme.
+- [x] Projít obrazovky na šířce telefonu (390 px) a opravit, co se láme.
+      Nic nevylézalo z viewportu; ořezával se text — názvy cviků a motto
+      na kartě milníku a názvy jídel ve vyhledávání. Opraveno.
 
 ## Hotovo
 
@@ -98,3 +100,4 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - Osobní váhy: import 17 cviků vidí jen majitelský účet a data se stahují lazy chunkem, v hlavním bundlu už nejsou
 - Onboarding: hlavní slib je milníková žebříčka cviku; tělesná váha už neslibuje strength ranky
 - Prázdné stavy: Stats/Progress i Nutrition mají teď vysvětlení a jedno tlačítko dál (workout / add food)
+- 390 px: proměřeny všechny routy v opravdovém 390×844 viewportu; opraveno ořezávání názvů cviků, motta a názvů jídel
