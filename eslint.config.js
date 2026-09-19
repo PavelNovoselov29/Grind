@@ -4,10 +4,17 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+// Projekt má dva světy a každý potřebuje jiná pravidla:
+//   • src/**            — React v prohlížeči (window, document, fetch…)
+//   • server, konfigy   — Node (process, __dirname…)
+// Dokud platila jen browserová sada, hlásil lint u serveru a vite.configu
+// „'process' is not defined" — tedy chybu tam, kde žádná není.
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'android', 'ios', 'server/node_modules']),
+
+  // ---- Appka (prohlížeč + React) ----
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['src/**/*.{js,jsx}'],
     extends: [
       js.configs.recommended,
       reactHooks.configs.flat.recommended,
@@ -16,6 +23,24 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+
+  // ---- Server a nástroje (Node) ----
+  // Bez React pluginů — v Node souborech nemají co hlídat.
+  {
+    files: [
+      'server/**/*.{js,mjs}',
+      'scripts/**/*.{js,mjs}',
+      'store/**/*.{js,mjs}',
+      'design-grind/**/*.{js,mjs}',
+      '*.config.js',
+      'vite.config.js',
+    ],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      globals: globals.node,
+      sourceType: 'module',
     },
   },
 ])

@@ -26,7 +26,7 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - [x] `RankUpOverlay.jsx:22` alert s textem do schránky
 
 ### 2. Chyby, které hlásí lint
-- [ ] `process is not defined` — eslint nemá Node prostředí pro
+- [x] `process is not defined` — eslint nemá Node prostředí pro
       `server/**` a `vite.config.js`; doplnit do `eslint.config.js`.
 - [ ] `server/index.js:825` nepoužitý `_next` v error middleware.
 - [ ] `setState` synchronně v efektu (AuthContext, ActiveWorkout) —
@@ -48,6 +48,11 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - [ ] Projít obrazovky na šířce telefonu (390 px) a opravit, co se láme.
 
 ## Hotovo
+
+- **Lint konečně ví, co je server a co prohlížeč** — `eslint.config.js` má
+  teď dvě sady: `src/**` jako React v prohlížeči a server, skripty
+  a konfigy jako Node. Zmizelo devět hlášek „'process' is not defined",
+  což byly chyby hlášené tam, kde žádné nebyly.
 
 - **Konec systémových oken v celé appce** — nový `ConfirmSheet` (jeden
   komponent místo čtyř kopií) se ptá u mazání váhy, měr i vlastního cviku
