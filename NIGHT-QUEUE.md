@@ -28,7 +28,7 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 ### 2. Chyby, které hlásí lint
 - [x] `process is not defined` — eslint nemá Node prostředí pro
       `server/**` a `vite.config.js`; doplnit do `eslint.config.js`.
-- [ ] `server/index.js:825` nepoužitý `_next` v error middleware.
+- [x] `server/index.js:825` nepoužitý `_next` v error middleware.
 - [ ] `setState` synchronně v efektu (AuthContext, ActiveWorkout) —
       přepsat, ať nekaskádují rendery.
 - [ ] `useEffect` bez závislosti `user` na 4 místech — ověřit a opravit
@@ -48,6 +48,12 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - [ ] Projít obrazovky na šířce telefonu (390 px) a opravit, co se láme.
 
 ## Hotovo
+
+- **`_next` v obsluze chyb zůstal, opraveno pravidlo** — Express pozná
+  obsluhu chyb podle počtu parametrů (musí být čtyři), takže smazat
+  `_next` by z ní tiše udělalo obyčejný middleware a server by přestal
+  vracet JSON chyby. Lint teď u Node souborů bere podtržítko jako
+  „schválně nepoužité".
 
 - **Lint konečně ví, co je server a co prohlížeč** — `eslint.config.js` má
   teď dvě sady: `src/**` jako React v prohlížeči a server, skripty

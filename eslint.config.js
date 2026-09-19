@@ -42,5 +42,12 @@ export default defineConfig([
       globals: globals.node,
       sourceType: 'module',
     },
+    rules: {
+      // Podtržítko = „vím o něm, ale nepoužívám ho". V Expressu to není
+      // kosmetika: obsluhu chyb pozná podle POČTU parametrů (musí být 4),
+      // takže `_next` tam být musí, i když se nikdy nezavolá. Smazat ho
+      // = z obsluhy chyb se tiše stane obyčejný middleware.
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
+    },
   },
 ])
