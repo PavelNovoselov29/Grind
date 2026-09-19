@@ -18,7 +18,7 @@ import {
   listExercises,
 } from '../lib/backend'
 import { buildLadder, ladderProgress } from '../lib/milestones'
-import { STARTER_GOALS } from '../lib/starterGoals'
+import { isOwner } from '../lib/owner'
 import { PlusIcon, ChevronRight } from './icons'
 
 export default function LiftMilestones() {
@@ -77,9 +77,13 @@ export default function LiftMilestones() {
   }
 
   // Jednorázový import připravených cílů (viz lib/starterGoals.js).
+  // `import()` uvnitř funkce = data se stahují teprve na kliknutí a Vite
+  // je odloží do vlastního chunku, takže osobní váhy nejsou v hlavním
+  // balíčku, který se načte každému.
   async function importStarter() {
     setBusy(true)
     setError('')
+    const { STARTER_GOALS } = await import('../lib/starterGoals')
     const saved = []
     for (const g of STARTER_GOALS) {
       const { data, error: err } = await saveLiftGoal(user.id, g)
@@ -191,13 +195,13 @@ export default function LiftMilestones() {
             <PlusIcon size={16} /> Add a lift
           </button>
 
-          {goals.length === 0 && (
+          {goals.length === 0 && isOwner(user) && (
             <button
               onClick={importStarter}
               disabled={busy}
               className="btn-primary w-full text-sm disabled:opacity-50"
             >
-              {busy ? 'Importing…' : `Import my ${STARTER_GOALS.length} lifts`}
+              {busy ? 'Importing…' : 'Import my saved lifts'}
             </button>
           )}
         </div>
