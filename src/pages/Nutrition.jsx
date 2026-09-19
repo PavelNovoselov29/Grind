@@ -280,6 +280,7 @@ function AddFoodModal({ onAdd, onClose }) {
   const [online, setOnline] = useState([]) // výsledky z Open Food Facts
   const [searching, setSearching] = useState(false)
   const [scanning, setScanning] = useState(false)
+  const [barcodeMiss, setBarcodeMiss] = useState('') // kód, který se nenašel
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -314,7 +315,9 @@ function AddFoodModal({ onAdd, onClose }) {
     setScanning(false)
     const food = await lookupBarcode(code)
     if (!food) {
-      alert('Product not found for this barcode.')
+      // Hláška v UI — systémové okno by v Capacitoru zablokovalo appku.
+      setBarcodeMiss(code)
+      setTimeout(() => setBarcodeMiss(''), 4000)
       return
     }
     setSelected(food)
@@ -489,6 +492,25 @@ function AddFoodModal({ onAdd, onClose }) {
       </div>
 
       {scanning && <BarcodeScanner onDetected={onBarcode} onClose={() => setScanning(false)} />}
+
+      {/* Nenalezený čárový kód — hláška v UI, ne systémové okno. */}
+      {barcodeMiss && (
+        <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-md px-5 animate-fade-up">
+          <div className="card flex items-start gap-3 p-3">
+            <p className="flex-1 text-sm text-gray-200">
+              Nothing found for barcode{' '}
+              <span className="font-bold tabular-nums text-white">{barcodeMiss}</span>. Add the food
+              by name instead.
+            </p>
+            <button
+              onClick={() => setBarcodeMiss('')}
+              className="shrink-0 text-xs text-gray-500 active:scale-95"
+            >
+              dismiss
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

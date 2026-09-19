@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { getBodyweightLog, addBodyweight, deleteBodyweight } from '../lib/backend'
 import { TrashIcon } from './icons'
+import ConfirmSheet from './ConfirmSheet'
 
 const TOOLTIP_STYLE = {
   background: 'rgb(var(--color-card))',
@@ -36,6 +37,7 @@ export default function BodyweightTracker() {
   const [value, setValue] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [askDelete, setAskDelete] = useState(null) // datum záznamu k smazání
 
   function reload() {
     return getBodyweightLog(user.id).then(({ data }) => setLog(data || []))
@@ -69,8 +71,10 @@ export default function BodyweightTracker() {
     await reload()
   }
 
+  // Potvrzení řeší vlastní list (viz ConfirmSheet) — confirm() prohlížeče
+  // v Capacitoru zablokuje celé webview.
   async function remove(date) {
-    if (!confirm('Delete this entry?')) return
+    setAskDelete(null)
     await deleteBodyweight(user.id, date)
     await reload()
   }
@@ -88,6 +92,7 @@ export default function BodyweightTracker() {
   if (loading) return <p className="text-gray-400">Loading…</p>
 
   return (
+    <>
     <div className="space-y-5">
       {/* Rychlé přidání */}
       <section className="card space-y-3">
@@ -187,7 +192,7 @@ export default function BodyweightTracker() {
                 <span className="flex items-center gap-3">
                   <span className="font-semibold text-white">{e.weight} kg</span>
                   <button
-                    onClick={() => remove(e.date)}
+                    onClick={() => setAskDelete(e.date)}
                     className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 hover:text-red-400"
                     aria-label="Delete entry"
                   >
@@ -200,5 +205,16 @@ export default function BodyweightTracker() {
         </>
       )}
     </div>
+
+      {askDelete && (
+        <ConfirmSheet
+          title="Delete this weigh-in?"
+          note={`${askDelete} will be removed from your weight history.`}
+          confirmLabel="Delete"
+          onConfirm={() => remove(askDelete)}
+          onCancel={() => setAskDelete(null)}
+        />
+      )}
+    </>
   )
 }

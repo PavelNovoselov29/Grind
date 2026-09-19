@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { getMeasurements, addMeasurement, deleteMeasurement } from '../lib/backend'
 import { TrashIcon } from './icons'
+import ConfirmSheet from './ConfirmSheet'
 
 // Sledované míry (klíč = pole v datech, label = český popisek).
 const FIELDS = [
@@ -45,6 +46,7 @@ export default function MeasurementsTracker() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [metric, setMetric] = useState('waist') // míra zobrazená v grafu
+  const [askDelete, setAskDelete] = useState(null) // datum měření k smazání
 
   function reload() {
     return getMeasurements(user.id).then(({ data }) => setLog(data || []))
@@ -71,8 +73,9 @@ export default function MeasurementsTracker() {
     await reload()
   }
 
+  // Potvrzení ve vlastním UI, ne systémovým confirm().
   async function remove(date) {
-    if (!confirm('Delete these measurements?')) return
+    setAskDelete(null)
     await deleteMeasurement(user.id, date)
     await reload()
   }
@@ -103,6 +106,7 @@ export default function MeasurementsTracker() {
   if (loading) return <p className="text-gray-400">Loading…</p>
 
   return (
+    <>
     <div className="space-y-5">
       {/* Zadání měr */}
       <section className="card space-y-3">
@@ -231,7 +235,7 @@ export default function MeasurementsTracker() {
                   </p>
                 </div>
                 <button
-                  onClick={() => remove(e.date)}
+                  onClick={() => setAskDelete(e.date)}
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:text-red-400"
                   aria-label="Delete entry"
                 >
@@ -243,5 +247,16 @@ export default function MeasurementsTracker() {
         </>
       )}
     </div>
+
+      {askDelete && (
+        <ConfirmSheet
+          title="Delete these measurements?"
+          note={`Everything logged on ${askDelete} will be removed.`}
+          confirmLabel="Delete"
+          onConfirm={() => remove(askDelete)}
+          onCancel={() => setAskDelete(null)}
+        />
+      )}
+    </>
   )
 }

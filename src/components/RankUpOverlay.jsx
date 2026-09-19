@@ -6,6 +6,7 @@ import Confetti from './Confetti'
 
 export default function RankUpOverlay({ rank, onClose }) {
   const [phase, setPhase] = useState('charge') // 'charge' → 'reveal'
+  const [copied, setCopied] = useState(false) // krátká zpětná vazba po kopírování
 
   useEffect(() => {
     if (navigator.vibrate) navigator.vibrate([20, 40, 80, 40, 120])
@@ -18,8 +19,15 @@ export default function RankUpOverlay({ rank, onClose }) {
     if (navigator.share) {
       navigator.share({ title: 'Grind', text }).catch(() => {})
     } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(text)
-      alert('Copied to clipboard:\n\n' + text)
+      // Krátká zpětná vazba na tlačítku místo systémového alertu — ten by
+      // v Capacitoru zablokoval celé webview.
+      navigator.clipboard.writeText(text).then(
+        () => {
+          setCopied(true)
+          setTimeout(() => setCopied(false), 2200)
+        },
+        () => {}
+      )
     }
   }
 
@@ -53,7 +61,7 @@ export default function RankUpOverlay({ rank, onClose }) {
             style={{ animationDelay: '0.2s' }}
           >
             <button onClick={share} className="btn-primary w-full text-lg">
-              📸 Share it
+              {copied ? '✅ Copied' : '📸 Share it'}
             </button>
             <button
               onClick={onClose}

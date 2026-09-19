@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { listExercises, addExercise, deleteExercise } from '../lib/backend'
 import { MUSCLE_LABELS, EQUIPMENT_LABELS } from '../lib/exercises'
 import { SearchIcon, XIcon, PlusIcon, TrashIcon } from './icons'
+import ConfirmSheet from './ConfirmSheet'
 
 const MUSCLE_ORDER = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core']
 
@@ -31,6 +32,7 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
   const [muscleFilter, setMuscleFilter] = useState(null) // null = vše
   const [equipFilter, setEquipFilter] = useState(null) // null = vše
   const [adding, setAdding] = useState(false)
+  const [askDelete, setAskDelete] = useState(null) // vlastní cvik k smazání
 
   function reload() {
     return listExercises().then(({ data }) => setAll(data || []))
@@ -66,14 +68,21 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
     return keys.map((k) => [k, groups[k]])
   }, [groups])
 
-  async function handleDelete(ex, e) {
+  function handleDelete(ex, e) {
     e.stopPropagation()
-    if (!confirm(`Delete custom exercise “${ex.name}”?`)) return
+    setAskDelete(ex) // potvrzení ve vlastním listu, ne systémovým confirm()
+  }
+
+  async function confirmDelete() {
+    const ex = askDelete
+    setAskDelete(null)
+    if (!ex) return
     await deleteExercise(ex.id)
     reload()
   }
 
   return (
+    <>
     <div className="fixed inset-0 z-30 flex flex-col bg-bg">
       {/* Hlavička */}
       <header className="glass flex items-center gap-3 border-b border-line p-4">
@@ -203,6 +212,17 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
         />
       )}
     </div>
+
+      {askDelete && (
+        <ConfirmSheet
+          title={`Delete ${askDelete.name}?`}
+          note="Your own exercise disappears from the library. Workouts you already logged keep it."
+          confirmLabel="Delete"
+          onConfirm={confirmDelete}
+          onCancel={() => setAskDelete(null)}
+        />
+      )}
+    </>
   )
 }
 

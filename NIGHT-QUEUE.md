@@ -19,11 +19,11 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - [x] `ActiveWorkout.jsx:309` alert „Add at least one set"
 - [x] `ActiveWorkout.jsx:321` alert „Saving failed"
 - [x] `ActiveWorkout.jsx:341` confirm „Discard this unsaved workout?"
-- [ ] `Nutrition.jsx:317` alert „Product not found for this barcode"
-- [ ] `BodyweightTracker.jsx:73` confirm „Delete this entry?"
-- [ ] `MeasurementsTracker.jsx:75` confirm „Delete these measurements?"
-- [ ] `ExercisePicker.jsx:71` confirm „Delete custom exercise"
-- [ ] `RankUpOverlay.jsx:22` alert s textem do schránky
+- [x] `Nutrition.jsx:317` alert „Product not found for this barcode"
+- [x] `BodyweightTracker.jsx:73` confirm „Delete this entry?"
+- [x] `MeasurementsTracker.jsx:75` confirm „Delete these measurements?"
+- [x] `ExercisePicker.jsx:71` confirm „Delete custom exercise"
+- [x] `RankUpOverlay.jsx:22` alert s textem do schránky
 
 ### 2. Chyby, které hlásí lint
 - [ ] `process is not defined` — eslint nemá Node prostředí pro
@@ -48,6 +48,12 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - [ ] Projít obrazovky na šířce telefonu (390 px) a opravit, co se láme.
 
 ## Hotovo
+
+- **Konec systémových oken v celé appce** — nový `ConfirmSheet` (jeden
+  komponent místo čtyř kopií) se ptá u mazání váhy, měr i vlastního cviku
+  a zavírá se klepnutím vedle nebo Escapem; nenalezený čárový kód hlásí
+  proužek nad lištou a rank-up jen přepne tlačítko na „Copied". Žádný
+  `alert()`/`confirm()` v appce nezůstal.
 
 - **ActiveWorkout bez systémových oken** — hlášky („přidej aspoň jednu sérii",
   „uložení selhalo") se ukazují jako proužek pod hlavičkou a zahození
