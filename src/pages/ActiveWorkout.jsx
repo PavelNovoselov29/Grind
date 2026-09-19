@@ -66,6 +66,10 @@ export default function ActiveWorkout() {
   const [pr, setPr] = useState(null) // název cviku s aktuálním PR efektem
   const [savedRoutine, setSavedRoutine] = useState(false)
   const [calcOpen, setCalcOpen] = useState(false) // kalkulačka kotoučů / 1RM
+  // Hlášky a potvrzení řešíme VLASTNÍM UI. alert()/confirm() otevřou systémové
+  // okno, které v Capacitoru zablokuje celé webview a na telefonu vypadá cize.
+  const [notice, setNotice] = useState('')
+  const [askDiscard, setAskDiscard] = useState(false)
 
   // Profil + minulé výkony (Previous).
   useEffect(() => {
@@ -306,10 +310,11 @@ export default function ActiveWorkout() {
       .filter((ex) => ex.sets.length > 0)
 
     if (payload.length === 0) {
-      alert('Add at least one set (reps).')
+      setNotice('Add at least one set with reps before you finish.')
       return
     }
 
+    setNotice('')
     setSaving(true)
     const { data, error } = await saveWorkout(user.id, {
       name,
@@ -318,7 +323,7 @@ export default function ActiveWorkout() {
     })
     setSaving(false)
     if (error) {
-      alert('Saving failed: ' + error.message)
+      setNotice(`Couldn't save: ${error.message}`)
       return
     }
     clearDraft(user.id)
@@ -338,7 +343,15 @@ export default function ActiveWorkout() {
   }
 
   function cancel() {
-    if (exercises.length > 0 && !confirm('Discard this unsaved workout?')) return
+    // Rozdělaný trénink nezahazujeme bez zeptání — ale ptáme se v appce.
+    if (exercises.length > 0) {
+      setAskDiscard(true)
+      return
+    }
+    discard()
+  }
+
+  function discard() {
     clearDraft(user.id)
     navigate('/dashboard')
   }
@@ -488,6 +501,48 @@ export default function ActiveWorkout() {
           Cancel
         </button>
       </header>
+
+      {/* Hláška místo systémového alertu */}
+      {notice && (
+        <div className="mb-3 flex items-start gap-2 rounded-xl border border-line bg-card p-3 animate-fade-up">
+          <p className="flex-1 text-sm text-accent">{notice}</p>
+          <button
+            onClick={() => setNotice('')}
+            className="shrink-0 text-xs text-gray-500 active:scale-95"
+          >
+            dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Potvrzení zahození — vlastní list místo confirm() */}
+      {askDiscard && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 animate-fade-up">
+          <div className="card w-full max-w-md p-5">
+            <p className="font-bold text-white">Discard this workout?</p>
+            <p className="mt-1 text-sm text-gray-400">
+              {doneSets > 0
+                ? `${doneSets} completed ${doneSets === 1 ? 'set' : 'sets'} will be lost.`
+                : 'Nothing has been logged yet.'}
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                onClick={discard}
+                className="flex-1 rounded-2xl py-3 font-bold text-bg"
+                style={{ background: 'rgb(var(--color-danger))' }}
+              >
+                Discard
+              </button>
+              <button
+                onClick={() => setAskDiscard(false)}
+                className="flex-1 rounded-2xl border border-line py-3 font-semibold text-gray-200 active:scale-[0.97]"
+              >
+                Keep training
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Souhrn postupu */}
       {exercises.length > 0 && (

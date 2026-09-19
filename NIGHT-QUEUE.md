@@ -1,0 +1,55 @@
+# Noční fronta — Grind
+
+Pracovní seznam pro noční běh. Jeden běh = jedna položka, po ní commit
+(lokálně, BEZ push) a odškrtnutí tady. Nahoře to, co je nejvíc vidět.
+
+## Pravidla běhu
+
+- Po každé změně: `npx eslint <změněné soubory>` bez chyb **a** `npm run build`.
+- Commit lokálně, **žádný `git push`**, žádný deploy na Render.
+- **Nesahat** na App Store Connect, TestFlight, Codemagic, `.env*`.
+- Když položka vyjde na něco nejasného nebo riskantního — přeskočit
+  a napsat sem proč. Radši méně, ale ověřeně.
+
+## Fronta
+
+### 1. Systémové dialogy pryč (nejvíc vidět na telefonu)
+`confirm()` a `alert()` v appce otevřou systémové okno iOS; v Capacitoru
+navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
+- [x] `ActiveWorkout.jsx:309` alert „Add at least one set"
+- [x] `ActiveWorkout.jsx:321` alert „Saving failed"
+- [x] `ActiveWorkout.jsx:341` confirm „Discard this unsaved workout?"
+- [ ] `Nutrition.jsx:317` alert „Product not found for this barcode"
+- [ ] `BodyweightTracker.jsx:73` confirm „Delete this entry?"
+- [ ] `MeasurementsTracker.jsx:75` confirm „Delete these measurements?"
+- [ ] `ExercisePicker.jsx:71` confirm „Delete custom exercise"
+- [ ] `RankUpOverlay.jsx:22` alert s textem do schránky
+
+### 2. Chyby, které hlásí lint
+- [ ] `process is not defined` — eslint nemá Node prostředí pro
+      `server/**` a `vite.config.js`; doplnit do `eslint.config.js`.
+- [ ] `server/index.js:825` nepoužitý `_next` v error middleware.
+- [ ] `setState` synchronně v efektu (AuthContext, ActiveWorkout) —
+      přepsat, ať nekaskádují rendery.
+- [ ] `useEffect` bez závislosti `user` na 4 místech — ověřit a opravit
+      tak, aby se data znovu nenačítala pořád dokola.
+
+### 3. Osobní data v balíčku appky
+`src/lib/starterGoals.js` nese konkrétní váhy jednoho člověka a tlačítko
+„Import my 17 lifts" uvidí každý, kdo si appku stáhne.
+- [ ] Skrýt import za vlastní účet / onboarding, ať cizí uživatel vidí
+      prázdný stav a vlastní zadání cíle.
+
+### 4. Drobná poctivost UI
+- [ ] Onboarding pořád slibuje „Bronze to Mr. Olympia" — ranky cviků
+      se mezitím změnily na osobní milníky, text opravit.
+- [ ] Prázdné stavy: Nutrition bez jídla a Stats bez tréninků vypadají
+      mrtvě — doplnit jednu větu, co s tím udělat.
+- [ ] Projít obrazovky na šířce telefonu (390 px) a opravit, co se láme.
+
+## Hotovo
+
+- **ActiveWorkout bez systémových oken** — hlášky („přidej aspoň jednu sérii",
+  „uložení selhalo") se ukazují jako proužek pod hlavičkou a zahození
+  rozdělaného tréninku potvrzuje vlastní list, který navíc řekne, kolik sérií
+  se ztratí. `alert()`/`confirm()` v Capacitoru blokovaly celé webview.
