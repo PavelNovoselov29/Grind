@@ -29,8 +29,9 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - [x] `process is not defined` — eslint nemá Node prostředí pro
       `server/**` a `vite.config.js`; doplnit do `eslint.config.js`.
 - [x] `server/index.js:825` nepoužitý `_next` v error middleware.
-- [ ] `setState` synchronně v efektu (AuthContext, ActiveWorkout) —
-      přepsat, ať nekaskádují rendery.
+- [x] `setState` synchronně v efektu (ActiveWorkout) — přepsáno.
+      V AuthContextu už chyba není (setState je tam v `.then()`, tedy
+      asynchronně) — lint tam hlásí jinou věc, viz bod o Fast Refresh.
 - [ ] `useEffect` bez závislosti `user` na 4 místech — ověřit a opravit
       tak, aby se data znovu nenačítala pořád dokola.
 
@@ -48,6 +49,23 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - [ ] Projít obrazovky na šířce telefonu (390 px) a opravit, co se láme.
 
 ## Hotovo
+
+- **NALEZENA OSTRÁ CHYBA: modální okna mimo obrazovku.** `.route-view`
+  měla `will-change: transform` a `animation … both`, takže na ní zůstal
+  transform — a prvek s transformem se stává „containing blockem" pro
+  `position: fixed` potomky. Všech devět oken v appce (výběr cviku, skener
+  čárových kódů, kalkulačka kotoučů, rank-up, potvrzení) se pak umisťovalo
+  podle CELÉ stránky, ne podle displeje: na tréninku s deseti cviky
+  (4042 px) spadla o tisíce pixelů pod viditelnou oblast. Změřeno
+  v prohlížeči před opravou (overlay 4042 px, karta na top 3871) i po ní
+  (overlay 720 px = výška okna, karta vidět).
+- **Trénink se staví rovnou s daty** — obnova rutiny i rozdělaného
+  tréninku se počítá při prvním renderu místo v efektu (žádný druhý
+  průchod). Ověřeno ostrým testem: start z Upper → vyplněno 46,25 × 6 →
+  tvrdý reload → trénink i čas běží dál.
+- **Zahození tréninku neříká polopravdu** — dřív hlásilo „nic zatím
+  nezalogováno", i když v sériích byla vyplněná čísla (jen neodškrtnutá);
+  teď počítá i je.
 
 - **`_next` v obsluze chyb zůstal, opraveno pravidlo** — Express pozná
   obsluhu chyb podle počtu parametrů (musí být čtyři), takže smazat

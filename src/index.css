@@ -449,9 +449,16 @@ body {
   }
 }
 .route-view {
-  animation: routeIn 0.42s var(--ease-out) both;
-  /* Vlastní vykreslovací vrstva → plynulejší animace, žádné „poblikání". */
-  will-change: opacity, transform;
+  /* POZOR na transform: prvek s transformem (i jednotkovým) se stává
+     „containing blockem" pro position:fixed potomky — a všechna modální
+     okna v appce (výběr cviku, skener, kalkulačka, potvrzení) jsou fixed.
+     S `both` tu transform zůstal viset i po doběhnutí animace a s ním
+     i `will-change: transform`, takže se okna neumisťovala podle displeje,
+     ale podle CELÉ stránky: na dlouhém tréninku spadla o tisíce pixelů níž,
+     mimo obrazovku. `backwards` nechá transform jen po dobu animace
+     a will-change hlídá pouze průhlednost. */
+  animation: routeIn 0.42s var(--ease-out) backwards;
+  will-change: opacity;
 }
 
 /* ===========================================================

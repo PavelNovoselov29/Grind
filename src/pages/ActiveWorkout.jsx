@@ -45,17 +45,59 @@ function clock(totalSec) {
   return `${m}:${s}`
 }
 
+// Počáteční stav tréninku: buď rutina, se kterou sem uživatel přišel,
+// nebo rozdělaný trénink z minula. Dřív to dělal efekt, jenže setState
+// v efektu vynutí druhý průchod renderem — obrazovka se postavila prázdná
+// a hned znovu s daty. Tady se spočítá jednou, ještě před prvním vykreslením.
+function initialWorkout(routine, userId) {
+  if (routine) {
+    return {
+      name: routine.name || 'Workout',
+      exercises: routine.exercises.map((ex) => {
+        // Předepsaný počet sérií (min. 1) + cílový rozsah opakování jako nápověda.
+        const count = Math.max(1, Number(ex.sets) || 1)
+        const sets = Array.from({ length: count }, () => ({
+          ...emptySet(),
+          target: ex.reps || '',
+        }))
+        return {
+          exercise_id: ex.exercise_id,
+          name: ex.name,
+          muscle_group: ex.muscle_group,
+          sets,
+        }
+      }),
+      startedAt: null,
+    }
+  }
+
+  const draft = userId ? loadDraft(userId) : null
+  if (draft && draft.exercises?.length) {
+    return {
+      name: draft.name || 'Workout',
+      exercises: draft.exercises,
+      startedAt: draft.started_at || null,
+    }
+  }
+  return { name: 'Workout', exercises: [], startedAt: null }
+}
+
 export default function ActiveWorkout() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
-  const startedAt = useRef(new Date().toISOString())
+  // Na tuhle obrazovku pustí jen RequireAuth, takže `user` existuje hned
+  // při prvním renderu a nemusíme na něj čekat v efektu.
+  const initial = useRef(null)
+  if (initial.current === null) {
+    initial.current = initialWorkout(location.state?.routine, user?.id)
+  }
+  const startedAt = useRef(initial.current.startedAt || new Date().toISOString())
   // Které cviky už dnes zazářily PR (ať efekt nebliká pořád dokola).
   const prDone = useRef(new Set())
-  const restored = useRef(false) // ať draft/rutinu načteme jen jednou
 
-  const [name, setName] = useState('Workout')
-  const [exercises, setExercises] = useState([])
+  const [name, setName] = useState(initial.current.name)
+  const [exercises, setExercises] = useState(initial.current.exercises)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(null)
@@ -78,40 +120,6 @@ export default function ActiveWorkout() {
     getLastPerformance(user.id).then(setPrev)
   }, [user?.id])
 
-  // Obnova: buď start z rutiny (přišla přes navigaci), nebo rozdělaný draft.
-  useEffect(() => {
-    if (!user || restored.current) return
-    restored.current = true
-
-    const routine = location.state?.routine
-    if (routine) {
-      setName(routine.name || 'Workout')
-      setExercises(
-        routine.exercises.map((ex) => {
-          // Předepsaný počet sérií (min. 1) + cílový rozsah opakování jako nápověda.
-          const count = Math.max(1, Number(ex.sets) || 1)
-          const sets = Array.from({ length: count }, () => ({
-            ...emptySet(),
-            target: ex.reps || '',
-          }))
-          return {
-            exercise_id: ex.exercise_id,
-            name: ex.name,
-            muscle_group: ex.muscle_group,
-            sets,
-          }
-        })
-      )
-      return
-    }
-    const draft = loadDraft(user.id)
-    if (draft && draft.exercises?.length) {
-      setName(draft.name || 'Workout')
-      setExercises(draft.exercises)
-      if (draft.started_at) startedAt.current = draft.started_at
-    }
-  }, [user?.id, location.state])
-
   // Živý časovač tréninku (od started_at).
   useEffect(() => {
     const tick = () =>
@@ -122,8 +130,11 @@ export default function ActiveWorkout() {
   }, [])
 
   // Perzistence draftu — kdykoli se trénink změní, ulož ho (přežije refresh).
+  // Dřív tu byla pojistka `restored.current`: dokud obnova běžela v efektu,
+  // hrozilo, že tenhle efekt stihne dřív a prázdným stavem draft smaže.
+  // Obnova se teď děje už při prvním renderu, takže závod neexistuje.
   useEffect(() => {
-    if (!user || !restored.current) return
+    if (!user) return
     if (exercises.length === 0) {
       clearDraft(user.id)
       return
@@ -419,6 +430,13 @@ export default function ActiveWorkout() {
   const rankInfo = profile ? getRank(profile.total_xp ?? 0) : null
   const totalSets = exercises.reduce((n, ex) => n + ex.sets.length, 0)
   const doneSets = exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0)
+  // Série, do kterých už někdo něco napsal (i bez odškrtnutí) — o ty se
+  // při zahození přijde taky.
+  const filledSets = exercises.reduce(
+    (n, ex) =>
+      n + ex.sets.filter((s) => s.done || String(s.reps).trim() || String(s.weight).trim()).length,
+    0
+  )
 
   // Supersety: souvislé běhy cviků spojených `supersetWithNext`. Pro každý
   // index spočítáme, jestli je ve skupině, písmeno skupiny (A/B/…) a pozici.
@@ -521,9 +539,12 @@ export default function ActiveWorkout() {
           <div className="card w-full max-w-md p-5">
             <p className="font-bold text-white">Discard this workout?</p>
             <p className="mt-1 text-sm text-gray-400">
-              {doneSets > 0
-                ? `${doneSets} completed ${doneSets === 1 ? 'set' : 'sets'} will be lost.`
-                : 'Nothing has been logged yet.'}
+              {/* Počítáme i série, které má uživatel jen vyplněné a ještě
+                  neodškrtnuté — přijde o ně stejně, takže mlčet o nich by
+                  u nevratné akce byla lež. */}
+              {filledSets > 0
+                ? `${filledSets} ${filledSets === 1 ? 'set' : 'sets'} with numbers in them will be lost.`
+                : 'Nothing has been filled in yet.'}
             </p>
             <div className="mt-4 flex gap-2">
               <button
