@@ -38,8 +38,12 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 ### 3. Osobní data v balíčku appky
 `src/lib/starterGoals.js` nese konkrétní váhy jednoho člověka a tlačítko
 „Import my 17 lifts" uvidí každý, kdo si appku stáhne.
-- [ ] Skrýt import za vlastní účet / onboarding, ať cizí uživatel vidí
+- [x] Skrýt import za vlastní účet / onboarding, ať cizí uživatel vidí
       prázdný stav a vlastní zadání cíle.
+      Pozn.: majitel se pozná podle e-mailu účtu. Fallback je
+      pnovos690@gmail.com; kdyby byl účet v appce na jiném e-mailu,
+      stačí do .env doplnit VITE_OWNER_EMAILS=<ten e-mail> (soubory
+      .env jsem podle zadání nesahal).
 
 ### 4. Drobná poctivost UI
 - [ ] Onboarding pořád slibuje „Bronze to Mr. Olympia" — ranky cviků
@@ -89,3 +93,4 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
   rozdělaného tréninku potvrzuje vlastní list, který navíc řekne, kolik sérií
   se ztratí. `alert()`/`confirm()` v Capacitoru blokovaly celé webview.
 - `useEffect` deps: 13 obrazovek přepsáno na `userId` (0 varování exhaustive-deps, build OK) — commit 5497733
+- Osobní váhy: import 17 cviků vidí jen majitelský účet a data se stahují lazy chunkem, v hlavním bundlu už nejsou
