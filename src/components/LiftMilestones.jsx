@@ -231,12 +231,14 @@ function GoalCard({ goal, best, onOpen, onEdit, onDelete }) {
       <div className="flex items-start justify-between gap-3">
         <button
           onClick={onOpen}
-          className="flex min-w-0 items-center gap-1 text-left active:scale-[0.99]"
+          className="flex min-w-0 items-start gap-1 text-left active:scale-[0.99]"
         >
-          <span className="truncate text-[11px] font-semibold uppercase tracking-[0.15em] text-gray-400">
+          {/* Dva řádky místo „…": na 390 px se u dlouhých názvů ořezávala
+              právě ta část, která cviky odlišuje (Elbow Support / Single-Arm). */}
+          <span className="line-clamp-2 text-[11px] font-semibold uppercase tracking-[0.15em] text-gray-400">
             {goal.exercise}
           </span>
-          <ChevronRight size={12} className="shrink-0 text-gray-600" />
+          <ChevronRight size={12} className="mt-0.5 shrink-0 text-gray-600" />
         </button>
         <button onClick={onEdit} className="shrink-0 text-[11px] text-gray-500 active:scale-95">
           edit
@@ -254,7 +256,7 @@ function GoalCard({ goal, best, onOpen, onEdit, onDelete }) {
           >
             {p.current ? p.current.title : 'UNRANKED'}
           </p>
-          <p className="mt-1 truncate text-[11px] leading-tight text-gray-500">
+          <p className="mt-1 line-clamp-2 text-[11px] leading-tight text-gray-500">
             {p.current ? p.current.motto : `first rank at ${p.ladder[0].weight} kg`}
           </p>
         </div>

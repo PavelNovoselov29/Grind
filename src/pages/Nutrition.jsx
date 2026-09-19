@@ -554,7 +554,13 @@ function FoodResult({ food, online, onPick }) {
           </span>
         )}
       </span>
-      <span className="shrink-0 text-xs text-gray-500">{food.kcal} kcal / 100 g</span>
+      {/* Na 390 px ukrajoval jednořádkový popisek („209 kcal / 100 g") tolik
+          místa, že se ořezávaly i krátké názvy jídel. Dva řádky = o třetinu
+          užší sloupec a čitelnější číslo. */}
+      <span className="shrink-0 text-right leading-tight">
+        <span className="block text-xs font-semibold text-gray-300">{food.kcal} kcal</span>
+        <span className="block text-[0.6rem] uppercase tracking-wide text-gray-500">per 100 g</span>
+      </span>
     </button>
   )
 }
