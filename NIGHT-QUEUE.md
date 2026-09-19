@@ -32,7 +32,7 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
 - [x] `setState` synchronně v efektu (ActiveWorkout) — přepsáno.
       V AuthContextu už chyba není (setState je tam v `.then()`, tedy
       asynchronně) — lint tam hlásí jinou věc, viz bod o Fast Refresh.
-- [ ] `useEffect` bez závislosti `user` na 4 místech — ověřit a opravit
+- [x] `useEffect` bez závislosti `user` na 4 místech — ověřit a opravit
       tak, aby se data znovu nenačítala pořád dokola.
 
 ### 3. Osobní data v balíčku appky
@@ -88,3 +88,4 @@ navíc blokují celé webview. Nahradit vlastním potvrzením v UI.
   „uložení selhalo") se ukazují jako proužek pod hlavičkou a zahození
   rozdělaného tréninku potvrzuje vlastní list, který navíc řekne, kolik sérií
   se ztratí. `alert()`/`confirm()` v Capacitoru blokovaly celé webview.
+- `useEffect` deps: 13 obrazovek přepsáno na `userId` (0 varování exhaustive-deps, build OK) — commit 5497733
