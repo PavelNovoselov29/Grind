@@ -86,8 +86,8 @@ export default function Onboarding() {
                 sub="Sets, reps, RIR, PRs and progressive-overload targets." />
               <Feature icon={<AppleIcon size={20} />} title="Track your food"
                 sub="Calories & macros with a huge online food database." />
-              <Feature icon={<TrophyIcon size={20} />} title="Earn ranks"
-                sub="Bronze to Mr. Olympia — every set counts." />
+              <Feature icon={<TrophyIcon size={20} />} title="Climb your own ladder"
+                sub="Every lift gets milestones — SHOW UP to OWN THE PIN." />
             </div>
           </div>
         )}
@@ -96,7 +96,8 @@ export default function Onboarding() {
           <div className="animate-fade-up">
             <h1 className="text-3xl font-black tracking-tight text-white">Your body weight</h1>
             <p className="mt-2 text-gray-400">
-              Used for strength ranks and your calorie goal. You can skip and add it later.
+              Used for your calorie and protein targets, and for the weight trend. You can skip
+              and add it later.
             </p>
             <div className="mt-8">
               <label className="mb-1 block text-xs text-gray-500">Body weight (kg)</label>
