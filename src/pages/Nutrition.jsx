@@ -192,9 +192,26 @@ export default function Nutrition() {
 
       {/* Log dne */}
       {dayFoods.length === 0 ? (
-        <p className="py-6 text-center text-sm text-gray-500">
-          {isToday ? 'You haven’t logged anything today yet.' : 'No food logged for this day.'}
-        </p>
+        // Prázdný den má vést k akci, ne jen konstatovat prázdno.
+        <div className="flex flex-col items-center gap-2 py-8 text-center">
+          <p className="text-sm font-semibold text-gray-300">
+            {isToday ? 'Nothing logged today' : 'Nothing logged this day'}
+          </p>
+          {isToday ? (
+            <>
+              <p className="max-w-[17rem] text-xs leading-relaxed text-gray-500">
+                Scan a barcode or search the database — the ring above fills as you go.
+              </p>
+              <button onClick={() => setAdding(true)} className="btn-primary mt-1 px-5 text-sm">
+                Log your first food
+              </button>
+            </>
+          ) : (
+            <p className="max-w-[17rem] text-xs leading-relaxed text-gray-500">
+              Pick another day above, or add what you ate — past days can be filled in too.
+            </p>
+          )}
+        </div>
       ) : (
         <section className="space-y-2">
           {dayFoods.map((f) => (

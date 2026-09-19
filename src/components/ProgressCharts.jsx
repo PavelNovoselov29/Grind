@@ -1,5 +1,6 @@
 // Grafy progresu — objem na trénink a frekvence tréninků po týdnech.
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Bar,
   BarChart,
@@ -52,6 +53,7 @@ export default function ProgressCharts() {
   const userId = user?.id // efekty potřebují jen id, ne celý objekt
   const [workouts, setWorkouts] = useState([])
   const [loading, setLoading] = useState(true)
+  const navigate = useNavigate()
 
   useEffect(() => {
     if (!userId) return
@@ -62,12 +64,19 @@ export default function ProgressCharts() {
   }, [userId])
 
   if (loading) return <p className="text-gray-400">Loading…</p>
+  // Prázdný stav není jen hlášení „nic tu není" — má jednu cestu dál,
+  // aby se z něj dalo odejít klepnutím, ne přes spodní lištu.
   if (workouts.length === 0)
     return (
-      <div className="card flex flex-col items-center gap-2 py-10 text-center text-gray-400">
+      <div className="card flex flex-col items-center gap-3 py-10 text-center">
         <ChartIcon size={32} className="text-gray-600" />
-        <p>No data yet.</p>
-        <p className="text-xs text-gray-500">Log your first workout and a chart appears!</p>
+        <p className="font-semibold text-gray-300">Nothing to chart yet</p>
+        <p className="max-w-[16rem] text-xs leading-relaxed text-gray-500">
+          Volume per session and weekly frequency show up here after your first finished workout.
+        </p>
+        <button onClick={() => navigate('/dashboard')} className="btn-primary mt-1 px-5 text-sm">
+          Start a workout
+        </button>
       </div>
     )
 
