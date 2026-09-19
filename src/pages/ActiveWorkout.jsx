@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext'
 import {
   getProfile,
   saveWorkout,
+  listWorkouts,
   getLastPerformance,
   saveRoutine,
   loadDraft,
@@ -23,6 +24,8 @@ import LiftCalculator from '../components/LiftCalculator'
 import RankUpOverlay from '../components/RankUpOverlay'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
+import SessionReview from '../components/SessionReview'
+import { buildReview } from '../lib/sessionReview'
 import { ClockIcon, FlameIcon, PlusIcon, CheckIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
@@ -56,6 +59,7 @@ export default function ActiveWorkout() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(null)
+  const [review, setReview] = useState(null) // rozbor tréninku (počítá se po uložení)
   const [profile, setProfile] = useState(null)
   const [prev, setPrev] = useState({}) // mapa název cviku -> minulý výkon
   const [elapsed, setElapsed] = useState(0) // sekundy od začátku tréninku
@@ -319,6 +323,18 @@ export default function ActiveWorkout() {
     }
     clearDraft(user.id)
     setResult(data)
+
+    // Rozbor: porovná právě odcvičený trénink se starší historií.
+    // Načítáme až tady, ať to nezdržuje samotné uložení; kdyby to selhalo,
+    // odměnová obrazovka se prostě ukáže bez rozboru.
+    try {
+      const { data: all } = await listWorkouts(user.id)
+      const savedId = data?.workout?.id
+      const past = (all || []).filter((w) => w.id !== savedId)
+      setReview(buildReview({ id: savedId, name, exercises: payload }, past))
+    } catch {
+      /* rozbor je bonus, ne nutnost */
+    }
   }
 
   function cancel() {
@@ -365,6 +381,12 @@ export default function ActiveWorkout() {
             </p>
           )}
         </div>
+
+        {review && (
+          <div className="mt-4 animate-fade-up" style={{ animationDelay: '0.4s' }}>
+            <SessionReview review={review} />
+          </div>
+        )}
 
         <div className="mt-6 space-y-3 animate-fade-up" style={{ animationDelay: '0.45s' }}>
           <button onClick={() => navigate('/dashboard')} className="btn-primary w-full">

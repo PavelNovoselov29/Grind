@@ -32,6 +32,7 @@ const K_BODYWEIGHT_PREFIX = 'gymrat_bodyweight_' // log tělesné váhy v čase
 const K_MEASURE_PREFIX = 'gymrat_measurements_' // míry těla (obvody) v čase
 const K_NUTRI_GOAL_PREFIX = 'gymrat_nutrition_goal_' // denní cíl kalorií + maker
 const K_FOODLOG_PREFIX = 'gymrat_foodlog_' // log snědených jídel
+const K_GOALS_PREFIX = 'gymrat_liftgoals_' // osobní milníky (cíle) u cviků
 const K_E1RM_PREFIX = 'gymrat_e1rm_' // nejlepší odhad 1RM na cvik (pro PR)
 
 // Cviky s vlastní vahou (klik, shyby…) — k objemu se u nich přičítá tělesná váha.
@@ -840,4 +841,45 @@ export async function deleteFood(userId, id) {
     return { error: null }
   }
   return api(`/nutrition/food/${id}`, { method: 'DELETE' })
+}
+
+// =============================================================
+//  MILNÍKY SÍLY — osobní cíl u jednoho cviku (viz lib/milestones.js).
+//  Tvar: { exercise, startWeight, startReps, goalWeight, step }
+// =============================================================
+export async function getLiftGoals(userId) {
+  if (LOCAL_MODE) return load(K_GOALS_PREFIX + userId, [])
+  const { data } = await api('/lift-goals')
+  return data || []
+}
+
+export async function saveLiftGoal(userId, goal) {
+  const clean = {
+    exercise: String(goal.exercise || '').trim(),
+    startWeight: Number(goal.startWeight) || 0,
+    startReps: Number(goal.startReps) || 0,
+    goalWeight: Number(goal.goalWeight) || 0,
+    step: Math.max(1, Number(goal.step) || 10),
+  }
+  if (!clean.exercise || clean.goalWeight <= clean.startWeight) {
+    return { data: null, error: { message: 'Goal must be heavier than your current lift.' } }
+  }
+  if (LOCAL_MODE) {
+    const all = load(K_GOALS_PREFIX + userId, []).filter((g) => g.exercise !== clean.exercise)
+    all.push(clean)
+    save(K_GOALS_PREFIX + userId, all)
+    return { data: clean, error: null }
+  }
+  return api('/lift-goals', { method: 'PUT', body: clean })
+}
+
+export async function deleteLiftGoal(userId, exercise) {
+  if (LOCAL_MODE) {
+    save(
+      K_GOALS_PREFIX + userId,
+      load(K_GOALS_PREFIX + userId, []).filter((g) => g.exercise !== exercise)
+    )
+    return { data: { ok: true }, error: null }
+  }
+  return api(`/lift-goals/${encodeURIComponent(exercise)}`, { method: 'DELETE' })
 }

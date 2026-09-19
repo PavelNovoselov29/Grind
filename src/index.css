@@ -163,6 +163,50 @@ body {
   animation: pulseGlow 5s ease-in-out infinite;
 }
 
+/* ---- Milníky síly ---- */
+
+/* Nedobytý milník, na který právě útočíš — tichý pulz kolem tečky.
+   Barvu si komponenta dosadí přes --ms-glow, ať pulz ladí s tierem. */
+@keyframes milestonePulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--ms-glow, rgba(255, 255, 255, 0.35));
+  }
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.ms-next {
+  animation: milestonePulse 2.6s ease-out infinite;
+}
+
+/* Pomalu rotující lesk na odznaku apexu (SOVEREIGN) — jediný titul,
+   který se „leskne", aby bylo vidět, že je jiné ligy. */
+@keyframes apexSheen {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.apex-sheen::before {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(255, 255, 255, 0.5) 30deg,
+    transparent 70deg,
+    transparent 360deg
+  );
+  animation: apexSheen 6s linear infinite;
+  pointer-events: none;
+}
+
 /* ---- Dopaminové efekty (čisté CSS, žádná knihovna) ---- */
 
 /* "Springy pop" — herní pocit odměny (odznak, checkmark). */
@@ -474,6 +518,8 @@ body {
 
 /* Respektuj uživatele, kteří nechtějí animace. */
 @media (prefers-reduced-motion: reduce) {
+  .ms-next,
+  .apex-sheen::before,
   .animate-fade-up,
   .route-view,
   .stagger > *,

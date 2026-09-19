@@ -122,6 +122,20 @@ create table if not exists routines (
 create index if not exists routines_user_idx on routines (user_id);
 
 -- -------------------------------------------------------------
+-- LIFT_GOALS — osobní milníky síly u cviku (kam se chci dostat)
+-- -------------------------------------------------------------
+create table if not exists lift_goals (
+  user_id       uuid not null references profiles (id) on delete cascade,
+  exercise      text not null,
+  start_weight  numeric not null default 0,
+  start_reps    integer not null default 0,
+  goal_weight   numeric not null,
+  step          numeric not null default 10,
+  created_at    timestamptz not null default now(),
+  primary key (user_id, exercise)
+);
+
+-- -------------------------------------------------------------
 -- BODYWEIGHT_LOG — tělesná váha v čase (1 na den)
 -- -------------------------------------------------------------
 create table if not exists bodyweight_log (
@@ -251,3 +265,28 @@ from (values
   ('Cable Woodchopper',          'core',      'cable')
 ) as v(name, muscle_group, equipment)
 where not exists (select 1 from exercises where is_custom = false);
+
+-- -------------------------------------------------------------
+--  Doplnění cviků, které přibyly až později (Upper split varianty).
+--  Na rozdíl od seedu výše běží tenhle blok POKAŽDÉ a přidá jen to,
+--  co v tabulce ještě není — díky tomu se produkční DB (Neon) doplní
+--  sama při dalším startu serveru, aniž by se cokoli duplikovalo.
+-- -------------------------------------------------------------
+insert into exercises (name, muscle_group, equipment, is_custom)
+select v.name, v.muscle_group, v.equipment, false
+from (values
+  ('Machine Lateral Raise (Elbow Support)', 'shoulders', 'machine'),
+  ('Incline Dumbbell Curl (GHD)',           'arms',      'dumbbell'),
+  ('Single-Arm Cuffed Triceps Pushdown',    'arms',      'cable'),
+  ('Wide-Grip Lat Pulldown',                'back',      'cable'),
+  ('Single-Arm Machine Row',                'back',      'machine'),
+  ('Chest-Supported T-Bar Row',             'back',      'machine'),
+  ('Pec Deck (D-Handles)',                  'chest',     'machine'),
+  ('Incline Smith Machine Press',           'chest',     'machine'),
+  ('Straight-Leg Calf Raise (Machine)',     'legs',      'machine'),
+  ('Decline Crunch',                        'core',      'bodyweight')
+) as v(name, muscle_group, equipment)
+where not exists (
+  select 1 from exercises e
+   where lower(e.name) = lower(v.name) and e.is_custom = false
+);

@@ -15,6 +15,7 @@ import Profile from './pages/Profile'
 import Settings from './pages/Settings'
 import Nutrition from './pages/Nutrition'
 import WorkoutDetail from './pages/WorkoutDetail'
+import ExerciseDetail from './pages/ExerciseDetail'
 import RankGallery from './pages/RankGallery'
 import RankPreview from './pages/RankPreview'
 
@@ -69,6 +70,7 @@ export default function App() {
         <Route path="/history" element={<History />} />
         <Route path="/history/:id" element={<WorkoutDetail />} />
         <Route path="/stats" element={<Stats />} />
+        <Route path="/exercise/:name" element={<ExerciseDetail />} />
         <Route path="/ranks" element={<RankGallery />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/settings" element={<Settings />} />

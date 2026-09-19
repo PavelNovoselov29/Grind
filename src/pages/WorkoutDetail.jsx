@@ -2,7 +2,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getWorkout } from '../lib/backend'
+import { getWorkout, listWorkouts } from '../lib/backend'
+import SessionReview from '../components/SessionReview'
+import { buildReview } from '../lib/sessionReview'
 import { ChevronRight, DumbbellIcon, ClockIcon, TrophyIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
@@ -35,12 +37,22 @@ export default function WorkoutDetail() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [workout, setWorkout] = useState(null)
+  const [review, setReview] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!user) return
-    getWorkout(user.id, id).then(({ data }) => {
-      setWorkout(data)
+    // Detail + historie naráz: z historie se počítá rozbor (porovnání se
+    // starším tréninkem, stagnace). Bereme jen tréninky STARŠÍ než tenhle,
+    // ať se do porovnání nepletou pozdější.
+    Promise.all([getWorkout(user.id, id), listWorkouts(user.id)]).then(([w, all]) => {
+      setWorkout(w.data)
+      if (w.data) {
+        const older = (all.data || []).filter(
+          (x) => x.id !== w.data.id && new Date(x.finished_at) < new Date(w.data.finished_at)
+        )
+        setReview(buildReview({ ...w.data, exercises: normalizeExercises(w.data) }, older))
+      }
       setLoading(false)
     })
   }, [user?.id, id])
@@ -83,6 +95,12 @@ export default function WorkoutDetail() {
         <Stat icon={<ClockIcon size={16} />} value={dur || '—'} unit="" />
         <Stat icon={<TrophyIcon size={16} />} value={`+${xpShown}`} unit="XP" gold />
       </section>
+
+      {review && (
+        <div className="animate-fade-up" style={{ animationDelay: '100ms' }}>
+          <SessionReview review={review} />
+        </div>
+      )}
 
       <p className="text-xs uppercase tracking-wide text-gray-500 animate-fade-up" style={{ animationDelay: '120ms' }}>
         {exercises.length} exercises · {totalSets} sets

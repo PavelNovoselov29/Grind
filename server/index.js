@@ -439,6 +439,64 @@ app.get('/performance/last', requireAuth, h(async (req, res) => {
 }))
 
 // =============================================================
+//  MILNÍKY SÍLY — osobní cíl u cviku (kam se chci dostat a po jakém kroku)
+// =============================================================
+const goalRow = (r) => ({
+  exercise: r.exercise,
+  startWeight: Number(r.start_weight) || 0,
+  startReps: r.start_reps || 0,
+  goalWeight: Number(r.goal_weight) || 0,
+  step: Number(r.step) || 10,
+})
+
+app.get('/lift-goals', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    'select exercise, start_weight, start_reps, goal_weight, step from lift_goals where user_id=$1 order by created_at',
+    [req.user.id]
+  )
+  res.json(rows.map(goalRow))
+}))
+
+// Upsert — jeden cíl na cvik, opakované uložení ho přepíše.
+app.put('/lift-goals', requireAuth, h(async (req, res) => {
+  const g = req.body || {}
+  const exercise = String(g.exercise || '').trim()
+  const goalWeight = Number(g.goalWeight) || 0
+  const startWeight = Number(g.startWeight) || 0
+  if (!exercise) return res.status(400).json({ error: 'Chybí cvik.' })
+  if (goalWeight <= startWeight) {
+    return res.status(400).json({ error: 'Cíl musí být vyšší než současná váha.' })
+  }
+  const row = await one(
+    `insert into lift_goals (user_id, exercise, start_weight, start_reps, goal_weight, step)
+     values ($1,$2,$3,$4,$5,$6)
+     on conflict (user_id, exercise) do update
+       set start_weight=excluded.start_weight,
+           start_reps=excluded.start_reps,
+           goal_weight=excluded.goal_weight,
+           step=excluded.step
+     returning exercise, start_weight, start_reps, goal_weight, step`,
+    [
+      req.user.id,
+      exercise,
+      startWeight,
+      Math.max(0, Number(g.startReps) || 0),
+      goalWeight,
+      Math.max(1, Number(g.step) || 10),
+    ]
+  )
+  res.json(goalRow(row))
+}))
+
+app.delete('/lift-goals/:exercise', requireAuth, h(async (req, res) => {
+  await q('delete from lift_goals where user_id=$1 and exercise=$2', [
+    req.user.id,
+    req.params.exercise,
+  ])
+  res.json({ ok: true })
+}))
+
+// =============================================================
 //  JÍDLO — proxy na Open Food Facts (server-side, žádné CORS problémy,
 //  funguje i z desktopu file://). Vrací tvar { name, kcal, protein,
 //  carbs, fat } / 100 g, stejný jako lokální databáze potravin.

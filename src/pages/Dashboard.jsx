@@ -62,7 +62,17 @@ export default function Dashboard() {
   const weekAgo = Date.now() - 7 * 86400000
   const thisWeek = workouts.filter((w) => new Date(w.finished_at) >= weekAgo).length
   const recent = workouts.slice(0, 3)
-  const allRoutines = [...(routines.custom || []), ...(routines.defaults || [])]
+
+  // Split = vestavěné šablony (Upper / Lower). Vlastní rutiny jdou pod ně.
+  const split = routines.defaults || []
+  const custom = routines.custom || []
+
+  // Který den je na řadě: podíváme se, co bylo naposledy odcvičené, a
+  // nabídneme ten druhý. Bez historie navrhneme první den splitu.
+  const lastSplitName = workouts.find((w) => split.some((r) => r.name === w.name))?.name
+  const nextUp = lastSplitName
+    ? split.find((r) => r.name !== lastSplitName)?.name || split[0]?.name
+    : split[0]?.name
 
   function startRoutine(routine) {
     navigate('/workout/active', { state: { routine } })
@@ -111,14 +121,33 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* Primární CTA */}
+      {/* SPLIT — hlavní obsah obrazovky. Dva dny, nic víc; appka má vést
+          uživatele k tréninku, ne ho nechat vybírat z deseti plánů. */}
+      <section className="space-y-3 animate-fade-up" style={delay(2)}>
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-lg font-extrabold tracking-tight text-white">Your split</h2>
+          <span className="text-xs text-gray-500">alternate every session</span>
+        </div>
+
+        {split.map((r, i) => (
+          <SplitCard
+            key={r.id}
+            routine={r}
+            isNext={r.name === nextUp}
+            onStart={() => startRoutine(r)}
+            style={delay(3 + i)}
+          />
+        ))}
+      </section>
+
+      {/* Sekundární cesta — prázdný trénink pro toho, kdo chce vlastní výběr. */}
       <button
         onClick={() => navigate('/workout/new')}
-        className="btn-primary flex w-full items-center justify-center gap-2 text-lg animate-fade-up"
-        style={delay(2)}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-card/60 py-3 text-sm font-semibold text-gray-300 transition active:scale-[0.97] animate-fade-up"
+        style={delay(5)}
       >
-        <PlayIcon size={20} />
-        Start workout
+        <PlayIcon size={16} />
+        Start an empty workout
       </button>
 
       {/* Rychlé statistiky */}
@@ -159,39 +188,29 @@ export default function Dashboard() {
         )}
       </button>
 
-      {/* Rutiny / šablony */}
-      <section className="space-y-3 animate-fade-up" style={delay(4)}>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Routines</h2>
-        <div className="grid grid-cols-2 gap-3">
-          {allRoutines.map((r) => (
-            <button
-              key={r.id}
-              onClick={() => startRoutine(r)}
-              className="card group relative overflow-hidden text-left active:scale-[0.97]"
-              style={{ borderColor: r.accent ? `${r.accent}44` : undefined }}
-            >
-              {/* barevný nádech v rohu */}
-              <span
-                className="pointer-events-none absolute -right-6 -top-6 h-16 w-16 rounded-full blur-xl"
-                style={{ background: r.accent || 'rgb(var(--color-accent))', opacity: 0.25 }}
-              />
-              <span
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-bg"
-                style={{ background: r.accent || 'rgb(var(--color-accent))' }}
+      {/* Vlastní rutiny — jen když si nějakou uživatel uložil. */}
+      {custom.length > 0 && (
+        <section className="space-y-3 animate-fade-up" style={delay(5)}>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+            Your routines
+          </h2>
+          <div className="grid grid-cols-2 gap-3">
+            {custom.map((r) => (
+              <button
+                key={r.id}
+                onClick={() => startRoutine(r)}
+                className="card text-left active:scale-[0.97]"
               >
-                <DumbbellIcon size={18} />
-              </span>
-              <p className="mt-3 font-bold text-white">{r.name}</p>
-              <p className="text-xs text-gray-500">
-                {r.exercises.length} exercises{!r.builtin && ' · custom'}
-              </p>
-              {r.note && (
-                <p className="mt-0.5 text-[11px] leading-tight text-gray-600">{r.note}</p>
-              )}
-            </button>
-          ))}
-        </div>
-      </section>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-accent">
+                  <DumbbellIcon size={18} />
+                </span>
+                <p className="mt-3 font-bold text-white">{r.name}</p>
+                <p className="text-xs text-gray-500">{r.exercises.length} exercises</p>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Poslední tréninky */}
       {recent.length > 0 && (
@@ -228,6 +247,88 @@ export default function Dashboard() {
         </section>
       )}
     </div>
+  )
+}
+
+// Velká karta jednoho dne splitu (Upper / Lower) — hlavní prvek dashboardu.
+// Ukazuje, co se bude dělat (partie), kolik toho je, a který den je na řadě.
+function SplitCard({ routine, isNext, onStart, style }) {
+  const accent = routine.accent || 'rgb(var(--color-accent))'
+  // Partie v pořadí, jak se objevují v tréninku (bez duplicit).
+  const groups = [...new Set(routine.exercises.map((e) => e.muscle_group))]
+  // Série a cílové opakování bereme z první položky — v rámci dne jsou stejné.
+  const sets = routine.exercises[0]?.sets
+  const reps = routine.exercises[0]?.reps
+
+  return (
+    <button
+      onClick={onStart}
+      style={{ ...style, borderColor: `${accent}55` }}
+      className="card relative w-full overflow-hidden p-5 text-left animate-fade-up active:scale-[0.98]"
+    >
+      {/* Barevná záře v pozadí — dává kartě váhu, ale nekřičí. */}
+      <span
+        className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full blur-3xl"
+        style={{ background: accent, opacity: 0.22 }}
+      />
+
+      <div className="relative flex items-center gap-4">
+        <span
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl"
+          style={{
+            background: `linear-gradient(135deg, ${accent}, ${accent}99)`,
+            boxShadow: `0 12px 28px -12px ${accent}`,
+          }}
+        >
+          {routine.emoji}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="text-2xl font-extrabold leading-none tracking-tight text-white">
+              {routine.name}
+            </h3>
+            {isNext && (
+              <span
+                className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                style={{ background: `${accent}26`, color: accent }}
+              >
+                next up
+              </span>
+            )}
+          </div>
+          <p className="mt-1.5 text-xs text-gray-400">
+            {routine.exercises.length} exercises
+            {sets ? ` · ${sets} sets` : ''}
+            {reps ? ` · ${reps} reps` : ''}
+          </p>
+        </div>
+
+        <span
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-bg"
+          style={{ background: accent, boxShadow: `0 10px 24px -10px ${accent}` }}
+        >
+          <PlayIcon size={20} />
+        </span>
+      </div>
+
+      {/* Partie, které den pokrývá. */}
+      <div className="relative mt-4 flex flex-wrap gap-1.5">
+        {groups.map((g) => (
+          <span
+            key={g}
+            className="rounded-full border px-2.5 py-1 text-[11px] font-medium capitalize text-gray-300"
+            style={{ borderColor: `${accent}33`, background: `${accent}12` }}
+          >
+            {g}
+          </span>
+        ))}
+      </div>
+
+      {routine.note && (
+        <p className="relative mt-3 text-[11px] leading-tight text-gray-500">{routine.note}</p>
+      )}
+    </button>
   )
 }
 
