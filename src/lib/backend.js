@@ -326,6 +326,59 @@ const apiAuth = {
 // Podle režimu vybereme správnou sadu funkcí.
 export const auth = LOCAL_MODE ? localAuth : apiAuth
 
+// Nevratné smazání účtu i všech dat. Apple ho u appek s registrací vyžaduje
+// (Guideline 5.1.1(v)), ale hlavně: kdo si účet založil, musí ho umět zrušit
+// přímo v appce.
+//
+// V API režimu stačí jeden request — na serveru je všechno navázané přes
+// `on delete cascade`. V lokálním režimu musíme projít klíče v localStorage
+// sami; vypsat je ručně je otrava, ale mazat všechno podle prefixu `gymrat_`
+// by sebralo data i ostatním účtům v tomhle prohlížeči.
+export async function deleteAccount(userId) {
+  if (!LOCAL_MODE) {
+    const { error } = await api('/auth/me', { method: 'DELETE' })
+    if (error) return { error }
+    setToken(null)
+    emitChange(null)
+    return { error: null }
+  }
+
+  // Data vázaná na účet (klíč + id uživatele).
+  for (const prefix of [
+    K_LIFTS_PREFIX,
+    K_ROUTINES_PREFIX,
+    K_DRAFT_PREFIX,
+    K_BODYWEIGHT_PREFIX,
+    K_MEASURE_PREFIX,
+    K_NUTRI_GOAL_PREFIX,
+    K_FOODLOG_PREFIX,
+    K_GOALS_PREFIX,
+    K_E1RM_PREFIX,
+  ]) {
+    localStorage.removeItem(prefix + userId)
+  }
+
+  // Sdílené seznamy — vyndat jen řádky tohohle uživatele.
+  save(
+    K_WORKOUTS,
+    load(K_WORKOUTS, []).filter((w) => w.user_id !== userId)
+  )
+  save(
+    K_USERS,
+    load(K_USERS, []).filter((u) => u.id !== userId)
+  )
+  const profiles = load(K_PROFILES, {})
+  delete profiles[userId]
+  save(K_PROFILES, profiles)
+  // Vlastní cviky se v lokálním režimu neukládají k uživateli (nemají
+  // created_by) — jsou to položky knihovny sdílené v tomhle prohlížeči,
+  // takže se smazáním účtu nemažou. V API režimu je cascade smaže.
+
+  localStorage.removeItem(K_SESSION)
+  emitChange(null)
+  return { error: null }
+}
+
 // ---------- PROFIL (čte se stejně v obou režimech) ----------
 export async function getProfile(userId) {
   if (LOCAL_MODE) {

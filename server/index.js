@@ -176,6 +176,19 @@ app.get('/auth/me', requireAuth, h(async (req, res) => {
   res.json({ user: sessionUser(req.user) })
 }))
 
+// Smazání účtu. Apple ho u appek s registrací vyžaduje (App Store Review
+// Guideline 5.1.1(v)) — a je to správně i bez Applu: kdo si účet založil,
+// musí ho umět zrušit přímo v appce, ne mailem na podporu.
+//
+// Maže se JEDEN řádek v `users`; všechno ostatní (profil, tréninky, série,
+// XP, rutiny, cíle, váha, míry, jídelníček i vlastní cviky) visí přes
+// `on delete cascade`, takže zmizí s ním. Nic se neschovává do koše —
+// smazané je smazané.
+app.delete('/auth/me', requireAuth, h(async (req, res) => {
+  await q('delete from users where id=$1', [req.user.id])
+  res.json({ ok: true })
+}))
+
 // =============================================================
 //  PROFIL
 // =============================================================

@@ -1,7 +1,8 @@
-// Profil — rank, celkové XP, nejdelší série a odhlášení.
+// Profil — rank, celkové XP, nejdelší série, odhlášení a zrušení účtu.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getProfile } from '../lib/backend'
+import { getProfile, deleteAccount } from '../lib/backend'
+import ConfirmSheet from '../components/ConfirmSheet'
 import { useAuth } from '../context/AuthContext'
 import { getRank, TIER_LIST, RANKS } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
@@ -12,6 +13,9 @@ import { useCountUp } from '../lib/useCountUp'
 export default function Profile() {
   const { user, logout } = useAuth()
   const userId = user?.id // efekt potřebuje jen id, ne celý objekt
+  const [askDelete, setAskDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const navigate = useNavigate()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true) // než data dorazí
@@ -127,11 +131,59 @@ export default function Profile() {
 
       <button
         onClick={logout}
-        className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-danger/40 hover:text-white active:scale-95 animate-fade-up"
+        className="tap w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-danger/40 hover:text-white animate-fade-up"
         style={{ animationDelay: '280ms' }}
       >
         Log out
       </button>
+
+      {/* Zrušení účtu. Schválně až úplně dole, tlumeně a za potvrzením —
+          ale v appce být musí: účet jde založit tady, musí jít i zrušit. */}
+      <div className="animate-fade-up pt-2" style={{ animationDelay: '320ms' }}>
+        <button
+          onClick={() => {
+            setDeleteError('')
+            setAskDelete(true)
+          }}
+          disabled={deleting}
+          className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-gray-500 transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
+        >
+          {deleting ? 'Deleting…' : 'Delete account'}
+        </button>
+        <p className="mt-2 text-center text-[11px] leading-snug text-gray-600">
+          Permanently removes your account and every workout, set and record in it.
+        </p>
+        {deleteError && (
+          <p className="mt-2 text-center text-xs text-danger">{deleteError}</p>
+        )}
+      </div>
+
+      {askDelete && (
+        <ConfirmSheet
+          title="Delete your account?"
+          note={
+            profile
+              ? `${profile.username || 'Your account'}, ${(profile.total_xp ?? 0).toLocaleString('en')} XP and every workout you have logged will be erased. This cannot be undone and there is no backup.`
+              : 'Your account and every workout you have logged will be erased. This cannot be undone and there is no backup.'
+          }
+          confirmLabel="Delete for good"
+          cancelLabel="Keep my account"
+          onConfirm={async () => {
+            setAskDelete(false)
+            setDeleting(true)
+            const { error } = await deleteAccount(userId)
+            setDeleting(false)
+            if (error) {
+              // Účet zůstal — řekni to rovnou, ať uživatel neodejde
+              // s dojmem, že je smazaný.
+              setDeleteError(error.message || 'Couldn’t delete the account. Try again.')
+              return
+            }
+            navigate('/login', { replace: true })
+          }}
+          onCancel={() => setAskDelete(false)}
+        />
+      )}
     </div>
   )
 }
