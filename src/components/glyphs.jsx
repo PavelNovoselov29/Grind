@@ -291,6 +291,99 @@ const SHAPES = {
   ),
 }
 
+// =============================================================
+//  IKONA DNE SPLITU (Upper / Lower) — největší ikona v appce, sedí na
+//  barevné dlaždici na dashboardu.
+//
+//  Proč vlastní komponenta a ne obyčejný glyf: potřebuje DVĚ barvy
+//  najednou — tmavou siluetu a rozsvícenou partii. Tmavá silueta drží
+//  čitelnost na barevné dlaždici (stejně jako tlačítko play vedle),
+//  světlá partie říká, co se dneska maká.
+//
+//  Motiv není nářadí ani písmeno, ale TĚLO: V-silueta trupu pro Upper
+//  (delty, prsa, záda, pas) a mocná základna pro Lower (pánev,
+//  kvadricepsy, lýtka). Obě sdílí jeden světelný model — světlo zleva
+//  shora, kovový přechod, neonový rim v barvě dne, skleněný odlesk —
+//  takže vedle sebe vypadají jako pár, ne jako dvě náhodné ikony.
+//
+//  Cesta sem vedla přes dva slepé pokusy (zatínaný biceps a pokrčená
+//  noha). Oba selhaly na tom samém: anatomický detail kreslený od ruky
+//  se v 30 px slije v kaňku. Pomohlo až stavět od siluety, dívat se na
+//  výsledek ve zvětšení vedle zmenšeniny a detail malovat TMAVOU do
+//  kovu místo světlé navrch.
+// =============================================================
+
+// V-silueta trupu: krk se zářezem, široké delty, prsa, břicho, pas.
+const TORSO =
+  'M24 9c-1.4-2.6-2.6-3.6-4.2-4-4.4 1-8.4 2.8-11.6 5.8C3.4 15.2 1.6 20 3.2 24.6c1.5 4.2 5.6 7 9.8 9.4 2.4 1.4 3.4 3.4 3.6 6.4l.2 2.4c.1.9.8 1.4 1.6 1.4h11.2c.8 0 1.5-.5 1.6-1.4l.2-2.4c.2-3 1.2-5 3.6-6.4 4.2-2.4 8.3-5.2 9.8-9.4 1.6-4.6-.2-9.4-5-13.8-3.2-3-7.2-4.8-11.6-5.8-1.6.4-2.8 1.4-4.2 4Z'
+
+// Mocná základna: pánev, rozšířené kvadricepsy, kolena, lýtka.
+const LEGS =
+  'M15.2 4.2h17.6c1.3 0 2.3 1 2.4 2.3l.4 5.2c2.6 5 3.2 9.6 1.2 13.8-1.4 3-1 5.2-1.4 8.4-.3 2.6-.4 5-.4 7.2 0 1.2-.9 2.1-2.1 2.1h-3.9c-1.2 0-2.1-.9-2.1-2.1v-8.6c0-1.9-.6-2.9-1.5-2.9s-1.5 1-1.5 2.9v8.6c0 1.2-.9 2.1-2.1 2.1h-3.9c-1.2 0-2.1-.9-2.1-2.1 0-2.2-.1-4.6-.4-7.2-.4-3.2 0-5.4-1.4-8.4-2-4.2-1.4-8.8 1.2-13.8l.4-5.2c.1-1.3 1.1-2.3 2.4-2.3Z'
+
+// Svalová kresba se maluje TMAVOU barvou do kovu, ne světlou navrch:
+// světlá skvrna uprostřed tvaru na malé velikosti přebije obrys.
+const TORSO_LINES = (
+  <>
+    <path d="M19.8 5.4c1.6 2.6 6.8 2.6 8.4 0" stroke="#0D1016" strokeWidth="1.7" strokeLinecap="round" opacity="0.5" fill="none" />
+    <path d="M24 11.4v10.2" stroke="#0D1016" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
+    <path d="M9.8 15.4c2.2 6 7.2 8.6 14.2 6.6" stroke="#0D1016" strokeWidth="1.8" strokeLinecap="round" opacity="0.45" fill="none" />
+    <path d="M38.2 15.4c-2.2 6-7.2 8.6-14.2 6.6" stroke="#0D1016" strokeWidth="1.8" strokeLinecap="round" opacity="0.45" fill="none" />
+    <path d="M24 24.6v13.2" stroke="#0D1016" strokeWidth="1.3" strokeLinecap="round" opacity="0.36" />
+    <path d="M19.6 28.2h8.8M20.1 32.8h7.8M20.6 37h6.8" stroke="#0D1016" strokeWidth="1.2" strokeLinecap="round" opacity="0.3" />
+  </>
+)
+
+const LEGS_LINES = (
+  <>
+    <path d="M24 4.6v7.8" stroke="#0D1016" strokeWidth="1.5" strokeLinecap="round" opacity="0.45" />
+    <path d="M13.4 12.4c1.2 6 3 10 5.8 12.6M34.6 12.4c-1.2 6-3 10-5.8 12.6" stroke="#0D1016" strokeWidth="1.8" strokeLinecap="round" opacity="0.4" fill="none" />
+    <path d="M14.8 27.4c1.8 1.4 3.6 1.9 5.4 1.6M33.2 27.4c-1.8 1.4-3.6 1.9-5.4 1.6" stroke="#0D1016" strokeWidth="1.4" strokeLinecap="round" opacity="0.32" fill="none" />
+    <ellipse cx="16.6" cy="36" rx="2.3" ry="3.8" fill="#0D1016" opacity="0.2" />
+    <ellipse cx="31.4" cy="36" rx="2.3" ry="3.8" fill="#0D1016" opacity="0.2" />
+  </>
+)
+
+// Vrstvy zespodu nahoru: neonová záře → broušený kov → svalová kresba →
+// neonový rim light (světlo dne olízne obrys) → skleněný odlesk zleva
+// shora. Osvětlení je u obou ikon stejné, aby vedle sebe patřily k sobě.
+export function SplitGlyph({ part = 'upper', size = 30, neon = '#5BA8FF', ...rest }) {
+  const uid = useId().replace(/:/g, '')
+  const upper = part !== 'lower'
+  const d = upper ? TORSO : LEGS
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" className="glyph" aria-hidden="true" {...rest}>
+      <defs>
+        <linearGradient id={`st${uid}`} x1="10" y1="2" x2="38" y2="46" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#8E9AAB" />
+          <stop offset="0.42" stopColor="#4A5462" />
+          <stop offset="1" stopColor="#1A1E26" />
+        </linearGradient>
+        <linearGradient id={`ne${uid}`} x1="6" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse">
+          <stop stopColor={neon} />
+          <stop offset="1" stopColor={neon} stopOpacity="0.15" />
+        </linearGradient>
+        <linearGradient id={`gl${uid}`} x1="12" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <filter id={`bl${uid}`} x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="1.6" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+      <path d={d} fill={neon} opacity="0.32" filter={`url(#bl${uid})`} />
+      <path d={d} fill={`url(#st${uid})`} />
+      {upper ? TORSO_LINES : LEGS_LINES}
+      <path d={d} stroke={`url(#ne${uid})`} strokeWidth="1.7" fill="none" />
+      <path d={d} stroke={`url(#gl${uid})`} strokeWidth="1" fill="none" />
+    </svg>
+  )
+}
+
 export default function Glyph({ name, ...rest }) {
   const shape = SHAPES[name]
   if (!shape) return null

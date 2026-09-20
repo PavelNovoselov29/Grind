@@ -8,7 +8,7 @@ import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import { useCountUp } from '../lib/useCountUp'
 import { useTapLaunch } from '../lib/useTapLaunch'
-import { Gl, RoutineGlyph } from '../components/glyphs'
+import { Gl, RoutineGlyph, SplitGlyph } from '../components/glyphs'
 import {
   PlayIcon,
   FlameIcon,
@@ -304,7 +304,11 @@ function SplitCard({ routine, isNext, onStart, style }) {
             boxShadow: `0 12px 28px -12px ${accent}`,
           }}
         >
-          <RoutineGlyph value={routine.emoji} size={30} className="glyph-tilt" tone="ink" />
+          {routine.emoji === 'arm' || routine.emoji === 'leg' ? (
+            <SplitGlyph part={routine.emoji === 'arm' ? 'upper' : 'lower'} size={40} neon={accent} className="glyph-tilt" />
+          ) : (
+            <RoutineGlyph value={routine.emoji} size={30} className="glyph-tilt" tone="ink" />
+          )}
         </span>
 
         <div className="min-w-0 flex-1">
