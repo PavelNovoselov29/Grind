@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { updateProfile, setNutritionGoal } from '../lib/backend'
 import { calcGoal } from '../lib/foods'
 import { DumbbellIcon, AppleIcon, TrophyIcon } from './icons'
+import { Gl } from './glyphs'
 
 function seen(userId) {
   try {
@@ -120,14 +121,14 @@ export default function Onboarding() {
             <p className="mt-2 text-gray-400">We’ll set a starting daily calorie target.</p>
             <div className="mt-8 grid grid-cols-3 gap-3">
               {[
-                ['cut', 'Cut', '🔻'],
-                ['maintain', 'Maintain', '⚖️'],
-                ['bulk', 'Bulk', '🔺'],
-              ].map(([id, label, emoji]) => (
+                ['cut', 'Cut', 'down'],
+                ['maintain', 'Maintain', 'scale'],
+                ['bulk', 'Bulk', 'up'],
+              ].map(([id, label, glyph]) => (
                 <button
                   key={id}
                   onClick={() => setMode(id)}
-                  className="card flex flex-col items-center gap-1 py-4 transition active:scale-[0.97]"
+                  className="card tap flex flex-col items-center gap-1 py-4"
                   style={
                     mode === id
                       ? {
@@ -138,7 +139,7 @@ export default function Onboarding() {
                       : { opacity: 0.9 }
                   }
                 >
-                  <span className="text-2xl">{emoji}</span>
+                  <Gl name={glyph} size={28} className="glyph-tilt" />
                   <span className="text-sm font-semibold text-white">{label}</span>
                 </button>
               ))}

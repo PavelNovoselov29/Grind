@@ -6,6 +6,7 @@ import { LOCAL_MODE } from '../lib/backend'
 import { DumbbellIcon } from '../components/icons'
 import { onWaking, warmUp } from '../lib/api'
 import GoogleSignIn from '../components/GoogleSignIn'
+import { Gl } from '../components/glyphs'
 
 export default function Login() {
   const { login, guest, loginWithGoogle } = useAuth()
@@ -70,7 +71,7 @@ export default function Login() {
       {/* Upozornění na lokální režim (bez Supabase) */}
       {LOCAL_MODE && (
         <p className="relative mb-6 rounded-xl border border-line bg-card p-3 text-xs text-gold animate-fade-up">
-          🧪 Local mode: your account and data are stored only in this browser.
+          <Gl name="flask" size={15} /> Local mode: your account and data are stored only in this browser.
           You can connect an online database later.
         </p>
       )}
@@ -125,7 +126,7 @@ export default function Login() {
             }}
             className="w-full rounded-2xl border border-line py-3.5 font-semibold text-gray-200 active:scale-[0.97]"
           >
-            👀 Browse without an account
+            <Gl name="eye" size={15} /> Browse without an account
           </button>
         </>
       )}

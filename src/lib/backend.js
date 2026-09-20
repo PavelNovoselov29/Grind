@@ -670,7 +670,7 @@ export async function saveRoutine(userId, routine) {
     const entry = {
       id,
       name: routine.name || 'Moje rutina',
-      emoji: routine.emoji || '🏋️',
+      emoji: routine.emoji || 'barbell',
       exercises: routine.exercises || [],
     }
     const idx = list.findIndex((r) => r.id === id)
@@ -686,7 +686,7 @@ export async function saveRoutine(userId, routine) {
       id: routine.id,
       builtin: routine.builtin,
       name: routine.name || 'Moje rutina',
-      emoji: routine.emoji || '🏋️',
+      emoji: routine.emoji || 'barbell',
       exercises: routine.exercises || [],
     },
   })

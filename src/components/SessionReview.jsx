@@ -3,6 +3,7 @@
 //  a přehledem stagnace. Data počítá src/lib/sessionReview.js.
 // =============================================================
 import { ChartIcon, TrophyIcon } from './icons'
+import { Gl } from './glyphs'
 
 const UP = '#22c55e'
 const DOWN = '#ef4444'
@@ -17,7 +18,8 @@ const R_COLOR = '#60a5fa' // opakování
 const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
 
 const COLORS = { up: UP, down: DOWN, same: FLAT, new: 'rgb(var(--color-accent))' }
-const ARROWS = { up: '▲', down: '▼', same: '=', new: '★' }
+// 'new' tu chybí schválně — nový cvik se kreslí glyfem hvězdy níž.
+const ARROWS = { up: '▲', down: '▼', same: '=' }
 
 // showAdded=false pro souhrn hned po tréninku — přírůstky tam mají vlastní
 // obrazovky a tady by se jen zopakovaly. V historii (WorkoutDetail) je ale
@@ -108,10 +110,10 @@ export default function SessionReview({ review, showAdded = true }) {
         {review.items.map((i) => (
           <li key={i.name} className="flex items-start gap-2 text-sm">
             <span
-              className="mt-0.5 w-4 shrink-0 text-center text-xs font-bold"
+              className="mt-0.5 flex w-4 shrink-0 justify-center text-center text-xs font-bold"
               style={{ color: COLORS[i.verdict] }}
             >
-              {ARROWS[i.verdict]}
+              {i.verdict === 'new' ? <Gl name="star" size={12} /> : ARROWS[i.verdict]}
             </span>
             <span className="min-w-0 flex-1">
               <span className="font-semibold text-white">{i.name}</span>

@@ -1,6 +1,7 @@
 // Pruh postupu (progress bar) do dalšího ranku.
 // Očekává objekt z getRank(): { current, next, progress, xpToNext, totalXp }.
 import RankBadge from './RankBadge'
+import { Gl } from './glyphs'
 
 export default function XpProgressBar({ rankInfo }) {
   const { current, next, progress, xpToNext, totalXp } = rankInfo
@@ -21,7 +22,7 @@ export default function XpProgressBar({ rankInfo }) {
             {next.name}
           </span>
         ) : (
-          <span className="font-semibold text-gold">Top rank! 👑</span>
+          <span className="font-semibold text-gold">Top rank! <Gl name="crown" size={15} motion="breathe" /></span>
         )}
       </div>
 

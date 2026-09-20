@@ -8,6 +8,7 @@ import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import { useCountUp } from '../lib/useCountUp'
 import { useTapLaunch } from '../lib/useTapLaunch'
+import { Gl, RoutineGlyph } from '../components/glyphs'
 import {
   PlayIcon,
   FlameIcon,
@@ -100,7 +101,7 @@ export default function Dashboard() {
 
       {isGuest && (
         <div className="-mt-2 rounded-xl border border-line bg-card/60 px-4 py-2.5 text-xs text-gray-400 animate-fade-up">
-          👀 Browsing as guest — your data is stored in this browser.
+          <Gl name="eye" size={14} /> Browsing as guest — your data is stored in this browser.
         </div>
       )}
 
@@ -303,7 +304,7 @@ function SplitCard({ routine, isNext, onStart, style }) {
             boxShadow: `0 12px 28px -12px ${accent}`,
           }}
         >
-          {routine.emoji}
+          <RoutineGlyph value={routine.emoji} size={30} className="glyph-tilt" tone="ink" />
         </span>
 
         <div className="min-w-0 flex-1">

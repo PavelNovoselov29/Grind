@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { listWorkouts } from '../lib/backend'
 import TrainingCalendar from '../components/TrainingCalendar'
 import { DumbbellIcon, ClockIcon } from '../components/icons'
+import { Gl } from '../components/glyphs'
 
 export default function History() {
   const { user } = useAuth()
@@ -37,7 +38,7 @@ export default function History() {
         <div className="card flex flex-col items-center gap-2 py-10 text-center text-gray-400 animate-fade-up">
           <DumbbellIcon size={32} className="text-gray-600" />
           <p>No workouts yet.</p>
-          <p className="text-xs text-gray-500">Tap ➕ below and start your first!</p>
+          <p className="text-xs text-gray-500">Tap <Gl name="barbell" size={16} /> below and start your first!</p>
         </div>
       ) : (
         workouts.map((w, i) => (

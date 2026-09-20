@@ -1,6 +1,7 @@
 // Celoobrazovková oslava postupu na nový rank.
 // Sekvence: nabíjecí kruh → odhalení odznaku + konfety + CTA.
 import { useEffect, useState } from 'react'
+import { Gl } from './glyphs'
 import RankBadge from './RankBadge'
 import Confetti from './Confetti'
 
@@ -63,7 +64,15 @@ export default function RankUpOverlay({ rank, onClose, closeLabel = 'Back to ove
             style={{ animationDelay: '0.2s' }}
           >
             <button onClick={share} className="btn-primary w-full text-lg">
-              {copied ? '✅ Copied' : '📸 Share it'}
+              {copied ? (
+                <>
+                  <Gl name="check" size={18} /> Copied
+                </>
+              ) : (
+                <>
+                  <Gl name="share" size={18} /> Share it
+                </>
+              )}
             </button>
             <button
               onClick={onClose}

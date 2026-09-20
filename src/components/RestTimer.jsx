@@ -1,5 +1,6 @@
 // Stopky odpočinku mezi sériemi. Klikneš na přednastavený čas a odpočítává.
 import { useEffect, useRef, useState } from 'react'
+import { XIcon } from './icons'
 
 const PRESETS = [60, 90, 120, 180] // sekundy
 
@@ -72,7 +73,7 @@ export default function RestTimer({ startSignal = 0, autoSeconds = 90 }) {
             onClick={stop}
             className="rounded-lg border border-line px-3 py-2 text-sm text-gray-400 active:scale-95"
           >
-            ✕
+            <XIcon size={14} />
           </button>
         )}
       </div>

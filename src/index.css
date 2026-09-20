@@ -479,6 +479,94 @@ body {
 .stagger > *:nth-child(n + 9) { animation-delay: 0.5s; }
 
 /* ===========================================================
+   POHYB GLYFŮ (src/components/glyphs.jsx)
+   Ikony, které nahradily emoji. Pohyb je vázaný na chvíli, kdy se
+   ikona objeví — ne nekonečná smyčka u všeho: appka se otevírá
+   několikrát denně a věčně poskakující ikony zestárnou během týdne.
+   Výjimka jsou odměny (oslava, pohár, koruna), kde je pohyb pointa.
+   =========================================================== */
+.glyph {
+  display: inline-block;
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+
+/* Nástup — glyf doskočí na místo (tlačítka, položky seznamu). */
+@keyframes glyphIn {
+  0% {
+    transform: scale(0.4) rotate(-12deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1) rotate(3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+.glyph-in {
+  animation: glyphIn 0.45s var(--ease-spring) both;
+}
+
+/* Výbuch — 🎉 po dokončeném tréninku. */
+@keyframes glyphBurst {
+  0% {
+    transform: scale(0.2) rotate(-25deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.25) rotate(8deg);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.95) rotate(-4deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+.glyph-burst {
+  animation: glyphBurst 0.7s var(--ease-spring) both;
+}
+
+/* Tichý dech — pohár u osobního rekordu, koruna u nejvyššího ranku. */
+@keyframes glyphBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+.glyph-breathe {
+  animation: glyphBreathe 2.8s ease-in-out infinite;
+}
+
+/* Naklonění při dotyku rodiče — karty splitu, tlačítka. */
+.tap:active .glyph-tilt {
+  transform: rotate(-8deg) scale(1.08);
+}
+.glyph-tilt {
+  transition: transform 220ms var(--ease-spring);
+}
+
+/* Pomalé otáčení — ozubené kolo v nastavení, jen při najetí myší. */
+@keyframes glyphSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (hover: hover) {
+  .glyph-spin:hover,
+  button:hover > .glyph-spin {
+    animation: glyphSpin 3.5s linear infinite;
+  }
+}
+
+/* ===========================================================
    KARTA V BARVĚ DNE — cviky v tréninku.
    Barvu si obrazovka nastaví jednou na kořeni (--day-line,
    --day-wash, --day-edge) a všechny karty ji podědí; nemusí ji
@@ -612,8 +700,16 @@ body {
   .animate-pop,
   .animate-rise,
   .launching,
-  .ignite {
+  .ignite,
+  .glyph-in,
+  .glyph-burst,
+  .glyph-breathe,
+  .glyph-spin:hover {
     animation: none;
+  }
+  .glyph-tilt,
+  .tap:active .glyph-tilt {
+    transform: none;
   }
   .card:hover {
     transform: none;

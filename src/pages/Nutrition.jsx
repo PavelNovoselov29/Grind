@@ -12,12 +12,14 @@ import {
   deleteFood,
   getProfile,
 } from '../lib/backend'
-import { FOODS, scaleFood, calcGoal, foodEmoji } from '../lib/foods'
+import { FOODS, scaleFood, calcGoal, foodGlyph } from '../lib/foods'
+import FoodGlyph from '../components/foodGlyphs'
 import { searchFoods, lookupBarcode } from '../lib/openfoodfacts'
 import NutritionTrend from '../components/NutritionTrend'
 import BarcodeScanner from '../components/BarcodeScanner'
 import { ChevronRight, PlusIcon, TrashIcon, XIcon, SearchIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
+import { Gl } from '../components/glyphs'
 
 function localKey(d) {
   const y = d.getFullYear()
@@ -175,7 +177,7 @@ export default function Nutrition() {
           className="flex w-full items-center justify-center gap-1.5 rounded-xl border py-2.5 text-sm font-bold text-accent active:scale-[0.98]"
           style={{ borderColor: 'rgb(var(--color-accent) / 0.5)', background: 'rgb(var(--color-accent) / 0.08)' }}
         >
-          🎯 Set your daily goal (calories & macros)
+          <Gl name="target" size={15} /> Set your daily goal (calories & macros)
         </button>
       </section>
 
@@ -220,7 +222,7 @@ export default function Nutrition() {
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white/5 text-2xl"
                 aria-hidden
               >
-                {foodEmoji(f.name)}
+                <FoodGlyph name={foodGlyph(f.name)} size={26} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-white">
@@ -386,7 +388,7 @@ function AddFoodModal({ onAdd, onClose }) {
             <div className="card space-y-3">
               <div className="flex flex-col items-center gap-2 pb-1">
                 <span className="text-5xl" aria-hidden>
-                  {foodEmoji(selected.name)}
+                  <FoodGlyph name={foodGlyph(selected.name)} size={40} />
                 </span>
                 <p className="text-center font-bold text-white">{selected.name}</p>
               </div>
@@ -472,7 +474,7 @@ function AddFoodModal({ onAdd, onClose }) {
                 aria-label="Scan barcode"
                 title="Scan barcode"
               >
-                <span className="text-lg">📷</span>
+                <span className="text-lg"><Gl name="camera" size={16} /></span>
               </button>
             </div>
             <button
@@ -544,7 +546,7 @@ function FoodResult({ food, online, onPick }) {
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-white/5 text-xl"
         aria-hidden
       >
-        {foodEmoji(food.name)}
+        <FoodGlyph name={foodGlyph(food.name)} size={24} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-white">{food.name}</span>

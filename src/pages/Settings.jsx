@@ -7,6 +7,7 @@ import { listWorkouts, getBodyweightLog, getMeasurements } from '../lib/backend'
 import { downloadFile, workoutsToCSV, stamp } from '../lib/exportData'
 import { ChevronRight, CheckIcon } from '../components/icons'
 import { useI18n } from '../lib/i18n'
+import { Gl } from '../components/glyphs'
 
 export default function Settings() {
   const navigate = useNavigate()
@@ -122,14 +123,14 @@ export default function Settings() {
             disabled={exporting}
             className="card text-center text-sm font-semibold text-white active:scale-[0.97] disabled:opacity-60"
           >
-            📄 {t('settings.export.all')}
+            <Gl name="doc" size={16} /> {t('settings.export.all')}
           </button>
           <button
             onClick={exportCSV}
             disabled={exporting}
             className="card text-center text-sm font-semibold text-white active:scale-[0.97] disabled:opacity-60"
           >
-            📊 {t('settings.export.workouts')}
+            <Gl name="chart" size={16} /> {t('settings.export.workouts')}
           </button>
         </div>
         <p className="text-xs text-gray-500">{t('settings.export.note')}</p>

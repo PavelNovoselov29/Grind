@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getProfile, deleteAccount } from '../lib/backend'
 import ConfirmSheet from '../components/ConfirmSheet'
+import { Gl } from '../components/glyphs'
 import { useAuth } from '../context/AuthContext'
 import { getRank, TIER_LIST, RANKS } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
@@ -65,7 +66,7 @@ export default function Profile() {
           onClick={() => navigate('/ranks')}
           className="relative mt-4 w-full rounded-xl border border-line py-2.5 text-sm text-gray-300 active:scale-95"
         >
-          🏆 View all ranks
+          <Gl name="trophy" size={15} /> View all ranks
         </button>
       </section>
 
@@ -126,7 +127,7 @@ export default function Profile() {
         className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white active:scale-95 animate-fade-up"
         style={{ animationDelay: '240ms' }}
       >
-        ⚙️ Appearance settings
+        <Gl name="gear" size={16} className="glyph-spin" /> Appearance settings
       </button>
 
       <button

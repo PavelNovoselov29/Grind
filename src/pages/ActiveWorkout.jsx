@@ -25,8 +25,9 @@ import RankUpOverlay from '../components/RankUpOverlay'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import SessionReview from '../components/SessionReview'
+import { Gl } from '../components/glyphs'
 import { buildReview } from '../lib/sessionReview'
-import { ClockIcon, PlusIcon, CheckIcon } from '../components/icons'
+import { ClockIcon, PlusIcon, CheckIcon, XIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
 const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
@@ -433,7 +434,9 @@ export default function ActiveWorkout() {
         <div key={stage} className="animate-fade-up">
           {stage === 0 && (
             <>
-              <p className="text-6xl animate-pop">🎉</p>
+              <div className="flex justify-center">
+                <Gl name="celebrate" size={72} motion="burst" />
+              </div>
               {rankAfterInfo && (
                 /* Název ranku si RankBadge ve velikosti "lg" vypisuje sám. */
                 <div className="mt-4 flex flex-col items-center animate-rise" style={{ animationDelay: '0.1s' }}>
@@ -465,7 +468,7 @@ export default function ActiveWorkout() {
 
               {result.prCount > 0 && (
                 <p className="mt-4 text-sm animate-pop" style={{ color: '#ff2d55', animationDelay: '0.6s' }}>
-                  🏆 Personal record: {result.prCount}×
+                  <Gl name="trophy" size={16} /> Personal record: {result.prCount}×
                 </p>
               )}
             </>
@@ -606,7 +609,7 @@ export default function ActiveWorkout() {
               PERSONAL RECORD
             </p>
             <p className="text-sm font-semibold" style={{ color: '#ff2d55' }}>
-              {pr} 🏆
+              {pr} <Gl name="trophy" size={18} motion="breathe" />
             </p>
           </div>
         </div>
@@ -776,7 +779,7 @@ export default function ActiveWorkout() {
                   }}
                   title="Suggestion from last time — tap to prefill empty sets"
                 >
-                  <span className="text-sm">🎯</span>
+                  <span className="text-sm"><Gl name="target" size={13} /></span>
                   <span className="flex-1">
                     <span className="font-bold text-accent">
                       Target: {suggestion.weight} × {suggestion.reps}
@@ -796,7 +799,7 @@ export default function ActiveWorkout() {
                 <span className="text-center" title="RIR — reps left in reserve before failure (0 = to failure)">
                   RIR
                 </span>
-                <span className="text-center">✓</span>
+                <span className="flex justify-center"><CheckIcon size={12} /></span>
                 <span></span>
               </div>
 
@@ -858,14 +861,14 @@ export default function ActiveWorkout() {
                       style={s.done ? { background: 'rgb(var(--color-success))' } : undefined}
                       aria-label="set completed"
                     >
-                      ✓
+                      <CheckIcon size={14} />
                     </button>
                     <button
                       onClick={() => removeSet(i, j)}
                       className="text-gray-600 active:scale-95"
                       aria-label="delete set"
                     >
-                      ✕
+                      <XIcon size={13} />
                     </button>
                   </div>
                 )
@@ -913,7 +916,7 @@ export default function ActiveWorkout() {
                       : 'text-gray-500 hover:text-gray-300'
                   }`}
                 >
-                  🔗 {ex.supersetWithNext ? 'Supersetted with next — unlink' : 'Superset with next'}
+                  <Gl name="link" size={13} /> {ex.supersetWithNext ? 'Supersetted with next — unlink' : 'Superset with next'}
                 </button>
               )}
             </section>
@@ -943,7 +946,15 @@ export default function ActiveWorkout() {
               onClick={saveAsRoutine}
               className="w-full rounded-xl border border-line py-2.5 text-sm text-gray-300 active:scale-95"
             >
-              {savedRoutine ? '✓ Saved as routine' : '💾 Save as routine'}
+              {savedRoutine ? (
+                <>
+                  <Gl name="check" size={15} /> Saved as routine
+                </>
+              ) : (
+                <>
+                  <Gl name="save" size={15} /> Save as routine
+                </>
+              )}
             </button>
           </div>
         )}

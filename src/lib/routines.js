@@ -31,7 +31,7 @@ export const DEFAULT_ROUTINES = [
     id: 'tpl-upper',
     builtin: true,
     name: 'Upper',
-    emoji: '💪',
+    emoji: 'arm', // klíč glyfu (viz components/glyphs.jsx)
     accent: '#3b82f6', // Upper = modrá
     note: 'Every set to failure (0 RIR)',
     exercises: pick([
@@ -51,7 +51,7 @@ export const DEFAULT_ROUTINES = [
     id: 'tpl-lower',
     builtin: true,
     name: 'Lower',
-    emoji: '🦿',
+    emoji: 'leg',
     accent: '#ef4444', // Lower = červená
     note: 'Every set to failure (0 RIR)',
     exercises: pick([

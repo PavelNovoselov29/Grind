@@ -5,6 +5,9 @@
 //  Rank se NEukládá do DB — vždy se spočítá z total_xp.
 // =============================================================
 
+// Tiery (stupně) odspoda nahoru. Bez ikony — odznak si každý tier
+// kreslí sám v components/RankBadge.jsx (kovový šestihran), takže tu
+// emoji jen leželo a nikdo ho nečetl.
 // Tiery (stupně) odspoda nahoru. Spodní jsou kovy/drahokamy, vrcholové
 // mají bodybuildingovou tématiku. Poslední (Mr. Olympia) je "apex" —
 // nejvyšší meta bez divizí.
@@ -12,13 +15,13 @@
 // hrách), nahoře gym-kultovní legendy. Vrchol (Mr. Olympia) je apex bez
 // divizí. Barvy graduují od kovů přes drahokam k sytým prestižním tónům.
 const TIERS = [
-  { name: 'Bronze',       icon: '🥉', color: '#cd7f32' },
-  { name: 'Silver',       icon: '🥈', color: '#c4cdd6' },
-  { name: 'Gold',         icon: '🥇', color: '#f5b50a' },
-  { name: 'Diamond',      icon: '💎', color: '#4cc2ff' },
-  { name: 'Gym Bro',      icon: '💪', color: '#34d399' }, // natty estét
-  { name: 'Mass Monster', icon: '🦍', color: '#a855f7' }, // masivní objem
-  { name: 'Mr. Olympia',  icon: '👑', color: '#ff4d6d', apex: true }, // vrchol
+  { name: 'Bronze',       color: '#cd7f32' },
+  { name: 'Silver',       color: '#c4cdd6' },
+  { name: 'Gold',         color: '#f5b50a' },
+  { name: 'Diamond',      color: '#4cc2ff' },
+  { name: 'Gym Bro',      color: '#34d399' }, // natty estét
+  { name: 'Mass Monster', color: '#a855f7' }, // masivní objem
+  { name: 'Mr. Olympia',  color: '#ff4d6d', apex: true }, // vrchol
 ]
 
 // Divize uvnitř tieru (III = nejnižší, I = nejvyšší).
@@ -40,7 +43,6 @@ function buildRanks() {
         name: tier.name, // např. "Grandmaster"
         tier: tier.name,
         division: '',
-        icon: tier.icon,
         color: tier.color,
         minXp: cum,
       })
@@ -52,7 +54,6 @@ function buildRanks() {
         name: `${tier.name} ${div}`, // např. "Gold II"
         tier: tier.name,
         division: div,
-        icon: tier.icon,
         color: tier.color,
         minXp: cum,
       })
