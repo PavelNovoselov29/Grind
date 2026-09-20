@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import RankBadge from './RankBadge'
 import Confetti from './Confetti'
 
-export default function RankUpOverlay({ rank, onClose }) {
+// closeLabel: po tréninku oslava nekončí odchodem, ale pokračuje souhrnem —
+// tlačítko tedy nesmí slibovat návrat na rozcestník.
+export default function RankUpOverlay({ rank, onClose, closeLabel = 'Back to overview' }) {
   const [phase, setPhase] = useState('charge') // 'charge' → 'reveal'
   const [copied, setCopied] = useState(false) // krátká zpětná vazba po kopírování
 
@@ -65,9 +67,9 @@ export default function RankUpOverlay({ rank, onClose }) {
             </button>
             <button
               onClick={onClose}
-              className="w-full rounded-xl border border-line py-3 text-gray-300 active:scale-95"
+              className="tap w-full rounded-xl border border-line py-3 text-gray-300"
             >
-              Back to overview
+              {closeLabel}
             </button>
           </div>
         </>

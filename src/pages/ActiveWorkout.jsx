@@ -26,7 +26,7 @@ import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import SessionReview from '../components/SessionReview'
 import { buildReview } from '../lib/sessionReview'
-import { ClockIcon, FlameIcon, PlusIcon, CheckIcon } from '../components/icons'
+import { ClockIcon, PlusIcon, CheckIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
 const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
@@ -37,6 +37,12 @@ const XP_LABELS = {
   streak: 'Day streak',
   pr: 'Personal records',
 }
+
+// Souhrn po tréninku má čtyři kroky. Barvy sedí se štítky v rozboru:
+// opakování světle modře, váha červeně.
+const SUMMARY_STAGES = 4
+const REPS_COLOR = '#60a5fa'
+const WEIGHT_COLOR = '#ef4444'
 
 // "mm:ss" z počtu sekund.
 function clock(totalSec) {
@@ -118,6 +124,10 @@ export default function ActiveWorkout() {
   // okno, které v Capacitoru zablokuje celé webview a na telefonu vypadá cize.
   const [notice, setNotice] = useState('')
   const [askDiscard, setAskDiscard] = useState(false)
+  // Kolikátá obrazovka souhrnu je na řadě (odměna → opáčky → váha → rozbor).
+  const [stage, setStage] = useState(0)
+  // Oslava nového ranku už proběhla → pokračuj souhrnem.
+  const [rankSeen, setRankSeen] = useState(false)
 
   // Profil + minulé výkony (Previous).
   useEffect(() => {
@@ -376,15 +386,40 @@ export default function ActiveWorkout() {
   // Narolování získaného XP na odměnové obrazovce (hook volán vždy).
   const xpShown = useCountUp(result?.xp?.total ?? 0, 1100)
 
-  // ---- Rank-up oslava (má přednost před souhrnem) ----
-  if (result && result.rankedUp) {
-    return <RankUpOverlay rank={result.rankAfter} onClose={() => navigate('/dashboard')} />
+  // ---- Rank-up oslava ----
+  // Jde PŘED souhrn, ne MÍSTO něj: dřív se po postupu na nový rank rovnou
+  // odcházelo na rozcestník, takže zrovna po nejlepším tréninku člověk
+  // neviděl, kde přidal ani rozbor. Zavřením oslavy se pokračuje dál.
+  if (result && result.rankedUp && !rankSeen) {
+    return (
+      <RankUpOverlay
+        rank={result.rankAfter}
+        closeLabel="See your session"
+        onClose={() => setRankSeen(true)}
+      />
+    )
   }
 
   // ---- Souhrn po dokončení ----
+  // Ne jedna dlouhá stránka, ale čtyři obrazovky za sebou, každá o jedné věci:
+  // odměna → opakování → váha → rozbor. Ťuknutím se jde dál. Všechno je to
+  // na jedné hromadě nečitelné a to hlavní (kolik jsi přidal) zapadne.
   if (result) {
+    const xpTotal = result.xp?.total ?? 0
+    const rankAfterInfo = profile ? getRank((profile.total_xp ?? 0) + xpTotal) : null
+    const last = SUMMARY_STAGES - 1
+    const next = () => setStage((n) => Math.min(last, n + 1))
+
     return (
-      <div className="relative mx-auto flex min-h-full max-w-md flex-col justify-center p-6 text-center">
+      <div
+        onClick={stage < last ? next : undefined}
+        /* min-h-full je jen výška rodiče — krátké kroky (samotný nadpis
+           a dva řádky) by se tím lepily nahoru. Výška displeje je to,
+           proti čemu se má centrovat. */
+        className={`relative mx-auto flex min-h-[85vh] max-w-md flex-col justify-center p-6 text-center ${
+          stage < last ? 'cursor-pointer' : ''
+        }`}
+      >
         {/* Barva dne drží i na souhrnu — trénink končí tam, kde začal. */}
         <div
           aria-hidden
@@ -393,55 +428,118 @@ export default function ActiveWorkout() {
             background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.3)}, transparent 72%)`,
           }}
         />
-        <p className="text-6xl animate-pop">🎉</p>
-        <h1 className="mt-3 text-2xl font-extrabold text-white animate-rise" style={{ animationDelay: '0.15s' }}>
-          Workout done!
-        </h1>
-        <p className="mt-1 text-gray-400 animate-rise" style={{ animationDelay: '0.25s' }}>
-          Great work. Here’s your reward:
-        </p>
 
-        <div className="card mt-6 text-left animate-fade-up" style={{ animationDelay: '0.3s' }}>
-          <p className="mb-3 text-center text-5xl font-black text-gold tabular-nums">
-            +{xpShown} XP
-          </p>
-          <ul className="stagger space-y-1.5">
-            {result.xp.breakdown.map((e) => (
-              <li key={e.reason} className="flex justify-between text-sm">
-                <span className="text-gray-400">{XP_LABELS[e.reason] || e.reason}</span>
-                <span className="font-semibold text-white tabular-nums">+{e.amount}</span>
-              </li>
-            ))}
-          </ul>
-          {result.prCount > 0 && (
-            <p className="mt-3 text-center text-sm animate-pop" style={{ color: '#ff2d55', animationDelay: '0.6s' }}>
-              🏆 Personal record: {result.prCount}×
-            </p>
+        {/* key = při každém kroku se obsah přehraje znovu (jinak by jen skočil) */}
+        <div key={stage} className="animate-fade-up">
+          {stage === 0 && (
+            <>
+              <p className="text-6xl animate-pop">🎉</p>
+              {rankAfterInfo && (
+                /* Název ranku si RankBadge ve velikosti "lg" vypisuje sám. */
+                <div className="mt-4 flex flex-col items-center animate-rise" style={{ animationDelay: '0.1s' }}>
+                  <RankBadge rank={rankAfterInfo.current} size="lg" />
+                </div>
+              )}
+
+              <p
+                className="mt-5 text-5xl font-black text-gold tabular-nums animate-rise"
+                style={{ animationDelay: '0.2s' }}
+              >
+                +{xpShown} XP
+              </p>
+
+              {rankAfterInfo && (
+                <div className="mt-4 animate-fade-up" style={{ animationDelay: '0.3s' }}>
+                  <XpProgressBar rankInfo={rankAfterInfo} />
+                </div>
+              )}
+
+              <ul className="stagger mt-5 space-y-1.5 text-left">
+                {result.xp.breakdown.map((e) => (
+                  <li key={e.reason} className="flex justify-between text-sm">
+                    <span className="text-gray-400">{XP_LABELS[e.reason] || e.reason}</span>
+                    <span className="font-semibold text-white tabular-nums">+{e.amount}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {result.prCount > 0 && (
+                <p className="mt-4 text-sm animate-pop" style={{ color: '#ff2d55', animationDelay: '0.6s' }}>
+                  🏆 Personal record: {result.prCount}×
+                </p>
+              )}
+            </>
+          )}
+
+          {stage === 1 && (
+            <GainStage
+              title="Reps"
+              subtitle="Where you got more out of the same weight"
+              color={REPS_COLOR}
+              items={review?.added?.reps || []}
+              unit=""
+              empty="No extra reps this time — the weights held."
+            />
+          )}
+
+          {stage === 2 && (
+            <GainStage
+              title="Weight"
+              subtitle="Where the bar got heavier"
+              color={WEIGHT_COLOR}
+              items={review?.added?.weight || []}
+              unit=" kg"
+              empty="No heavier lifts this time — reps first, load later."
+            />
+          )}
+
+          {stage === 3 && (
+            <>
+              {review ? (
+                /* Přírůstky už proběhly na svých obrazovkách — tady by se
+                   jen opakovaly, proto showAdded={false}. */
+                <SessionReview review={review} showAdded={false} />
+              ) : (
+                <p className="text-gray-400">
+                  No analysis this time — there is nothing to compare against yet.
+                </p>
+              )}
+
+              <div className="mt-6 space-y-3">
+                <button onClick={() => navigate('/dashboard')} className="btn-primary w-full">
+                  Back to overview
+                </button>
+                <button
+                  onClick={() => navigate('/history')}
+                  className="tap w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white"
+                >
+                  View history
+                </button>
+              </div>
+            </>
           )}
         </div>
 
-        {review && (
-          <div className="mt-4 animate-fade-up" style={{ animationDelay: '0.4s' }}>
-            <SessionReview review={review} />
+        {/* Kolikátá obrazovka ze čtyř + pobídka ťuknout dál. */}
+        <div className="mt-8 flex flex-col items-center gap-3">
+          <div className="flex gap-1.5">
+            {Array.from({ length: SUMMARY_STAGES }, (_, i) => (
+              <span
+                key={i}
+                className="h-1.5 rounded-full transition-all duration-300"
+                style={{
+                  width: i === stage ? 18 : 6,
+                  background: i === stage ? routineTint(accent, 0.95) : 'rgb(255 255 255 / 0.2)',
+                }}
+              />
+            ))}
           </div>
-        )}
-
-        <div className="mt-6 space-y-3 animate-fade-up" style={{ animationDelay: '0.45s' }}>
-          <button onClick={() => navigate('/dashboard')} className="btn-primary w-full">
-            Back to overview
-          </button>
-          <button
-            onClick={() => navigate('/history')}
-            className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white active:scale-95"
-          >
-            View history
-          </button>
+          {stage < last && <p className="text-xs text-gray-500">tap to continue</p>}
         </div>
       </div>
     )
   }
 
-  const rankInfo = profile ? getRank(profile.total_xp ?? 0) : null
   const totalSets = exercises.reduce((n, ex) => n + ex.sets.length, 0)
   const doneSets = exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0)
   // Série, do kterých už někdo něco napsal (i bez odškrtnutí) — o ty se
@@ -515,31 +613,22 @@ export default function ActiveWorkout() {
       )}
 
       {/* Herní HUD — rank, XP postup, streak a živý časovač */}
-      {rankInfo && (
-        <div
-          className="sticky top-0 z-10 -mx-5 mb-3 border-b bg-bg/95 px-5 py-2 backdrop-blur"
-          style={{
-            borderColor: routineTint(accent, 0.45),
-            backgroundImage: `linear-gradient(180deg, ${routineTint(accent, 0.18)}, transparent)`,
-          }}
+      {/* Lišta při tréninku: jen čas. Rank a XP sem nepatří — při sérii
+          nezajímají a odměna má větší váhu, když přijde až na konci. */}
+      <div
+        className="sticky top-0 z-10 -mx-5 mb-3 flex items-center justify-center border-b bg-bg/95 px-5 py-2 backdrop-blur"
+        style={{
+          borderColor: routineTint(accent, 0.45),
+          backgroundImage: `linear-gradient(180deg, ${routineTint(accent, 0.18)}, transparent)`,
+        }}
+      >
+        <span
+          className="flex items-center gap-1.5 font-mono text-lg font-bold tabular-nums"
+          style={{ color: routineTint(accent, 0.95) }}
         >
-          <div className="mb-1 flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 font-bold" style={{ color: rankInfo.current.color }}>
-              <RankBadge rank={rankInfo.current} size={20} glow={false} emblemOnly />
-              {rankInfo.current.name}
-            </span>
-            <span className="flex items-center gap-3 font-bold text-white">
-              <span className="flex items-center gap-1 font-mono tabular-nums text-accent">
-                <ClockIcon size={14} /> {clock(elapsed)}
-              </span>
-              <span className="flex items-center gap-1">
-                <FlameIcon size={14} className="text-orange-400" /> {profile.current_streak ?? 0}
-              </span>
-            </span>
-          </div>
-          <XpProgressBar rankInfo={rankInfo} />
-        </div>
-      )}
+          <ClockIcon size={16} /> {clock(elapsed)}
+        </span>
+      </div>
 
       <header className="mb-4 flex items-center justify-between gap-3">
         {/* Svislý proužek v barvě dne — drobnost, ale hned je vidět,
@@ -865,5 +954,38 @@ export default function ActiveWorkout() {
       )}
 
     </div>
+  )
+}
+
+// Jedna obrazovka přírůstku (opakování / váha). Když se nepřidalo nic,
+// neschováváme to — prázdný krok je taky odpověď.
+function GainStage({ title, subtitle, color, items, unit, empty }) {
+  return (
+    <>
+      <p className="text-5xl font-black tracking-tight" style={{ color }}>
+        {title}
+      </p>
+      <p className="mt-2 text-sm text-gray-400">{subtitle}</p>
+
+      {items.length === 0 ? (
+        <p className="mt-8 text-sm text-gray-500">{empty}</p>
+      ) : (
+        <ul className="stagger mt-7 space-y-2 text-left">
+          {items.map((a) => (
+            <li
+              key={a.name}
+              className="flex items-center justify-between gap-3 rounded-xl border p-3"
+              style={{ borderColor: `${color}40`, background: `${color}12` }}
+            >
+              <span className="min-w-0 flex-1 truncate font-semibold text-white">{a.name}</span>
+              <span className="shrink-0 text-lg font-black tabular-nums" style={{ color }}>
+                +{a.delta}
+                {unit}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
