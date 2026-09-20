@@ -19,7 +19,7 @@ import {
 } from '../lib/backend'
 import { buildLadder, ladderProgress } from '../lib/milestones'
 import { isOwner } from '../lib/owner'
-import { PlusIcon, ChevronRight } from './icons'
+import { PlusIcon, ChevronRight, TrophyIcon } from './icons'
 
 export default function LiftMilestones() {
   const { user } = useAuth()
@@ -184,34 +184,46 @@ export default function LiftMilestones() {
           onCancel={() => setEditing(null)}
           onSave={save}
         />
-      ) : (
-        <div className="space-y-2">
+      ) : goals.length === 0 ? (
+        /* Prázdný stav ve stejném tvaru jako o dvě záložky vedle (grafy):
+           karta, ikona, věta co to je, a cesta dál. Dřív tu bylo jen tenké
+           čárkované tlačítko a pod ním šedý text — na stejné obrazovce dvě
+           různé představy o tom, jak prázdno vypadá. */
+        <div className="card flex flex-col items-center gap-3 py-10 text-center">
+          <TrophyIcon size={32} className="text-gray-600" />
+          <p className="font-semibold text-gray-300">No milestones yet</p>
+          <p className="max-w-[17rem] text-xs leading-relaxed text-gray-500">
+            Set where a lift is now and where it is going. Every step between gets a name — and the
+            last one is yours alone.
+          </p>
           <button
             onClick={() =>
               setEditing({ exercise: '', startWeight: '', startReps: '', goalWeight: '', step: 5 })
             }
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3.5 text-sm font-semibold text-gray-300 transition active:scale-[0.97]"
+            className="btn-primary mt-1 flex items-center gap-2 px-5 text-sm"
           >
             <PlusIcon size={16} /> Add a lift
           </button>
 
-          {goals.length === 0 && isOwner(user) && (
+          {isOwner(user) && (
             <button
               onClick={importStarter}
               disabled={busy}
-              className="btn-primary w-full text-sm disabled:opacity-50"
+              className="tap text-xs text-gray-500 underline-offset-4 hover:underline disabled:opacity-50"
             >
               {busy ? 'Importing…' : 'Import my saved lifts'}
             </button>
           )}
         </div>
-      )}
-
-      {goals.length === 0 && !editing && (
-        <p className="text-center text-xs leading-relaxed text-gray-600">
-          Set where a lift is now and where it is going. Every step between gets a name — and the
-          last one is yours alone.
-        </p>
+      ) : (
+        <button
+          onClick={() =>
+            setEditing({ exercise: '', startWeight: '', startReps: '', goalWeight: '', step: 5 })
+          }
+          className="tap flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3.5 text-sm font-semibold text-gray-300"
+        >
+          <PlusIcon size={16} /> Add a lift
+        </button>
       )}
     </div>
   )

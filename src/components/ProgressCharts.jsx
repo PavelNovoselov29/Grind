@@ -86,6 +86,10 @@ export default function ProgressCharts() {
   // 1) Objem na posledních (až 10) tréninků.
   const volumeData = chrono.slice(-10).map((w) => ({
     label: dm(new Date(w.finished_at)),
+    // Název nese informaci, kterou datum nemá: dva tréninky ze stejného
+    // dne měly na ose dvakrát „20.9." a nešlo poznat Upper od Loweru —
+    // u appky postavené na splitu zrovna to, co člověk hledá.
+    name: w.name || 'Workout',
     volume: Math.round(w.total_volume),
   }))
 
@@ -125,7 +129,16 @@ export default function ProgressCharts() {
             <CartesianGrid strokeDasharray="3 3" stroke="#ffffff14" vertical={false} />
             <XAxis dataKey="label" stroke="#888" fontSize={11} tickLine={false} axisLine={false} />
             <YAxis stroke="#888" fontSize={11} width={40} tickLine={false} axisLine={false} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: '#ffffff0a' }} />
+            <Tooltip
+              contentStyle={TOOLTIP_STYLE}
+              cursor={{ fill: '#ffffff0a' }}
+              separator=": "
+              labelFormatter={(label, payload) => {
+                const p = payload?.[0]?.payload
+                return p ? `${p.name} · ${p.label}` : label
+              }}
+              formatter={(v) => [`${v.toLocaleString('en')} kg`, 'Volume']}
+            />
             <Bar dataKey="volume" fill="url(#barAccent)" radius={[6, 6, 0, 0]} maxBarSize={34} />
           </BarChart>
         </ResponsiveContainer>
@@ -142,7 +155,13 @@ export default function ProgressCharts() {
             <CartesianGrid strokeDasharray="3 3" stroke="#ffffff14" vertical={false} />
             <XAxis dataKey="label" stroke="#888" fontSize={11} tickLine={false} axisLine={false} />
             <YAxis stroke="#888" fontSize={11} width={28} allowDecimals={false} tickLine={false} axisLine={false} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: '#ffffff0a' }} />
+            <Tooltip
+              contentStyle={TOOLTIP_STYLE}
+              cursor={{ fill: '#ffffff0a' }}
+              separator=": "
+              labelFormatter={(label) => `Week of ${label}`}
+              formatter={(v) => [v, v === 1 ? 'workout' : 'workouts']}
+            />
             <Bar dataKey="workouts" fill="url(#barAccent)" radius={[6, 6, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
