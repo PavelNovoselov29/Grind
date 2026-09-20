@@ -8,7 +8,7 @@ import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import { useCountUp } from '../lib/useCountUp'
 import { useTapLaunch } from '../lib/useTapLaunch'
-import { Gl, RoutineGlyph, SplitGlyph } from '../components/glyphs'
+import { Gl } from '../components/glyphs'
 import {
   PlayIcon,
   FlameIcon,
@@ -297,20 +297,6 @@ function SplitCard({ routine, isNext, onStart, style }) {
       />
 
       <div className="relative flex items-center gap-4">
-        <span
-          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl"
-          style={{
-            background: `linear-gradient(135deg, ${accent}, ${accent}99)`,
-            boxShadow: `0 12px 28px -12px ${accent}`,
-          }}
-        >
-          {routine.emoji === 'arm' || routine.emoji === 'leg' ? (
-            <SplitGlyph part={routine.emoji === 'arm' ? 'upper' : 'lower'} size={40} neon={accent} className="glyph-tilt" />
-          ) : (
-            <RoutineGlyph value={routine.emoji} size={30} className="glyph-tilt" tone="ink" />
-          )}
-        </span>
-
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="text-2xl font-extrabold leading-none tracking-tight text-white">

@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getWorkout, listWorkouts } from '../lib/backend'
+import { getWorkout, listWorkouts, renameWorkout, deleteWorkout } from '../lib/backend'
+import ConfirmSheet from '../components/ConfirmSheet'
 import SessionReview from '../components/SessionReview'
 import { buildReview } from '../lib/sessionReview'
 import { ChevronRight, DumbbellIcon, ClockIcon, TrophyIcon } from '../components/icons'
@@ -40,6 +41,10 @@ export default function WorkoutDetail() {
   const [workout, setWorkout] = useState(null)
   const [review, setReview] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [name, setName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [askDelete, setAskDelete] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     if (!userId) return
@@ -48,6 +53,7 @@ export default function WorkoutDetail() {
     // ať se do porovnání nepletou pozdější.
     Promise.all([getWorkout(userId, id), listWorkouts(userId)]).then(([w, all]) => {
       setWorkout(w.data)
+      setName(w.data?.name || '')
       if (w.data) {
         const older = (all.data || []).filter(
           (x) => x.id !== w.data.id && new Date(x.finished_at) < new Date(w.data.finished_at)
@@ -78,7 +84,33 @@ export default function WorkoutDetail() {
         >
           <ChevronRight size={16} className="rotate-180" /> history
         </button>
-        <h1 className="text-3xl font-extrabold tracking-tight text-white">{workout.name}</h1>
+        {/* Název jde přepsat rovnou tady — žádný zvláštní režim úprav.
+            Ukládá se, až když pole opustíš, ať se nepíše do databáze
+            na každé písmeno. */}
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={async () => {
+            const clean = name.trim()
+            if (!clean || clean === workout.name) {
+              setName(workout.name)
+              return
+            }
+            setSaving(true)
+            const { error: err } = await renameWorkout(userId, workout.id, clean)
+            setSaving(false)
+            if (err) {
+              setError(err.message || 'Couldn’t rename the workout.')
+              setName(workout.name)
+              return
+            }
+            setError('')
+            setWorkout({ ...workout, name: clean })
+          }}
+          aria-label="Workout name"
+          maxLength={80}
+          className="w-full bg-transparent text-3xl font-extrabold tracking-tight text-white outline-none focus:text-accent"
+        />
         <p className="mt-1 text-sm text-gray-500">
           {new Date(workout.finished_at).toLocaleString('en', {
             day: 'numeric',
@@ -87,7 +119,9 @@ export default function WorkoutDetail() {
             hour: '2-digit',
             minute: '2-digit',
           })}
+          {saving && ' · saving…'}
         </p>
+        {error && <p className="mt-2 text-xs text-danger">{error}</p>}
       </header>
 
       {/* Souhrn */}
@@ -160,6 +194,39 @@ export default function WorkoutDetail() {
           </section>
         )
       })}
+
+      {/* Smazání tréninku — až úplně dole a odděleně, ať se neplete
+          s běžnou prací se stránkou. */}
+      <div className="pt-4 animate-fade-up" style={{ animationDelay: '160ms' }}>
+        <button
+          onClick={() => setAskDelete(true)}
+          className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-gray-500 transition-colors hover:border-danger/40 hover:text-danger"
+        >
+          Delete workout
+        </button>
+        <p className="mt-2 text-center text-[11px] text-gray-600">
+          Removes this session and takes its {workout.xp_earned ?? 0} XP back off your total.
+        </p>
+      </div>
+
+      {askDelete && (
+        <ConfirmSheet
+          title="Delete this workout?"
+          note={`${exercises.length} exercise${exercises.length === 1 ? '' : 's'}, ${totalSets} set${totalSets === 1 ? '' : 's'} and ${workout.xp_earned ?? 0} XP will be gone. Your rank drops accordingly. This cannot be undone.`}
+          confirmLabel="Delete"
+          cancelLabel="Keep it"
+          onConfirm={async () => {
+            setAskDelete(false)
+            const { error: err } = await deleteWorkout(userId, workout.id)
+            if (err) {
+              setError(err.message || 'Couldn’t delete the workout.')
+              return
+            }
+            navigate('/history', { replace: true })
+          }}
+          onCancel={() => setAskDelete(false)}
+        />
+      )}
     </div>
   )
 }

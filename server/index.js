@@ -424,6 +424,51 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
 }))
 
 // PREVIOUS — poslední výkon u každého cviku (pro progresivní přetížení).
+// Přejmenování tréninku. Jediné, co jde na hotovém tréninku měnit —
+// čísla zůstávají, jak byla odcvičená.
+app.patch('/workouts/:id', requireAuth, h(async (req, res) => {
+  const name = (req.body?.name || '').trim()
+  if (!name) return res.status(400).json({ error: 'Název nesmí být prázdný.' })
+  const w = await one(
+    'update workouts set name=$3 where id=$2 and user_id=$1 returning id, name',
+    [req.user.id, req.params.id, name.slice(0, 80)]
+  )
+  if (!w) return res.status(404).json({ error: 'Trénink nenalezen.' })
+  res.json(w)
+}))
+
+// Smazání tréninku i s jeho XP.
+//
+// XP se drží na DVOU místech: v `xp_events` (historie, maže se kaskádou)
+// a jako průběžný součet v `profiles.total_xp`. Kdyby se odečetl jen jeden,
+// rank by lhal — buď by zůstal nafouknutý z tréninku, který už neexistuje,
+// nebo by se rozešel s historií. Proto obojí v jedné transakci.
+//
+// Do záporu XP nejdeme: `greatest(0, ...)` je pojistka pro případ, že by
+// se součet někdy rozešel se součtem událostí.
+app.delete('/workouts/:id', requireAuth, h(async (req, res) => {
+  const out = await tx(async (c) => {
+    const w = (
+      await c.query('select id, xp_earned from workouts where id=$1 and user_id=$2', [
+        req.params.id,
+        req.user.id,
+      ])
+    ).rows[0]
+    if (!w) return null
+
+    await c.query('delete from workouts where id=$1', [w.id])
+    const p = (
+      await c.query(
+        'update profiles set total_xp = greatest(0, total_xp - $2) where id=$1 returning total_xp',
+        [req.user.id, w.xp_earned || 0]
+      )
+    ).rows[0]
+    return { removedXp: w.xp_earned || 0, totalXp: p?.total_xp ?? 0 }
+  })
+  if (!out) return res.status(404).json({ error: 'Trénink nenalezen.' })
+  res.json(out)
+}))
+
 app.get('/performance/last', requireAuth, h(async (req, res) => {
   const rows = await q(
     `select w.finished_at, we.name, we.order_index,

@@ -600,6 +600,45 @@ export async function getWorkout(userId, workoutId) {
   return api(`/workouts/${workoutId}`)
 }
 
+// Přejmenování tréninku. Odcvičená čísla zůstávají — mění se jen štítek.
+export async function renameWorkout(userId, workoutId, name) {
+  const clean = (name || '').trim().slice(0, 80)
+  if (!clean) return { error: { message: 'Name can’t be empty.' } }
+
+  if (LOCAL_MODE) {
+    const list = load(K_WORKOUTS, [])
+    const w = list.find((x) => x.id === workoutId && x.user_id === userId)
+    if (!w) return { error: { message: 'Workout not found.' } }
+    w.name = clean
+    save(K_WORKOUTS, list)
+    return { data: w, error: null }
+  }
+  return api(`/workouts/${workoutId}`, { method: 'PATCH', body: { name: clean } })
+}
+
+// Smazání tréninku VČETNĚ jeho XP.
+//
+// XP se nesmí nechat viset: rank se počítá z total_xp, takže kdyby se
+// odečetlo jen ze seznamu, uživatel by měl rank za trénink, který už
+// neexistuje. Do záporu nejdeme.
+export async function deleteWorkout(userId, workoutId) {
+  if (LOCAL_MODE) {
+    const list = load(K_WORKOUTS, [])
+    const w = list.find((x) => x.id === workoutId && x.user_id === userId)
+    if (!w) return { error: { message: 'Workout not found.' } }
+    save(K_WORKOUTS, list.filter((x) => x.id !== workoutId))
+
+    const profiles = load(K_PROFILES, {})
+    const p = profiles[userId]
+    if (p) {
+      p.total_xp = Math.max(0, (p.total_xp || 0) - (w.xp_earned || 0))
+      save(K_PROFILES, profiles)
+    }
+    return { data: { removedXp: w.xp_earned || 0, totalXp: p?.total_xp ?? 0 }, error: null }
+  }
+  return api(`/workouts/${workoutId}`, { method: 'DELETE' })
+}
+
 // =============================================================
 //  PREVIOUS — minulý výkon u každého cviku (progresivní přetížení)
 // =============================================================
