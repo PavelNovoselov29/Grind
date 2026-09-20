@@ -32,7 +32,7 @@ export const DEFAULT_ROUTINES = [
     builtin: true,
     name: 'Upper',
     emoji: '💪',
-    accent: '#f59e0b',
+    accent: '#3b82f6', // Upper = modrá
     note: 'Every set to failure (0 RIR)',
     exercises: pick([
       ['Machine Lateral Raise (Elbow Support)', 2, '5–7'],
@@ -52,7 +52,7 @@ export const DEFAULT_ROUTINES = [
     builtin: true,
     name: 'Lower',
     emoji: '🦿',
-    accent: '#10b981',
+    accent: '#ef4444', // Lower = červená
     note: 'Every set to failure (0 RIR)',
     exercises: pick([
       ['Leg Extension', 2, '5–7'],
