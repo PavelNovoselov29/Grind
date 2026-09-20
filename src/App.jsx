@@ -1,5 +1,6 @@
 // Hlavní komponenta — routování (přepínání obrazovek) a ochrana stránek.
-import { Navigate, Route, Routes, Outlet, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import BottomNav from './components/BottomNav'
 import Onboarding from './components/Onboarding'
@@ -18,6 +19,20 @@ import WorkoutDetail from './pages/WorkoutDetail'
 import ExerciseDetail from './pages/ExerciseDetail'
 import RankGallery from './pages/RankGallery'
 import RankPreview from './pages/RankPreview'
+
+// Nová obrazovka má začínat nahoře. Prohlížeč si jinak drží pozici rolování
+// z předchozí stránky — odrolovaný dashboard tak otevřel trénink někde
+// uprostřed seznamu cviků, místo u jeho názvu.
+// POP (tlačítko zpět) necháváme být: tam chce člověk zpátky tam, kde přestal.
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  const navType = useNavigationType()
+  useEffect(() => {
+    if (navType === 'POP') return
+    window.scrollTo(0, 0)
+  }, [pathname, navType])
+  return null
+}
 
 // "Strážce" chráněných stránek: bez přihlášení přesměruje na /login.
 function RequireAuth({ children }) {
@@ -51,6 +66,7 @@ function ProtectedLayout() {
 export default function App() {
   return (
     <>
+      <ScrollToTop />
       <Routes>
       {/* Veřejné stránky */}
       <Route path="/login" element={<Login />} />

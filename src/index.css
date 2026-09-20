@@ -479,6 +479,22 @@ body {
 .stagger > *:nth-child(n + 9) { animation-delay: 0.5s; }
 
 /* ===========================================================
+   KARTA V BARVĚ DNE — cviky v tréninku.
+   Barvu si obrazovka nastaví jednou na kořeni (--day-line,
+   --day-wash, --day-edge) a všechny karty ji podědí; nemusí ji
+   tedy každá dostávat inline.
+   =========================================================== */
+.card-day {
+  border-color: var(--day-line);
+  /* Nádech barvy shora PŘES původní přechod karty — ten musí zůstat,
+     jinak karta ztratí hloubku a splyne s pozadím. */
+  background-image: linear-gradient(180deg, var(--day-wash), transparent 55%),
+    linear-gradient(180deg, rgb(var(--color-card)), rgb(var(--color-card) / 0.55));
+  box-shadow: inset 2px 0 0 var(--day-edge), 0 1px 0 rgb(255 255 255 / 0.05) inset,
+    0 2px 6px rgb(0 0 0 / 0.35), 0 18px 34px -22px rgb(0 0 0 / 0.8);
+}
+
+/* ===========================================================
    ZÁŽEH TRÉNINKU — tap na kartu dne splitu (Upper / Lower).
    Karta se stlačí jako opravdové tlačítko, z play buttonu vyjede
    vlna v barvě dne a teprve pak se přepne obrazovka. Tap tím

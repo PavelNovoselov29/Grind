@@ -21,7 +21,6 @@ import { getRank } from '../lib/ranks'
 import { suggestProgression } from '../lib/progression'
 import { routineTint } from '../lib/routines'
 import ExercisePicker from '../components/ExercisePicker'
-import LiftCalculator from '../components/LiftCalculator'
 import RankUpOverlay from '../components/RankUpOverlay'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
@@ -115,7 +114,6 @@ export default function ActiveWorkout() {
   const [elapsed, setElapsed] = useState(0) // sekundy od začátku tréninku
   const [pr, setPr] = useState(null) // název cviku s aktuálním PR efektem
   const [savedRoutine, setSavedRoutine] = useState(false)
-  const [calcOpen, setCalcOpen] = useState(false) // kalkulačka kotoučů / 1RM
   // Hlášky a potvrzení řešíme VLASTNÍM UI. alert()/confirm() otevřou systémové
   // okno, které v Capacitoru zablokuje celé webview a na telefonu vypadá cize.
   const [notice, setNotice] = useState('')
@@ -390,9 +388,9 @@ export default function ActiveWorkout() {
         {/* Barva dne drží i na souhrnu — trénink končí tam, kde začal. */}
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[45vh]"
+          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[60vh]"
           style={{
-            background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.16)}, transparent 70%)`,
+            background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.3)}, transparent 72%)`,
           }}
         />
         <p className="text-6xl animate-pop">🎉</p>
@@ -478,7 +476,15 @@ export default function ActiveWorkout() {
 
   // ---- Hlavní obrazovka tréninku ----
   return (
-    <div className="relative mx-auto max-w-md p-5">
+    <div
+      className="relative mx-auto max-w-md p-5"
+      style={{
+        // Barvu dne rozešleme jednou; karty cviků si ji vezmou přes .card-day.
+        '--day-line': routineTint(accent, 0.3),
+        '--day-wash': routineTint(accent, 0.12),
+        '--day-edge': routineTint(accent, 0.55),
+      }}
+    >
       {/* Barva dne. Obrazovka tréninku byla jinak úplně černá a nedalo se
           poznat, jestli zrovna válíš Upper nebo Lower. Je to jen záře shora
           přes celý displej — fixed, ať nesjíždí s dlouhým seznamem cviků —
@@ -486,9 +492,9 @@ export default function ActiveWorkout() {
           ne ji přebarvit. */}
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[45vh]"
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[60vh]"
         style={{
-          background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.16)}, transparent 70%)`,
+          background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.3)}, transparent 72%)`,
         }}
       />
       {/* PERSONAL RECORD efekt */}
@@ -513,8 +519,8 @@ export default function ActiveWorkout() {
         <div
           className="sticky top-0 z-10 -mx-5 mb-3 border-b bg-bg/95 px-5 py-2 backdrop-blur"
           style={{
-            borderColor: routineTint(accent, 0.28),
-            backgroundImage: `linear-gradient(180deg, ${routineTint(accent, 0.1)}, transparent)`,
+            borderColor: routineTint(accent, 0.45),
+            backgroundImage: `linear-gradient(180deg, ${routineTint(accent, 0.18)}, transparent)`,
           }}
         >
           <div className="mb-1 flex items-center justify-between text-xs">
@@ -548,14 +554,6 @@ export default function ActiveWorkout() {
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <button
-          onClick={() => setCalcOpen(true)}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line text-base active:scale-95"
-          aria-label="Plate and 1RM calculator"
-          title="Calculator (plates, 1RM)"
-        >
-          🧮
-        </button>
         <button onClick={cancel} className="shrink-0 text-sm text-gray-400 active:scale-95">
           Cancel
         </button>
@@ -623,13 +621,14 @@ export default function ActiveWorkout() {
           return (
             <section
               key={i}
-              className="card space-y-3"
+              className="card card-day space-y-3"
               style={
                 gi.inGroup
                   ? {
-                      borderColor: 'rgb(var(--color-accent) / 0.45)',
+                      // Superset drží pohromadě silnější linkou — taky v barvě dne.
+                      borderColor: routineTint(accent, 0.55),
                       borderLeftWidth: 3,
-                      borderLeftColor: 'rgb(var(--color-accent))',
+                      borderLeftColor: routineTint(accent, 0.9),
                       marginTop: gi.first ? undefined : -8, // spojit karty ve skupině
                     }
                   : undefined
@@ -865,7 +864,6 @@ export default function ActiveWorkout() {
         <ExercisePicker userId={user.id} onPick={addExercise} onClose={() => setPickerOpen(false)} />
       )}
 
-      {calcOpen && <LiftCalculator onClose={() => setCalcOpen(false)} />}
     </div>
   )
 }
