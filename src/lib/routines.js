@@ -36,7 +36,7 @@ export const DEFAULT_ROUTINES = [
     note: 'Every set to failure (0 RIR)',
     exercises: pick([
       ['Machine Lateral Raise (Elbow Support)', 2, '5–7'],
-      ['Incline Dumbbell Curl (GHD)', 2, '5–7'],
+      ['Recline Curl', 2, '5–7'],
       ['Single-Arm Cuffed Triceps Pushdown', 2, '5–7'],
       ['Wide-Grip Lat Pulldown', 2, '5–7'],
       ['Single-Arm Machine Row', 2, '5–7'],
@@ -65,3 +65,17 @@ export const DEFAULT_ROUTINES = [
     ]),
   },
 ]
+
+// Barva dne s průhledností. Vestavěné šablony mají hex (#3b82f6), vlastní
+// rutiny žádnou barvu nemají — tam se vrátíme k akcentu tématu. Skládat
+// `${accent}55` napřímo nejde: u fallbacku `rgb(var(--color-accent))` by
+// vzniklo neplatné CSS a barva by tiše zmizela.
+export function routineTint(accent, alpha) {
+  if (!accent || accent[0] !== '#' || accent.length !== 7) {
+    return `rgb(var(--color-accent) / ${alpha})`
+  }
+  const r = parseInt(accent.slice(1, 3), 16)
+  const g = parseInt(accent.slice(3, 5), 16)
+  const b = parseInt(accent.slice(5, 7), 16)
+  return `rgb(${r} ${g} ${b} / ${alpha})`
+}

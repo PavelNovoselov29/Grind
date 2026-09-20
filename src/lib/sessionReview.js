@@ -115,6 +115,11 @@ export function buildReview(current, history = []) {
       verdict,
       now,
       prev,
+      // Přírůstek rozepsaný zvlášť na kila a na opáčky. Ve `note` je to
+      // jen větou; tohle si obrazovka umí obarvit a spočítat.
+      // null = cvik je poprvé, není proti čemu měřit.
+      dWeight: prev ? now.weight - prev.weight : null,
+      dReps: prev ? now.reps - prev.reps : null,
       deltaPct,
       volume: exVolume(ex),
       prevVolume: prevEx ? exVolume(prevEx) : 0,
@@ -189,6 +194,18 @@ export function buildReview(current, history = []) {
       weeks: i.weeksSincePb,
     }))
 
+  // ---- Kde dnes něco přibylo ----
+  // Zvlášť kila a zvlášť opáčky: přidat 2,5 kg a přidat 2 opakování jsou
+  // dvě různé věci a po tréninku chce člověk vidět obojí pojmenovaně.
+  const added = {
+    weight: items
+      .filter((i) => i.dWeight > 0)
+      .map((i) => ({ name: i.name, delta: i.dWeight, to: i.now.weight })),
+    reps: items
+      .filter((i) => i.dReps > 0)
+      .map((i) => ({ name: i.name, delta: i.dReps, to: i.now.reps })),
+  }
+
   // ---- Nadpis ----
   let headline
   if (down.length === 0 && up.length > 0) {
@@ -214,6 +231,7 @@ export function buildReview(current, history = []) {
     volumeNow,
     volumePrev,
     volumeDeltaPct: volumePrev ? pct(volumeNow, volumePrev) : 0,
+    added,
     comparedWith: prevSame?.finished_at || null,
     watch,
     plateaus,

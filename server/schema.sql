@@ -276,7 +276,7 @@ insert into exercises (name, muscle_group, equipment, is_custom)
 select v.name, v.muscle_group, v.equipment, false
 from (values
   ('Machine Lateral Raise (Elbow Support)', 'shoulders', 'machine'),
-  ('Incline Dumbbell Curl (GHD)',           'arms',      'dumbbell'),
+  ('Recline Curl',                          'arms',      'dumbbell'),
   ('Single-Arm Cuffed Triceps Pushdown',    'arms',      'cable'),
   ('Wide-Grip Lat Pulldown',                'back',      'cable'),
   ('Single-Arm Machine Row',                'back',      'machine'),

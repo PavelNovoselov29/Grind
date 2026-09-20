@@ -87,7 +87,7 @@ const RAW = [
   ['EZ-bar Curl', 'arms', 'barbell'],
   ['Dumbbell Curl', 'arms', 'dumbbell'],
   ['Incline Dumbbell Curl', 'arms', 'dumbbell'],
-  ['Incline Dumbbell Curl (GHD)', 'arms', 'dumbbell'],
+  ['Recline Curl', 'arms', 'dumbbell'],
   ['Hammer Curl', 'arms', 'dumbbell'],
   ['Preacher Curl', 'arms', 'barbell'],
   ['Cable Curl', 'arms', 'cable'],

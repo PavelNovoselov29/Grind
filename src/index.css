@@ -478,6 +478,66 @@ body {
 .stagger > *:nth-child(8) { animation-delay: 0.46s; }
 .stagger > *:nth-child(n + 9) { animation-delay: 0.5s; }
 
+/* ===========================================================
+   ZÁŽEH TRÉNINKU — tap na kartu dne splitu (Upper / Lower).
+   Karta se stlačí jako opravdové tlačítko, z play buttonu vyjede
+   vlna v barvě dne a teprve pak se přepne obrazovka. Tap tím
+   „způsobí" přechod, místo aby obrazovka jen skokem zmizela.
+   =========================================================== */
+@keyframes launchPress {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.955);
+  }
+  100% {
+    transform: scale(1.02);
+  }
+}
+.launching {
+  /* forwards = karta zůstane „nadzvednutá", než ji vystřídá nová obrazovka. */
+  animation: launchPress 320ms var(--ease-spring) forwards;
+}
+
+/* Vlna, co vyjede z play buttonu a přeteče celou kartu. */
+@keyframes ignite {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  55% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(16);
+    opacity: 0;
+  }
+}
+.ignite {
+  animation: ignite 380ms var(--ease-out) forwards;
+  filter: blur(2px);
+}
+
+/* ===========================================================
+   TAP — jednotná odezva na dotek pro klikatelné plochy.
+   Pružné stlačení + lehké prosvětlení; nahrazuje roztroušené
+   active:scale-[…], aby se všechno mačkalo stejně.
+   =========================================================== */
+@layer utilities {
+  .tap {
+    transition: transform 180ms var(--ease-spring), filter 180ms var(--ease-out);
+  }
+  .tap:active {
+    transform: scale(0.963);
+    filter: brightness(1.07);
+  }
+  /* Větší plochy (karty) se smí zmáčknout jen decentně, ať to necuká. */
+  .tap-soft:active {
+    transform: scale(0.985);
+  }
+}
+
 /* Tichý „nadechni a poskoč" pro drobné odměny/ikony. */
 @keyframes breathe {
   0%, 100% { transform: scale(1); }
@@ -534,10 +594,17 @@ body {
   .rank-glow,
   .shimmer::after,
   .animate-pop,
-  .animate-rise {
+  .animate-rise,
+  .launching,
+  .ignite {
     animation: none;
   }
   .card:hover {
+    transform: none;
+  }
+  /* Bez pohybu zůstane jen prosvětlení — stisk je pořád poznat. */
+  .tap:active,
+  .tap-soft:active {
     transform: none;
   }
 }

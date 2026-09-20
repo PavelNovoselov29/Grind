@@ -22,7 +22,7 @@ export const STARTER_GOALS = [
     note: 'full stack 50 kg → cíl je celý zásobník + 20 kg na Gym Pin',
   },
   {
-    exercise: 'Incline Dumbbell Curl (GHD)',
+    exercise: 'Recline Curl',
     startWeight: 17.5,
     startReps: 7,
     goalWeight: 30,

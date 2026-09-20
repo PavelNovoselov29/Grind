@@ -7,6 +7,7 @@ import { getRank } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import { useCountUp } from '../lib/useCountUp'
+import { useTapLaunch } from '../lib/useTapLaunch'
 import {
   PlayIcon,
   FlameIcon,
@@ -106,7 +107,7 @@ export default function Dashboard() {
       {/* HERO — rank karta s rotující aurou (klik → galerie ranků) */}
       <section
         onClick={() => navigate('/ranks')}
-        className="relative cursor-pointer overflow-hidden rounded-3xl border p-7 animate-fade-up edge-light active:scale-[0.99]"
+        className="tap tap-soft relative cursor-pointer overflow-hidden rounded-3xl border p-7 animate-fade-up edge-light"
         style={{
           ...delay(1),
           borderColor: `${rankInfo.current.color}44`,
@@ -144,7 +145,7 @@ export default function Dashboard() {
       {/* Sekundární cesta — prázdný trénink pro toho, kdo chce vlastní výběr. */}
       <button
         onClick={() => navigate('/workout/new')}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-card/60 py-3 text-sm font-semibold text-gray-300 transition active:scale-[0.97] animate-fade-up"
+        className="tap flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-card/60 py-3 text-sm font-semibold text-gray-300 animate-fade-up"
         style={delay(5)}
       >
         <PlayIcon size={16} />
@@ -160,7 +161,7 @@ export default function Dashboard() {
       {/* Výživa dnes */}
       <button
         onClick={() => navigate('/nutrition')}
-        className="card w-full text-left active:scale-[0.98] animate-fade-up"
+        className="card tap tap-soft w-full text-left animate-fade-up"
         style={delay(3)}
       >
         <div className="flex items-center justify-between">
@@ -195,12 +196,12 @@ export default function Dashboard() {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
             Your routines
           </h2>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="stagger grid grid-cols-2 gap-3">
             {custom.map((r) => (
               <button
                 key={r.id}
                 onClick={() => startRoutine(r)}
-                className="card text-left active:scale-[0.97]"
+                className="card tap tap-soft text-left"
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-accent">
                   <DumbbellIcon size={18} />
@@ -227,11 +228,12 @@ export default function Dashboard() {
               all <ChevronRight size={14} />
             </button>
           </div>
+          <div className="stagger space-y-3">
           {recent.map((w) => (
             <button
               key={w.id}
               onClick={() => navigate(`/history/${w.id}`)}
-              className="card flex w-full items-center gap-3 text-left active:scale-[0.98]"
+              className="card tap tap-soft flex w-full items-center gap-3 text-left"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-gold">
                 <TrophyIcon size={18} />
@@ -245,6 +247,7 @@ export default function Dashboard() {
               <span className="shrink-0 text-sm font-bold text-gold">+{w.xp_earned} XP</span>
             </button>
           ))}
+          </div>
         </section>
       )}
     </div>
@@ -255,6 +258,8 @@ export default function Dashboard() {
 // Ukazuje, co se bude dělat (partie), kolik toho je, a který den je na řadě.
 function SplitCard({ routine, isNext, onStart, style }) {
   const accent = routine.accent || 'rgb(var(--color-accent))'
+  // Tap → karta se stlačí, z play buttonu vyjede vlna, teprve pak trénink.
+  const { launching, launch } = useTapLaunch()
   // Partie v pořadí, jak se objevují v tréninku (bez duplicit).
   const groups = [...new Set(routine.exercises.map((e) => e.muscle_group))]
   // Série a cílové opakování bereme z první položky — v rámci dne jsou stejné.
@@ -263,10 +268,27 @@ function SplitCard({ routine, isNext, onStart, style }) {
 
   return (
     <button
-      onClick={onStart}
-      style={{ ...style, borderColor: `${accent}55` }}
-      className="card relative w-full overflow-hidden p-5 text-left animate-fade-up active:scale-[0.98]"
+      onClick={() => launch(onStart)}
+      style={{
+        ...style,
+        borderColor: `${accent}55`,
+        // `style` nese animationDelay z postupného nástupu karet. Ten platí
+        // pro JAKOUKOLI animaci na prvku — takže by se o stejnou dobu opozdil
+        // i zážeh a stihl by se sotva rozjet, než obrazovka odskočí.
+        ...(launching ? { animationDelay: '0ms' } : null),
+      }}
+      className={`card tap tap-soft relative w-full overflow-hidden p-5 text-left animate-fade-up ${
+        launching ? 'launching' : ''
+      }`}
     >
+      {/* Zážeh — vlna v barvě dne vyjede z play buttonu přes celou kartu.
+          Vychází přesně z jeho místa (vpravo, na výšku první řádky). */}
+      {launching && (
+        <span
+          className="ignite pointer-events-none absolute h-11 w-11 rounded-full"
+          style={{ background: accent, right: '1.25rem', top: '1.625rem' }}
+        />
+      )}
       {/* Barevná záře v pozadí — dává kartě váhu, ale nekřičí. */}
       <span
         className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full blur-3xl"
@@ -306,8 +328,14 @@ function SplitCard({ routine, isNext, onStart, style }) {
         </div>
 
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-bg"
-          style={{ background: accent, boxShadow: `0 10px 24px -10px ${accent}` }}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-bg transition-all duration-300 ease-out"
+          style={{
+            background: accent,
+            boxShadow: launching
+              ? `0 0 0 6px ${accent}33, 0 10px 30px -6px ${accent}`
+              : `0 10px 24px -10px ${accent}`,
+            transform: launching ? 'scale(1.12)' : 'none',
+          }}
         >
           <PlayIcon size={20} />
         </span>

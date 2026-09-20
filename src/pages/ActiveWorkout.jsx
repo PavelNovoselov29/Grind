@@ -19,6 +19,7 @@ import {
 } from '../lib/backend'
 import { getRank } from '../lib/ranks'
 import { suggestProgression } from '../lib/progression'
+import { routineTint } from '../lib/routines'
 import ExercisePicker from '../components/ExercisePicker'
 import LiftCalculator from '../components/LiftCalculator'
 import RankUpOverlay from '../components/RankUpOverlay'
@@ -68,6 +69,8 @@ function initialWorkout(routine, userId) {
         }
       }),
       startedAt: null,
+      // Barva dne (Upper modrá / Lower červená) — obrazovka se jí obarví.
+      accent: routine.accent || null,
     }
   }
 
@@ -77,9 +80,11 @@ function initialWorkout(routine, userId) {
       name: draft.name || 'Workout',
       exercises: draft.exercises,
       startedAt: draft.started_at || null,
+      // Rozdělaný trénink si barvu pamatuje, ať po návratu nezčerná.
+      accent: draft.accent || null,
     }
   }
-  return { name: 'Workout', exercises: [], startedAt: null }
+  return { name: 'Workout', exercises: [], startedAt: null, accent: null }
 }
 
 export default function ActiveWorkout() {
@@ -94,6 +99,8 @@ export default function ActiveWorkout() {
     initial.current = initialWorkout(location.state?.routine, user?.id)
   }
   const startedAt = useRef(initial.current.startedAt || new Date().toISOString())
+  // Barva dne se během tréninku nemění — čteme ji jednou z počátečního stavu.
+  const accent = initial.current.accent
   // Které cviky už dnes zazářily PR (ať efekt nebliká pořád dokola).
   const prDone = useRef(new Set())
 
@@ -140,8 +147,8 @@ export default function ActiveWorkout() {
       clearDraft(userId)
       return
     }
-    saveDraft(userId, { name, exercises, started_at: startedAt.current })
-  }, [userId, name, exercises])
+    saveDraft(userId, { name, exercises, started_at: startedAt.current, accent })
+  }, [userId, name, exercises, accent])
 
   function readLifts() {
     try {
@@ -379,7 +386,15 @@ export default function ActiveWorkout() {
   // ---- Souhrn po dokončení ----
   if (result) {
     return (
-      <div className="mx-auto flex min-h-full max-w-md flex-col justify-center p-6 text-center">
+      <div className="relative mx-auto flex min-h-full max-w-md flex-col justify-center p-6 text-center">
+        {/* Barva dne drží i na souhrnu — trénink končí tam, kde začal. */}
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[45vh]"
+          style={{
+            background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.16)}, transparent 70%)`,
+          }}
+        />
         <p className="text-6xl animate-pop">🎉</p>
         <h1 className="mt-3 text-2xl font-extrabold text-white animate-rise" style={{ animationDelay: '0.15s' }}>
           Workout done!
@@ -463,7 +478,19 @@ export default function ActiveWorkout() {
 
   // ---- Hlavní obrazovka tréninku ----
   return (
-    <div className="mx-auto max-w-md p-5">
+    <div className="relative mx-auto max-w-md p-5">
+      {/* Barva dne. Obrazovka tréninku byla jinak úplně černá a nedalo se
+          poznat, jestli zrovna válíš Upper nebo Lower. Je to jen záře shora
+          přes celý displej — fixed, ať nesjíždí s dlouhým seznamem cviků —
+          a pár tenkých linek níž. Záměrně slabé: má to obrazovku naladit,
+          ne ji přebarvit. */}
+      <div
+        aria-hidden
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[45vh]"
+        style={{
+          background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.16)}, transparent 70%)`,
+        }}
+      />
       {/* PERSONAL RECORD efekt */}
       {pr && (
         <div className="pointer-events-none fixed inset-x-0 top-1/3 z-50 flex justify-center">
@@ -483,7 +510,13 @@ export default function ActiveWorkout() {
 
       {/* Herní HUD — rank, XP postup, streak a živý časovač */}
       {rankInfo && (
-        <div className="sticky top-0 z-10 -mx-5 mb-3 border-b border-line bg-bg/95 px-5 py-2 backdrop-blur">
+        <div
+          className="sticky top-0 z-10 -mx-5 mb-3 border-b bg-bg/95 px-5 py-2 backdrop-blur"
+          style={{
+            borderColor: routineTint(accent, 0.28),
+            backgroundImage: `linear-gradient(180deg, ${routineTint(accent, 0.1)}, transparent)`,
+          }}
+        >
           <div className="mb-1 flex items-center justify-between text-xs">
             <span className="flex items-center gap-1.5 font-bold" style={{ color: rankInfo.current.color }}>
               <RankBadge rank={rankInfo.current} size={20} glow={false} emblemOnly />
@@ -503,6 +536,13 @@ export default function ActiveWorkout() {
       )}
 
       <header className="mb-4 flex items-center justify-between gap-3">
+        {/* Svislý proužek v barvě dne — drobnost, ale hned je vidět,
+            že tenhle trénink je „ten modrý" nebo „ten červený". */}
+        <span
+          aria-hidden
+          className="h-8 w-1 shrink-0 rounded-full"
+          style={{ background: routineTint(accent, 0.9) }}
+        />
         <input
           className="w-full bg-transparent text-2xl font-extrabold text-white outline-none"
           value={name}
@@ -724,8 +764,8 @@ export default function ActiveWorkout() {
                     />
                     <button
                       onClick={() => toggleDone(i, j)}
-                      className={`flex items-center justify-center rounded-lg py-2 text-sm font-black active:scale-95 ${
-                        s.done ? 'text-black' : 'border border-line text-gray-500'
+                      className={`tap flex items-center justify-center rounded-lg py-2 text-sm font-black ${
+                        s.done ? 'animate-pop text-black' : 'border border-line text-gray-500'
                       }`}
                       style={s.done ? { background: 'rgb(var(--color-success))' } : undefined}
                       aria-label="set completed"
