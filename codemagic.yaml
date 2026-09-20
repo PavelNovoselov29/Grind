@@ -137,5 +137,11 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
+        # Rovnou rozdistribuuje build externí skupině testerů — jinak by
+        # zůstal jen v interním TestFlightu a Alexander by pořád viděl
+        # starý build. Jméno musí PŘESNĚ sedět se skupinou v App Store
+        # Connect → TestFlight → Groups.
+        beta_groups:
+          - Friends & Family
         # Zatím se nepodává ke schválení do App Store — jen TestFlight (beta).
         submit_to_app_store: false
