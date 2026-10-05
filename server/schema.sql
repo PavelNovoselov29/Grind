@@ -183,6 +183,22 @@ create table if not exists food_log (
 );
 create index if not exists food_log_user_date_idx on food_log (user_id, date);
 
+-- -------------------------------------------------------------
+-- FORM_RESETS — "od téhle chvíle počítej cvik znovu"
+--
+-- Když se u cviku zpřesní technika, spadne počet opakování při stejné
+-- zátěži. Technicky je to lepší série, ale bez tohohle záznamu by appka
+-- hlásila propad a progrese by tlačila zpátky na stará (nadhodnocená)
+-- čísla. Tréninky se nemažou — jen se starší než reset_at neberou jako
+-- referenční pro Previous, progresi a rekordy.
+-- -------------------------------------------------------------
+create table if not exists form_resets (
+  user_id        uuid not null references profiles (id) on delete cascade,
+  exercise_name  text not null,
+  reset_at       timestamptz not null default now(),
+  primary key (user_id, exercise_name)
+);
+
 -- =============================================================
 --  SEED — základní knihovna cviků (jen pokud je tabulka prázdná)
 -- =============================================================

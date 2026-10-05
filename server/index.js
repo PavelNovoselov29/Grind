@@ -353,12 +353,16 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
   const longest = Math.max(profile.longest_streak || 0, streak)
 
   // PR: nejlepší odhad 1RM na cvik z historie (před vložením tohoto tréninku).
+  // Form reset u cviku posune start historie — starší série se do rekordu
+  // nepočítají (viz tabulka form_resets ve schema.sql).
   const prevRows = await q(
     `select we.name, max(s.weight * (1 + s.reps / 30.0)) as e1rm
        from sets s
        join workout_exercises we on we.id = s.workout_exercise_id
        join workouts w on w.id = we.workout_id
+       left join form_resets fr on fr.user_id = w.user_id and fr.exercise_name = we.name
       where w.user_id=$1 and s.is_warmup=false
+        and (fr.reset_at is null or w.finished_at >= fr.reset_at)
       group by we.name`,
     [userId]
   )
@@ -476,7 +480,9 @@ app.get('/performance/last', requireAuth, h(async (req, res) => {
        from workouts w
        join workout_exercises we on we.workout_id = w.id
        join sets s on s.workout_exercise_id = we.id
+       left join form_resets fr on fr.user_id = w.user_id and fr.exercise_name = we.name
       where w.user_id=$1
+        and (fr.reset_at is null or w.finished_at >= fr.reset_at)
       order by w.finished_at desc, we.order_index, s.set_number`,
     [req.user.id]
   )
@@ -494,6 +500,98 @@ app.get('/performance/last', requireAuth, h(async (req, res) => {
     })
   }
   res.json(map)
+}))
+
+// HISTORIE JEDNOHO CVIKU — série po série, trénink po tréninku.
+// Obrazovka tréninku si z toho bere konkrétní sérii podle indexu, aby
+// u druhé série ukázala, co se v druhé sérii dávalo naposled.
+app.get('/performance/history', requireAuth, h(async (req, res) => {
+  const name = (req.query?.exercise || '').trim()
+  if (!name) return res.status(400).json({ error: 'Chybí parametr exercise.' })
+  const limit = Math.min(Math.max(Number(req.query?.limit) || 20, 1), 60)
+
+  const rows = await q(
+    `select w.finished_at, s.reps, s.weight, s.rir, s.set_number
+       from workouts w
+       join workout_exercises we on we.workout_id = w.id
+       join sets s on s.workout_exercise_id = we.id
+      where w.user_id=$1 and we.name=$2 and s.is_warmup=false
+        and (s.reps > 0 or s.weight > 0)
+      order by w.finished_at desc, s.set_number`,
+    [req.user.id, name]
+  )
+
+  // Seskupíme po tréninku a uřízneme na limit AŽ po seskupení — limit je
+  // v trénincích, ne v sériích.
+  const out = []
+  let cur = null
+  for (const r of rows) {
+    const key = String(r.finished_at)
+    if (!cur || cur.key !== key) {
+      if (out.length >= limit) break
+      cur = { key, date: r.finished_at, sets: [] }
+      out.push(cur)
+    }
+    cur.sets.push({
+      weight: Number(r.weight) || 0,
+      reps: Number(r.reps) || 0,
+      rir: r.rir ?? null,
+    })
+  }
+  res.json(out.map(({ date, sets }) => ({ date, sets })))
+}))
+
+// Nejlepší odhad 1RM na cvik — baseline pro "nový rekord" během tréninku.
+// Bere v potaz i opakování, takže přidaná opáčka při stejné zátěži jsou rekord.
+app.get('/e1rms', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    `select we.name, max(s.weight * (1 + s.reps / 30.0)) as e1rm
+       from sets s
+       join workout_exercises we on we.id = s.workout_exercise_id
+       join workouts w on w.id = we.workout_id
+       left join form_resets fr on fr.user_id = w.user_id and fr.exercise_name = we.name
+      where w.user_id=$1 and s.is_warmup=false and s.weight > 0 and s.reps > 0
+        and (fr.reset_at is null or w.finished_at >= fr.reset_at)
+      group by we.name`,
+    [req.user.id]
+  )
+  const map = {}
+  for (const r of rows) map[r.name] = Math.round(Number(r.e1rm) || 0)
+  res.json(map)
+}))
+
+// =============================================================
+//  FORM RESET — "od téhle chvíle počítej cvik znovu"
+// =============================================================
+app.get('/form-resets', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    'select exercise_name, reset_at from form_resets where user_id=$1',
+    [req.user.id]
+  )
+  const map = {}
+  for (const r of rows) map[r.exercise_name] = r.reset_at
+  res.json(map)
+}))
+
+app.post('/form-resets', requireAuth, h(async (req, res) => {
+  const name = (req.body?.exercise || '').trim()
+  if (!name) return res.status(400).json({ error: 'Chybí název cviku.' })
+  const row = await one(
+    `insert into form_resets (user_id, exercise_name, reset_at)
+     values ($1,$2,now())
+     on conflict (user_id, exercise_name) do update set reset_at = now()
+     returning exercise_name, reset_at`,
+    [req.user.id, name]
+  )
+  res.json({ exercise: row.exercise_name, reset_at: row.reset_at })
+}))
+
+app.delete('/form-resets/:exercise', requireAuth, h(async (req, res) => {
+  await q('delete from form_resets where user_id=$1 and exercise_name=$2', [
+    req.user.id,
+    req.params.exercise,
+  ])
+  res.json({ ok: true })
 }))
 
 // =============================================================
@@ -627,7 +725,9 @@ app.get('/lifts', requireAuth, h(async (req, res) => {
        from sets s
        join workout_exercises we on we.id = s.workout_exercise_id
        join workouts w on w.id = we.workout_id
+       left join form_resets fr on fr.user_id = w.user_id and fr.exercise_name = we.name
       where w.user_id=$1 and s.is_warmup=false and s.weight > 0
+        and (fr.reset_at is null or w.finished_at >= fr.reset_at)
       group by we.name`,
     [req.user.id]
   )

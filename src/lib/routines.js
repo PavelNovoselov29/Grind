@@ -35,16 +35,20 @@ export const DEFAULT_ROUTINES = [
     accent: '#3b82f6', // Upper = modrá
     note: 'Every set to failure (0 RIR)',
     exercises: pick([
+      // Počty sérií nejsou obecné doporučení, ale odjezděný plán: jedna série do
+      // selhání u většiny cviků, dvě tam, kde jedna nestačí (střední delty, biceps),
+      // a čtyři u jednoruček — ty se dělí na strany, takže 4 série znamenají 2 na
+      // každou ruku.
       ['Machine Lateral Raise (Elbow Support)', 2, '5–7'],
       ['Recline Curl', 2, '5–7'],
-      ['Single-Arm Cuffed Triceps Pushdown', 2, '5–7'],
-      ['Wide-Grip Lat Pulldown', 2, '5–7'],
-      ['Single-Arm Machine Row', 2, '5–7'],
-      ['Chest-Supported T-Bar Row', 2, '5–7'],
-      ['Pec Deck (D-Handles)', 2, '5–7'],
-      ['Incline Smith Machine Press', 2, '5–7'],
-      ['Machine Shoulder Press', 2, '5–7'],
-      ['Hammer Curl', 2, '5–7'],
+      ['Single-Arm Cuffed Triceps Pushdown', 4, '5–7'],
+      ['Wide-Grip Lat Pulldown', 1, '5–7'],
+      ['Single-Arm Machine Row', 1, '5–7'],
+      ['Chest-Supported T-Bar Row', 1, '5–7'],
+      ['Pec Deck (D-Handles)', 1, '5–7'],
+      ['Incline Smith Machine Press', 1, '5–7'],
+      ['Machine Shoulder Press', 1, '5–7'],
+      ['Hammer Curl', 1, '5–7'],
     ]),
   },
   {
@@ -55,11 +59,12 @@ export const DEFAULT_ROUTINES = [
     accent: '#ef4444', // Lower = červená
     note: 'Every set to failure (0 RIR)',
     exercises: pick([
-      ['Leg Extension', 2, '5–7'],
-      ['Hack Squat', 2, '5–7'],
-      ['Lying Leg Curl', 2, '5–7'],
-      ['Stiff-leg Deadlift', 2, '5–7'],
-      ['Hip Adduction', 2, '5–7'],
+      // Lýtka a břicho snesou dvě série, zbytek dolní půlky jede jednu.
+      ['Leg Extension', 1, '5–7'],
+      ['Hack Squat', 1, '5–7'],
+      ['Lying Leg Curl', 1, '5–7'],
+      ['Stiff-leg Deadlift', 1, '5–7'],
+      ['Hip Adduction', 1, '5–7'],
       ['Straight-Leg Calf Raise (Machine)', 2, '5–7'],
       ['Decline Crunch', 2, '5–7'],
     ]),

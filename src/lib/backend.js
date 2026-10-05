@@ -34,6 +34,7 @@ const K_NUTRI_GOAL_PREFIX = 'gymrat_nutrition_goal_' // denní cíl kalorií + m
 const K_FOODLOG_PREFIX = 'gymrat_foodlog_' // log snědených jídel
 const K_GOALS_PREFIX = 'gymrat_liftgoals_' // osobní milníky (cíle) u cviků
 const K_E1RM_PREFIX = 'gymrat_e1rm_' // nejlepší odhad 1RM na cvik (pro PR)
+const K_FORMRESET_PREFIX = 'gymrat_formreset_' // kdy se u cviku resetovala technika
 
 // Cviky s vlastní vahou (klik, shyby…) — k objemu se u nich přičítá tělesná váha.
 const BW_EXERCISE_NAMES = new Set(
@@ -653,10 +654,16 @@ export async function getLastPerformance(userId) {
     .filter((w) => w.user_id === userId)
     .sort((a, b) => b.finished_at.localeCompare(a.finished_at))
 
+  const resets = load(K_FORMRESET_PREFIX + userId, {})
+
   const map = {}
   for (const w of mine) {
     for (const ex of w.exercises || []) {
       if (map[ex.name]) continue // bereme jen nejnovější výskyt
+      // Po form resetu se starší výkony do Previous nepočítají — jinak by appka
+      // pořád nabízela čísla z doby, kdy se cvik jel s horší technikou, a každá
+      // čistě odcvičená série by vypadala jako propad.
+      if (resets[ex.name] && w.finished_at < resets[ex.name]) continue
       const sets = (ex.sets || [])
         .filter((s) => !s.is_warmup)
         .map((s) => ({
@@ -682,6 +689,100 @@ export async function getBestLifts(userId) {
   }
   const { data } = await api('/lifts')
   return data || {}
+}
+
+// =============================================================
+//  HISTORIE SÉRIÍ + FORM RESET
+// =============================================================
+
+// Historie jednoho cviku série po série: [{ date, sets: [{ weight, reps, rir }] }],
+// nejnovější trénink první. Obrazovka si z toho vybere konkrétní sérii podle
+// indexu, takže jde ukázat "co jsem v téhle druhé sérii dával naposledy".
+export async function getSetHistory(userId, exerciseName, limit = 20) {
+  if (!LOCAL_MODE) {
+    const { data } = await api(
+      `/performance/history?exercise=${encodeURIComponent(exerciseName)}&limit=${limit}`
+    )
+    return data || []
+  }
+  const out = []
+  const mine = load(K_WORKOUTS, [])
+    .filter((w) => w.user_id === userId)
+    .sort((a, b) => b.finished_at.localeCompare(a.finished_at))
+  for (const w of mine) {
+    const ex = (w.exercises || []).find((e) => e.name === exerciseName)
+    if (!ex) continue
+    const sets = (ex.sets || [])
+      .filter((x) => !x.is_warmup && ((Number(x.reps) || 0) > 0 || (Number(x.weight) || 0) > 0))
+      .map((x) => ({
+        weight: Number(x.weight) || 0,
+        reps: Number(x.reps) || 0,
+        rir: x.rir ?? null,
+      }))
+    if (!sets.length) continue
+    out.push({ date: w.finished_at, sets })
+    if (out.length >= limit) break
+  }
+  return out
+}
+
+// Mapa cvik -> ISO datum posledního form resetu.
+export async function getFormResets(userId) {
+  if (!LOCAL_MODE) {
+    const { data } = await api('/form-resets')
+    return data || {}
+  }
+  return load(K_FORMRESET_PREFIX + userId, {})
+}
+
+// Form reset u cviku: zahodí dosavadní rekordní zátěž i rekordní odhad 1RM
+// a od téhle chvíle se starší tréninky neberou jako referenční.
+//
+// K čemu to je: když zpřesníš techniku (přestaneš kmitat, zpomalíš negativní
+// fázi), dáš u stejné zátěže míň opakování. Technicky je to lepší série, ale
+// appka by hlásila propad a progrese by tlačila zpátky na stará čísla.
+// Reset řekne "tahle historie už neplatí, počítej odsud". Odcvičené tréninky
+// se NEMAŽOU — v historii i ve statistikách zůstanou.
+export async function setFormReset(userId, exerciseName) {
+  const now = new Date().toISOString()
+  if (!LOCAL_MODE) {
+    return api('/form-resets', { method: 'POST', body: { exercise: exerciseName } })
+  }
+  const resets = load(K_FORMRESET_PREFIX + userId, {})
+  resets[exerciseName] = now
+  save(K_FORMRESET_PREFIX + userId, resets)
+
+  const lifts = load(K_LIFTS_PREFIX + userId, {})
+  delete lifts[exerciseName]
+  save(K_LIFTS_PREFIX + userId, lifts)
+
+  const e1rms = load(K_E1RM_PREFIX + userId, {})
+  delete e1rms[exerciseName]
+  save(K_E1RM_PREFIX + userId, e1rms)
+
+  return { data: { exercise: exerciseName, reset_at: now }, error: null }
+}
+
+// Zruší form reset (vrátí cvik k celé historii).
+export async function clearFormReset(userId, exerciseName) {
+  if (!LOCAL_MODE) {
+    return api(`/form-resets/${encodeURIComponent(exerciseName)}`, { method: 'DELETE' })
+  }
+  const resets = load(K_FORMRESET_PREFIX + userId, {})
+  delete resets[exerciseName]
+  save(K_FORMRESET_PREFIX + userId, resets)
+  return { data: null, error: null }
+}
+
+// Nejlepší odhad 1RM na cvik — baseline pro "nový rekord" během tréninku.
+// Na rozdíl od getBestLifts bere v potaz i opakování, takže přidaná opáčka
+// při stejné zátěži jsou taky rekord.
+export async function getBestE1rms(userId) {
+  if (!LOCAL_MODE) {
+    const { data } = await api('/e1rms')
+    return data || {}
+  }
+  return load(K_E1RM_PREFIX + userId, {})
 }
 
 // =============================================================

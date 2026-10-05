@@ -16,7 +16,10 @@ import {
   loadDraft,
   saveDraft,
   clearDraft,
+  getBestE1rms,
+  getFormResets,
 } from '../lib/backend'
+import { epley1RM } from '../lib/xp'
 import { getRank } from '../lib/ranks'
 import { suggestProgression } from '../lib/progression'
 import { routineTint } from '../lib/routines'
@@ -25,9 +28,10 @@ import RankUpOverlay from '../components/RankUpOverlay'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import SessionReview from '../components/SessionReview'
+import SetHistorySheet from '../components/SetHistorySheet'
 import { Gl } from '../components/glyphs'
 import { buildReview } from '../lib/sessionReview'
-import { ClockIcon, PlusIcon, CheckIcon, XIcon } from '../components/icons'
+import { ClockIcon, PlusIcon, CheckIcon, XIcon, HistoryIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
 const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
@@ -120,6 +124,13 @@ export default function ActiveWorkout() {
   const [prev, setPrev] = useState({}) // mapa název cviku -> minulý výkon
   const [elapsed, setElapsed] = useState(0) // sekundy od začátku tréninku
   const [pr, setPr] = useState(null) // název cviku s aktuálním PR efektem
+  // Otevřená historie sérií: { name, setIdx } nebo null.
+  const [histFor, setHistFor] = useState(null)
+  // Form resety (cvik -> ISO datum), aby se u cviku poznalo, odkud se počítá.
+  const [resets, setResets] = useState({})
+  // Rekordní odhady 1RM na cvik — baseline pro efekt "nový rekord". V refu,
+  // protože se čte uvnitř toggleDone a nemá cenu kvůli tomu překreslovat.
+  const bestE1 = useRef({})
   const [savedRoutine, setSavedRoutine] = useState(false)
   // Hlášky a potvrzení řešíme VLASTNÍM UI. alert()/confirm() otevřou systémové
   // okno, které v Capacitoru zablokuje celé webview a na telefonu vypadá cize.
@@ -135,6 +146,10 @@ export default function ActiveWorkout() {
     if (!userId) return
     getProfile(userId).then(({ data }) => setProfile(data))
     getLastPerformance(userId).then(setPrev)
+    getBestE1rms(userId).then((m) => {
+      bestE1.current = m || {}
+    })
+    getFormResets(userId).then((m) => setResets(m || {}))
   }, [userId])
 
   // Živý časovač tréninku (od started_at).
@@ -167,11 +182,27 @@ export default function ActiveWorkout() {
     }
   }
 
-  // Nejtěžší zátěž cviku z minulého tréninku (baseline pro PR efekt, když není
-  // lokální all-time historie — typicky v API režimu).
-  function bestPrevWeight(name) {
+  // Nejlepší odhad 1RM z minulého tréninku (baseline pro efekt rekordu, když
+  // chybí all-time historie — typicky v API režimu při prvním načtení).
+  function bestPrevE1rm(name) {
     const sets = prev[name]?.sets || []
-    return sets.reduce((m, s) => Math.max(m, Number(s.weight) || 0), 0)
+    return sets.reduce((m, s) => Math.max(m, epley1RM(s.weight, s.reps)), 0)
+  }
+
+  // Form reset u cviku změnil, odkud se počítá → Previous i rekordní baseline
+  // se musí načíst znovu, jinak by obrazovka dál nabízela stará čísla.
+  function onResetChange(name, iso) {
+    setResets((m) => {
+      const next = { ...m }
+      if (iso) next[name] = iso
+      else delete next[name]
+      return next
+    })
+    prDone.current.delete(name)
+    getLastPerformance(user.id).then(setPrev)
+    getBestE1rms(user.id).then((m) => {
+      bestE1.current = m || {}
+    })
   }
 
   function addExercise(ex) {
@@ -290,15 +321,23 @@ export default function ActiveWorkout() {
 
     if (navigator.vibrate) navigator.vibrate(8) // jemné cuknutí
 
-    // Osobní rekord? Blikne jen když známe předchozí nejlepší zátěž (best > 0)
-    // a nová ji překonává — tím odpovídá skutečnému PR (nebliká u prvního
-    // záznamu cviku ani v API režimu, kde lokální historie vah není).
+    // Osobní rekord? Měří se ODHADEM 1RM (Epley), ne holou zátěží — stejně
+    // jako rekordy při ukládání tréninku. Dřív se tu porovnávala jen váha,
+    // takže přidané opakování při stejné zátěži rekord neudělalo, i když jde
+    // o silnější výkon (60 × 8 je víc než 60 × 7) a do uložených PR se počítal.
+    // Blikne jen když známe baseline (> 0) — ne u prvního zápisu cviku.
     const w = Number(set.weight)
-    if (!set.is_warmup && w > 0) {
-      const best = Number(readLifts()[exercises[i].name]) || bestPrevWeight(exercises[i].name)
-      if (best > 0 && w > best && !prDone.current.has(exercises[i].name)) {
-        prDone.current.add(exercises[i].name)
-        setPr(exercises[i].name)
+    const reps = Number(set.reps)
+    if (!set.is_warmup && w > 0 && reps > 0) {
+      const name = exercises[i].name
+      const e1rm = epley1RM(w, reps)
+      const base =
+        Number(bestE1.current[name]) ||
+        epley1RM(Number(readLifts()[name]) || 0, 1) ||
+        bestPrevE1rm(name)
+      if (base > 0 && e1rm > base && !prDone.current.has(name)) {
+        prDone.current.add(name)
+        setPr(name)
         if (navigator.vibrate) navigator.vibrate([12, 50, 25, 50, 50])
         setTimeout(() => setPr(null), 1300)
       }
@@ -738,10 +777,24 @@ export default function ActiveWorkout() {
                     <h2 className="font-bold text-white">{ex.name}</h2>
                     <p className="text-xs text-gray-500">
                       {ex.sets.filter((s) => s.done).length}/{ex.sets.length} sets done
+                      {resets[ex.name] && (
+                        <span className="ml-1.5 text-accent">
+                          · from {new Date(resets[ex.name]).toLocaleDateString('en')}
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
+                  {/* Historie sérií u cviku (datum / váha / opáčka) + form reset */}
+                  <button
+                    onClick={() => setHistFor({ name: ex.name, setIdx: 0 })}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 active:scale-90"
+                    aria-label="Set history"
+                    title="History of each set — date, weight, reps"
+                  >
+                    <HistoryIcon size={14} />
+                  </button>
                   <button
                     onClick={() => moveExercise(i, -1)}
                     disabled={i === 0}
@@ -815,13 +868,19 @@ export default function ActiveWorkout() {
                   >
                     <span className="text-sm text-gray-400">{j + 1}</span>
 
-                    {/* Previous — minulý výkon, tapem se předvyplní */}
+                    {/* Previous — minulý výkon. Tap předvyplní, dlouhý stisk
+                        otevře historii TÉHLE série. Když minulý výkon není,
+                        tap vede rovnou do historie — jinak by tu bylo mrtvé
+                        tlačítko, které nic nedělá. */}
                     <button
                       type="button"
-                      onClick={() => fillFromPrev(i, j, p)}
-                      disabled={!p}
-                      className="truncate text-left text-[0.7rem] leading-tight text-gray-500 active:scale-95 disabled:opacity-40"
-                      title={p ? 'Prefill from last time' : 'No history'}
+                      onClick={() => (p ? fillFromPrev(i, j, p) : setHistFor({ name: ex.name, setIdx: j }))}
+                      onContextMenu={(e) => {
+                        e.preventDefault()
+                        setHistFor({ name: ex.name, setIdx: j })
+                      }}
+                      className="truncate text-left text-[0.7rem] leading-tight text-gray-500 active:scale-95"
+                      title={p ? 'Tap to prefill · hold for history' : 'Show history of this set'}
                     >
                       {p ? `${p.weight}×${p.reps}` : '–'}
                     </button>
@@ -962,6 +1021,17 @@ export default function ActiveWorkout() {
 
       {pickerOpen && (
         <ExercisePicker userId={user.id} onPick={addExercise} onClose={() => setPickerOpen(false)} />
+      )}
+
+      {histFor && (
+        <SetHistorySheet
+          userId={user.id}
+          exerciseName={histFor.name}
+          initialSet={histFor.setIdx}
+          formResetAt={resets[histFor.name] || null}
+          onClose={() => setHistFor(null)}
+          onResetChange={onResetChange}
+        />
       )}
 
     </div>
