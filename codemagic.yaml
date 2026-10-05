@@ -59,6 +59,18 @@ workflows:
     name: Grind iOS
     max_build_duration: 90
     instance_type: mac_mini_m2
+    # Build se rozjede sám po pushi na main. Dřív se workflow startoval jen
+    # ručně v Codemagic UI, takže hotový commit čekal na kliknutí a do
+    # TestFlightu se nedostal, i když byl kód dávno na main. Záměrně JEN main
+    # a JEN push: iOS instance se na free tieru účtuje dvojnásobně, ať se
+    # nestaví každá větev a každý PR.
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
     integrations:
       app_store_connect: "Grind ASC key"   # název integrace z Codemagic UI
     environment:
