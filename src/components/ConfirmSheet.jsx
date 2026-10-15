@@ -20,6 +20,7 @@
 //    )}
 // =============================================================
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 export default function ConfirmSheet({
   title,
@@ -39,9 +40,13 @@ export default function ConfirmSheet({
     return () => window.removeEventListener('keydown', onKey)
   }, [onCancel])
 
-  return (
+  // Portál do <body>: .route-view má will-change: opacity, což z ní dělá
+  // samostatnou vrstvu — z-index uvnitř ní nepřebije spodní lištu, která je
+  // vedle ní. Tlačítka listu pak na iPhonu ležela POD lištou a smazání účtu
+  // nešlo potvrdit. Spodní padding počítá i se safe-area (domovská linka).
+  return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 animate-fade-up"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-up"
       onClick={onCancel}
       role="presentation"
     >
@@ -75,6 +80,7 @@ export default function ConfirmSheet({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
