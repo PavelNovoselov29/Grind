@@ -16,8 +16,11 @@ export default function BottomNav() {
   const { t } = useI18n()
   const navigate = useNavigate()
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)]">
-      <div className="glass mx-auto flex max-w-md items-center border-t border-line px-2 py-2.5">
+    // Pozadí a linka jsou na celém <nav>, ne jen na vnitřním řádku: pruh
+    // safe-area pod ním (domovská linka iPhonu, ~34 px) byl jinak průhledný,
+    // obsah pod ním při scrollu projížděl a lišta vypadala, že visí ve vzduchu.
+    <nav className="glass fixed inset-x-0 bottom-0 z-20 border-t border-line pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex max-w-md items-center px-2 py-2.5">
         {/* Levá skupina */}
         <div className="flex flex-1 items-center justify-around">
           {tabs.slice(0, 2).map((tab) => (

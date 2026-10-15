@@ -29,9 +29,13 @@ import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import SessionReview from '../components/SessionReview'
 import SetHistorySheet from '../components/SetHistorySheet'
+import RestTimer from '../components/RestTimer'
+import ConfirmSheet from '../components/ConfirmSheet'
+import { haptic } from '../lib/native'
+import { startRest } from '../lib/rest'
 import { Gl } from '../components/glyphs'
 import { buildReview } from '../lib/sessionReview'
-import { ClockIcon, PlusIcon, CheckIcon, XIcon, HistoryIcon } from '../components/icons'
+import { ClockIcon, PlusIcon, CheckIcon, HistoryIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
 const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
@@ -136,6 +140,10 @@ export default function ActiveWorkout() {
   // okno, které v Capacitoru zablokuje celé webview a na telefonu vypadá cize.
   const [notice, setNotice] = useState('')
   const [askDiscard, setAskDiscard] = useState(false)
+  // Série ke smazání ({ i, j }) — vyplněná se maže až po potvrzení.
+  const [askDeleteSet, setAskDeleteSet] = useState(null)
+  // Běžící pauza { endAt, total } nebo null — startuje ji odškrtnutí série.
+  const [rest, setRest] = useState(null)
   // Kolikátá obrazovka souhrnu je na řadě (odměna → opáčky → váha → rozbor).
   const [stage, setStage] = useState(0)
   // Oslava nového ranku už proběhla → pokračuj souhrnem.
@@ -313,7 +321,8 @@ export default function ActiveWorkout() {
     updateSet(i, j, 'done', turningOn)
     if (!turningOn) return
 
-    if (navigator.vibrate) navigator.vibrate(8) // jemné cuknutí
+    haptic('tap')
+    setRest(startRest())
 
     // Osobní rekord? Měří se ODHADEM 1RM (Epley), ne holou zátěží — stejně
     // jako rekordy při ukládání tréninku. Dřív se tu porovnávala jen váha,
@@ -332,7 +341,7 @@ export default function ActiveWorkout() {
       if (base > 0 && e1rm > base && !prDone.current.has(name)) {
         prDone.current.add(name)
         setPr(name)
-        if (navigator.vibrate) navigator.vibrate([12, 50, 25, 50, 50])
+        haptic('success')
         setTimeout(() => setPr(null), 1300)
       }
     }
@@ -500,7 +509,7 @@ export default function ActiveWorkout() {
               </ul>
 
               {result.prCount > 0 && (
-                <p className="mt-4 text-sm animate-pop" style={{ color: '#ff2d55', animationDelay: '0.6s' }}>
+                <p className="mt-4 text-sm text-pr animate-pop" style={{ animationDelay: '0.6s' }}>
                   <Gl name="trophy" size={16} /> Personal record: {result.prCount}×
                 </p>
               )}
@@ -611,7 +620,8 @@ export default function ActiveWorkout() {
   // ---- Hlavní obrazovka tréninku ----
   return (
     <div
-      className="relative mx-auto max-w-md p-5"
+      // Pod lištou pauzy musí zůstat vidět „Finish workout" — proto víc místa dole.
+      className={`relative mx-auto max-w-md p-5 ${rest ? 'pb-32' : ''}`}
       style={{
         // Barvu dne rozešleme jednou; karty cviků si ji vezmou přes .card-day.
         '--day-line': routineTint(accent, 0.3),
@@ -637,11 +647,11 @@ export default function ActiveWorkout() {
           <div className="animate-pr text-center">
             <p
               className="text-3xl font-black text-white"
-              style={{ textShadow: '0 0 20px #ff2d55, 0 0 40px #ff2d55aa' }}
+              style={{ textShadow: '0 0 20px rgb(var(--color-pr)), 0 0 40px rgb(var(--color-pr) / 0.67)' }}
             >
               PERSONAL RECORD
             </p>
-            <p className="text-sm font-semibold" style={{ color: '#ff2d55' }}>
+            <p className="text-sm font-semibold text-pr">
               {pr} <Gl name="trophy" size={18} motion="breathe" />
             </p>
           </div>
@@ -838,7 +848,10 @@ export default function ActiveWorkout() {
               )}
 
               {/* Hlavička sloupců */}
-              <div className="grid grid-cols-[1rem_3rem_1fr_1fr_2rem_1.8rem_1rem] items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wide text-gray-400">
+              {/* Fajfka má 44 px (doporučené minimum pro palec) — je to nejčastěji
+                  mačkané tlačítko v appce. Malé X na mazání vedle ní svádělo
+                  k omylu; série se teď maže ťuknutím na své číslo. */}
+              <div className="grid grid-cols-[1.25rem_3rem_1fr_1fr_2rem_2.75rem] items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wide text-gray-400">
                 <span>#</span>
                 <span>Prev</span>
                 <span>Weight</span>
@@ -847,7 +860,6 @@ export default function ActiveWorkout() {
                   RIR
                 </span>
                 <span className="flex justify-center"><CheckIcon size={12} /></span>
-                <span></span>
               </div>
 
               {ex.sets.map((s, j) => {
@@ -855,12 +867,26 @@ export default function ActiveWorkout() {
                 return (
                   <div
                     key={j}
-                    className={`grid grid-cols-[1rem_3rem_1fr_1fr_2rem_1.8rem_1rem] items-center gap-1.5 rounded-lg ${
+                    className={`grid grid-cols-[1.25rem_3rem_1fr_1fr_2rem_2.75rem] items-center gap-1.5 rounded-lg ${
                       s.done ? 'flash-success' : ''
                     }`}
                     style={s.done ? { borderLeft: '2px solid rgb(var(--color-success))', paddingLeft: 4 } : undefined}
                   >
-                    <span className="text-sm text-gray-400">{j + 1}</span>
+                    {/* Číslo série = mazání. Prázdná série zmizí hned, vyplněná
+                        až po potvrzení, ať se omylem neztratí zapsaná čísla. */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        String(s.weight).trim() || String(s.reps).trim() || s.done
+                          ? setAskDeleteSet({ i, j })
+                          : removeSet(i, j)
+                      }
+                      className="h-11 text-left text-sm text-gray-400 active:scale-90"
+                      aria-label={`Delete set ${j + 1}`}
+                      title="Tap to delete this set"
+                    >
+                      {j + 1}
+                    </button>
 
                     {/* Previous — minulý výkon. Tap předvyplní, dlouhý stisk
                         otevře historii TÉHLE série. Když minulý výkon není,
@@ -908,20 +934,13 @@ export default function ActiveWorkout() {
                     />
                     <button
                       onClick={() => toggleDone(i, j)}
-                      className={`tap flex items-center justify-center rounded-lg py-2 text-sm font-black ${
+                      className={`tap flex h-11 items-center justify-center rounded-xl text-sm font-black ${
                         s.done ? 'animate-pop text-black' : 'border border-line text-gray-500'
                       }`}
                       style={s.done ? { background: 'rgb(var(--color-success))' } : undefined}
                       aria-label="set completed"
                     >
-                      <CheckIcon size={14} />
-                    </button>
-                    <button
-                      onClick={() => removeSet(i, j)}
-                      className="text-gray-600 active:scale-95"
-                      aria-label="delete set"
-                    >
-                      <XIcon size={13} />
+                      <CheckIcon size={18} />
                     </button>
                   </div>
                 )
@@ -992,6 +1011,28 @@ export default function ActiveWorkout() {
           </div>
         )}
       </div>
+
+      {/* Během potvrzení mazání lišta ustoupí — jinak prosvítá přes tlačítka
+          listu. Pauza tím neztrácí čas, počítá se z endAt. */}
+      {rest && !askDeleteSet && <RestTimer rest={rest} onChange={setRest} />}
+
+      {askDeleteSet && (
+        <ConfirmSheet
+          title={`Delete set ${askDeleteSet.j + 1}?`}
+          note={(() => {
+            const s = exercises[askDeleteSet.i]?.sets[askDeleteSet.j]
+            const what = s ? `${s.weight || 0} kg × ${s.reps || 0}` : 'This set'
+            return `${what} in ${exercises[askDeleteSet.i]?.name ?? 'this exercise'} will be removed from this workout.`
+          })()}
+          confirmLabel="Delete set"
+          cancelLabel="Keep"
+          onConfirm={() => {
+            removeSet(askDeleteSet.i, askDeleteSet.j)
+            setAskDeleteSet(null)
+          }}
+          onCancel={() => setAskDeleteSet(null)}
+        />
+      )}
 
       {pickerOpen && (
         <ExercisePicker userId={user.id} onPick={addExercise} onClose={() => setPickerOpen(false)} />

@@ -275,7 +275,7 @@ async function loadWorkouts(userId, workoutId) {
   if (!workouts.length) return []
   const ids = workouts.map((w) => w.id)
   const rows = await q(
-    `select we.workout_id, we.order_index, we.name as ex_name,
+    `select we.workout_id, we.order_index, we.name as ex_name, we.note,
             s.set_number, s.reps, s.weight, s.rir, s.is_warmup
        from workout_exercises we
        left join sets s on s.workout_exercise_id=we.id
@@ -294,7 +294,8 @@ async function loadWorkouts(userId, workoutId) {
     const key = exKey(r.workout_id, r.order_index, r.ex_name)
     let ex = exMap.get(key)
     if (!ex) {
-      ex = { name: r.ex_name, sets: [] }
+      // note: detail tréninku v Historii ho umí ukázat, jen ho server neposílal.
+      ex = { name: r.ex_name, sets: [], ...(r.note ? { note: r.note } : {}) }
       exMap.set(key, ex)
       byWorkout.get(r.workout_id).exercises.push(ex)
     }

@@ -51,7 +51,7 @@ export default function ConfirmSheet({
       role="presentation"
     >
       <div
-        className="card w-full max-w-md p-5"
+        className="card w-full max-w-md bg-card p-5"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

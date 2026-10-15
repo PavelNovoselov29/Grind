@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Gl } from './glyphs'
 import RankBadge from './RankBadge'
 import Confetti from './Confetti'
+import { haptic } from '../lib/native'
 
 // closeLabel: po tréninku oslava nekončí odchodem, ale pokračuje souhrnem —
 // tlačítko tedy nesmí slibovat návrat na rozcestník.
@@ -12,7 +13,7 @@ export default function RankUpOverlay({ rank, onClose, closeLabel = 'Back to ove
   const [copied, setCopied] = useState(false) // krátká zpětná vazba po kopírování
 
   useEffect(() => {
-    if (navigator.vibrate) navigator.vibrate([20, 40, 80, 40, 120])
+    haptic('heavy')
     const t = setTimeout(() => setPhase('reveal'), 800)
     return () => clearTimeout(t)
   }, [])
