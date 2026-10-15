@@ -78,8 +78,46 @@ export default function Profile() {
         />
       </section>
 
+      <button
+        onClick={() => navigate('/settings')}
+        className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white active:scale-95 animate-fade-up"
+        style={{ animationDelay: '180ms' }}
+      >
+        <Gl name="gear" size={16} className="glyph-spin" /> Appearance settings
+      </button>
+
+      <button
+        onClick={logout}
+        className="tap w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-danger/40 hover:text-white animate-fade-up"
+        style={{ animationDelay: '220ms' }}
+      >
+        Log out
+      </button>
+
+      {/* Zrušení účtu. Tlumeně a za potvrzením, ale nad tiery, ne úplně dole —
+          tam ho na iPhonu zakrývala spodní lišta a nešlo na něj ťuknout.
+          Být tu musí: účet jde v appce založit, takže musí jít i zrušit. */}
+      <div className="animate-fade-up pt-2" style={{ animationDelay: '260ms' }}>
+        <button
+          onClick={() => {
+            setDeleteError('')
+            setAskDelete(true)
+          }}
+          disabled={deleting}
+          className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-gray-500 transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
+        >
+          {deleting ? 'Deleting…' : 'Delete account'}
+        </button>
+        <p className="mt-2 text-center text-[11px] leading-snug text-gray-600">
+          Permanently removes your account and every workout, set and record in it.
+        </p>
+        {deleteError && (
+          <p className="mt-2 text-center text-xs text-danger">{deleteError}</p>
+        )}
+      </div>
+
       {/* Přehled stupňů (tierů) s mini-emblémy — zvýrazní ten tvůj */}
-      <section className="card animate-fade-up" style={{ animationDelay: '180ms' }}>
+      <section className="card animate-fade-up" style={{ animationDelay: '320ms' }}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold text-white">Tiers</h2>
           <button
@@ -121,43 +159,6 @@ export default function Profile() {
           })}
         </ul>
       </section>
-
-      <button
-        onClick={() => navigate('/settings')}
-        className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white active:scale-95 animate-fade-up"
-        style={{ animationDelay: '240ms' }}
-      >
-        <Gl name="gear" size={16} className="glyph-spin" /> Appearance settings
-      </button>
-
-      <button
-        onClick={logout}
-        className="tap w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-danger/40 hover:text-white animate-fade-up"
-        style={{ animationDelay: '280ms' }}
-      >
-        Log out
-      </button>
-
-      {/* Zrušení účtu. Schválně až úplně dole, tlumeně a za potvrzením —
-          ale v appce být musí: účet jde založit tady, musí jít i zrušit. */}
-      <div className="animate-fade-up pt-2" style={{ animationDelay: '320ms' }}>
-        <button
-          onClick={() => {
-            setDeleteError('')
-            setAskDelete(true)
-          }}
-          disabled={deleting}
-          className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-gray-500 transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
-        >
-          {deleting ? 'Deleting…' : 'Delete account'}
-        </button>
-        <p className="mt-2 text-center text-[11px] leading-snug text-gray-600">
-          Permanently removes your account and every workout, set and record in it.
-        </p>
-        {deleteError && (
-          <p className="mt-2 text-center text-xs text-danger">{deleteError}</p>
-        )}
-      </div>
 
       {askDelete && (
         <ConfirmSheet

@@ -51,7 +51,10 @@ function ProtectedLayout() {
   const hideNav = pathname === '/workout/active'
   return (
     <RequireAuth>
-      <div className={`min-h-full ${hideNav ? '' : 'pb-28'}`}>
+      {/* Odsazení musí počítat i se safe-area: lišta si ji přičítá ke své
+          výšce, takže samotné pb-28 na iPhonu nestačilo a poslední tlačítko
+          stránky (Delete account v Profilu) zalezlo pod ikony a nešlo ťuknout. */}
+      <div className={`min-h-full ${hideNav ? '' : 'pb-[calc(7rem+env(safe-area-inset-bottom))]'}`}>
         {/* Klíč = cesta → při přepnutí sekce se obsah plynule přehraje,
             zatímco spodní lišta zůstává na místě (necuká). */}
         <div key={pathname} className="route-view">
