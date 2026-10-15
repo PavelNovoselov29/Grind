@@ -389,9 +389,9 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
     for (let i = 0; i < exercises.length; i++) {
       const ex = exercises[i]
       const we = (await c.query(
-        `insert into workout_exercises (workout_id, exercise_id, name, order_index)
-         values ($1,$2,$3,$4) returning id`,
-        [w.id, asUuid(ex.exercise_id), ex.name || '', i]
+        `insert into workout_exercises (workout_id, exercise_id, name, order_index, note)
+         values ($1,$2,$3,$4,$5) returning id`,
+        [w.id, asUuid(ex.exercise_id), ex.name || '', i, String(ex.note || '').trim().slice(0, 500) || null]
       )).rows[0]
       const sets = ex.sets || []
       for (let j = 0; j < sets.length; j++) {
@@ -499,6 +499,17 @@ app.get('/performance/last', requireAuth, h(async (req, res) => {
       rir: r.rir ?? null,
     })
   }
+  // Poslední neprázdná poznámka ke cviku — i když nejnovější trénink žádnou
+  // neměl a i přes form reset: poznámka o technice platí dál, čísla ne.
+  const notes = await q(
+    `select distinct on (we.name) we.name, we.note
+       from workouts w
+       join workout_exercises we on we.workout_id = w.id
+      where w.user_id=$1 and we.note is not null and we.note <> ''
+      order by we.name, w.finished_at desc`,
+    [req.user.id]
+  )
+  for (const n of notes) if (map[n.name]) map[n.name].note = n.note
   res.json(map)
 }))
 

@@ -81,6 +81,9 @@ create table if not exists workout_exercises (
   name         text not null default '',   -- název (kvůli vlastním/lokálním id)
   order_index  integer not null default 0
 );
+-- Poznámka ke cviku z obrazovky tréninku. Appka ji posílala odjakživa, ale
+-- server ji zahazoval — a příští trénink ji má ukázat jako „Last note".
+alter table workout_exercises add column if not exists note text;
 
 -- -------------------------------------------------------------
 -- SETS — jednotlivá série (opáčka × váha)

@@ -938,7 +938,14 @@ export default function ActiveWorkout() {
                 + Set
               </button>
 
-              {/* Poznámka ke cviku (technika, pocit…) */}
+              {/* Poznámka ke cviku (technika, pocit…). Ta z minula visí nad
+                  polem, ať se k ní člověk dostane přesně tam, kde ji psal. */}
+              {prev[ex.name]?.note && (
+                <p className="rounded-lg bg-white/5 px-3 py-2 text-xs leading-snug text-gray-400">
+                  <span className="font-semibold text-gray-300">Last note: </span>
+                  {prev[ex.name].note}
+                </p>
+              )}
               <input
                 className="input py-2 text-sm"
                 placeholder="Note (form, how it felt…)"

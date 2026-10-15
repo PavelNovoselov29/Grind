@@ -674,6 +674,14 @@ export async function getLastPerformance(userId) {
       if (sets.length) map[ex.name] = { sets, date: w.finished_at }
     }
   }
+  // Poslední neprázdná poznámka — stejně jako na serveru i přes form reset
+  // a i když nejnovější trénink žádnou neměl.
+  for (const w of mine) {
+    for (const ex of w.exercises || []) {
+      const note = (ex.note || '').trim()
+      if (note && map[ex.name] && !map[ex.name].note) map[ex.name].note = note
+    }
+  }
   return map
 }
 
