@@ -221,12 +221,6 @@ export default function ActiveWorkout() {
       return next
     })
   }
-  // Spojí/rozpojí cvik s NÁSLEDUJÍCÍM do supersetu (odcvičíš je střídavě).
-  function toggleSuperset(i) {
-    setExercises((list) =>
-      list.map((ex, idx) => (idx === i ? { ...ex, supersetWithNext: !ex.supersetWithNext } : ex))
-    )
-  }
   // Přesune cvik nahoru/dolů (dir = -1 / +1).
   function moveExercise(i, dir) {
     setExercises((list) => {
@@ -933,28 +927,16 @@ export default function ActiveWorkout() {
                 )
               })}
 
-              {/* Řádek akcí pod sériemi */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => addSet(i)}
-                  className="flex-1 rounded-lg border border-line py-2 text-sm text-gray-300 active:scale-95"
-                >
-                  + Set
-                </button>
-                <label className="flex items-center gap-1.5 px-2 text-xs text-gray-500">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 accent-gray-400"
-                    onChange={(e) => {
-                      // hromadně označí poslední sérii jako rozcvičku
-                      const j = ex.sets.length - 1
-                      if (j >= 0) updateSet(i, j, 'is_warmup', e.target.checked)
-                    }}
-                    checked={ex.sets[ex.sets.length - 1]?.is_warmup || false}
-                  />
-                  last = warm-up
-                </label>
-              </div>
+              {/* Zaškrtávátko „last = warm-up" a „Superset with next" odsud
+                  zmizely — pod sériemi jen překážely. Data (is_warmup,
+                  supersetWithNext) zůstávají, ať staré tréninky a rozdělaný
+                  koncept dál sedí. */}
+              <button
+                onClick={() => addSet(i)}
+                className="w-full rounded-lg border border-line py-2 text-sm text-gray-300 active:scale-95"
+              >
+                + Set
+              </button>
 
               {/* Poznámka ke cviku (technika, pocit…) */}
               <input
@@ -963,21 +945,6 @@ export default function ActiveWorkout() {
                 value={ex.note || ''}
                 onChange={(e) => updateNote(i, e.target.value)}
               />
-
-              {/* Superset s dalším cvikem (odcvičíš je střídavě, bez pauzy) */}
-              {i < exercises.length - 1 && (
-                <button
-                  type="button"
-                  onClick={() => toggleSuperset(i)}
-                  className={`flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold active:scale-[0.98] ${
-                    ex.supersetWithNext
-                      ? 'bg-accent/15 text-accent'
-                      : 'text-gray-500 hover:text-gray-300'
-                  }`}
-                >
-                  <Gl name="link" size={13} /> {ex.supersetWithNext ? 'Supersetted with next — unlink' : 'Superset with next'}
-                </button>
-              )}
             </section>
           )
         })}
