@@ -508,6 +508,15 @@ export default function ActiveWorkout() {
                 ))}
               </ul>
 
+              {result.queued && (
+                /* Server nejel — trénink čeká v telefonu. XP je zatím odhad,
+                   skutečné spočítá server po odeslání (série, rekordy). */
+                <p className="mt-4 rounded-xl border border-line bg-card px-3 py-2 text-left text-xs text-gray-400">
+                  Saved on your phone. The server is offline right now — this
+                  workout uploads by itself once it's back, and XP gets confirmed then.
+                </p>
+              )}
+
               {result.prCount > 0 && (
                 <p className="mt-4 text-sm text-pr animate-pop" style={{ animationDelay: '0.6s' }}>
                   <Gl name="trophy" size={16} /> Personal record: {result.prCount}×

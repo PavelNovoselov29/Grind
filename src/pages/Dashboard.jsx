@@ -1,7 +1,15 @@
 // Domovská obrazovka — rank, XP postup, streak, rutiny a rychlý start.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getProfile, listWorkouts, listRoutines, getNutritionGoal, getFoodLog } from '../lib/backend'
+import {
+  getProfile,
+  listWorkouts,
+  listRoutines,
+  getNutritionGoal,
+  getFoodLog,
+  pendingWorkouts,
+  OUTBOX_SYNCED,
+} from '../lib/backend'
 import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
@@ -28,6 +36,14 @@ export default function Dashboard() {
   const [nutrition, setNutrition] = useState(null) // { kcal, goal }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // Zvedne se, když fronta odeslala trénink → načíst znovu (XP, historie).
+  const [synced, setSynced] = useState(0)
+
+  useEffect(() => {
+    const onSynced = () => setSynced((n) => n + 1)
+    window.addEventListener(OUTBOX_SYNCED, onSynced)
+    return () => window.removeEventListener(OUTBOX_SYNCED, onSynced)
+  }, [])
 
   useEffect(() => {
     if (!userId) return
@@ -38,8 +54,14 @@ export default function Dashboard() {
       getNutritionGoal(userId),
       getFoodLog(userId),
     ]).then(([p, w, r, g, f]) => {
-      if (p.error) setError('Couldn’t load your profile.')
-      else setProfile(p.data)
+      // Bez profilu se dá pořád cvičit — split je v appce napevno. Dřív
+      // chyba zablokovala celou obrazovku a při výpadku serveru nešlo
+      // začít trénink vůbec.
+      if (p.error) setError('Server is offline — you can still train, the workout uploads later.')
+      else {
+        setProfile(p.data)
+        setError('')
+      }
       setWorkouts(w.data || [])
       setRoutines(r.data || { defaults: [], custom: [] })
       // Dnešní snědené kalorie vs. cíl (jen když je cíl nastavený).
@@ -53,12 +75,14 @@ export default function Dashboard() {
       }
       setLoading(false)
     })
-  }, [userId])
+  }, [userId, synced])
 
   const streak = useCountUp(profile?.current_streak ?? 0)
 
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
-  if (error) return <p className="p-6 text-accent">{error}</p>
+
+  // Tréninky uložené v telefonu, které ještě nedošly na server.
+  const pending = pendingWorkouts(userId).length
 
   const rankInfo = getRank(profile?.total_xp ?? 0)
 
@@ -102,6 +126,17 @@ export default function Dashboard() {
       {isGuest && (
         <div className="-mt-2 rounded-xl border border-line bg-card/60 px-4 py-2.5 text-xs text-gray-400 animate-fade-up">
           <Gl name="eye" size={14} /> Browsing as guest — your data is stored in this browser.
+        </div>
+      )}
+
+      {(error || pending > 0) && (
+        <div className="-mt-2 rounded-xl border border-line bg-card px-4 py-2.5 text-xs text-gray-400 animate-fade-up">
+          {error && <p>{error}</p>}
+          {pending > 0 && (
+            <p className={error ? 'mt-1' : ''}>
+              {pending === 1 ? '1 workout' : `${pending} workouts`} saved on this phone, waiting to upload.
+            </p>
+          )}
         </div>
       )}
 

@@ -38,7 +38,15 @@ const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(
 // -------------------------------------------------------------
 //  Zdraví
 // -------------------------------------------------------------
-app.get('/health', h(async (_req, res) => {
+// /health schválně NEsahá na databázi. Pingá ho keep-alive každých 10 minut
+// a dřívější `select 1` tím držel Neon compute vzhůru nonstop — free tier má
+// měsíční limit hodin, a když dojde, databáze přestane odpovídat úplně.
+// Stav DB ukazuje /health/db.
+app.get('/health', (_req, res) => {
+  res.json({ ok: true, db: schemaReady ? 'ready' : 'starting' })
+})
+
+app.get('/health/db', h(async (_req, res) => {
   await q('select 1')
   res.json({ ok: true })
 }))
@@ -326,8 +334,34 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
   const userId = req.user.id
   const workout = req.body || {}
   const exercises = Array.isArray(workout.exercises) ? workout.exercises : []
-  const now = new Date().toISOString()
+  // Trénink dokončený bez spojení přijde až po čase — počítá se ke dni, kdy
+  // se odcvičil, ne kdy dorazil (jinak by se rozbila série). Budoucnost ani
+  // nesmyslně staré datum nebereme.
+  const sent = Date.parse(workout.finished_at)
+  const valid = Number.isFinite(sent) && sent <= Date.now() + 5 * 60000 && sent > Date.now() - 60 * 86400000
+  const now = new Date(valid ? sent : Date.now()).toISOString()
   const today = dateKey(now)
+  const clientId = typeof workout.client_id === 'string' ? workout.client_id.slice(0, 64) : null
+
+  // Opakované odeslání téhož tréninku (ztracená odpověď) → vrátit už uložený.
+  if (clientId) {
+    const dup = await one(
+      `select id, user_id, name, started_at, finished_at, total_volume, xp_earned
+         from workouts where user_id=$1 and client_id=$2`,
+      [userId, clientId]
+    )
+    if (dup) {
+      const p = await one('select total_xp from profiles where id=$1', [userId])
+      return res.json({
+        workout: dup,
+        xp: { total: dup.xp_earned, breakdown: [] },
+        prCount: 0,
+        oldXp: p?.total_xp ?? 0,
+        newXp: p?.total_xp ?? 0,
+        duplicate: true,
+      })
+    }
+  }
 
   const profile = await one(
     'select total_xp, current_streak, longest_streak, bodyweight from profiles where id=$1',
@@ -382,9 +416,9 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
 
   const saved = await tx(async (c) => {
     const w = (await c.query(
-      `insert into workouts (user_id, name, started_at, finished_at, total_volume, xp_earned)
-       values ($1,$2,$3,$4,$5,$6) returning id, user_id, name, started_at, finished_at, total_volume, xp_earned`,
-      [userId, workout.name || 'Trénink', workout.started_at || now, now, volume, xp.total]
+      `insert into workouts (user_id, name, started_at, finished_at, total_volume, xp_earned, client_id)
+       values ($1,$2,$3,$4,$5,$6,$7) returning id, user_id, name, started_at, finished_at, total_volume, xp_earned`,
+      [userId, workout.name || 'Trénink', workout.started_at || now, now, volume, xp.total, clientId]
     )).rows[0]
 
     for (let i = 0; i < exercises.length; i++) {
@@ -999,6 +1033,8 @@ app.use((err, _req, res, _next) => {
 
 // Aplikuje schéma (idempotentní — create table if not exists, seed jen když
 // prázdno). Díky tomu produkční DB (Render/Neon) nepotřebuje ruční krok.
+let schemaReady = false
+
 async function ensureSchema() {
   const sqlPath = path.join(__dirname, 'schema.sql')
   const sql = fs.readFileSync(sqlPath, 'utf8')
@@ -1030,17 +1066,35 @@ function startKeepAlive() {
   console.log(`Keep-alive zapnutý (${url}, každých 10 min).`)
 }
 
+// Server nejdřív začne poslouchat a schéma doplňuje až potom, s opakováním.
+// Dřív to bylo obráceně: dokud DB neodpověděla, port se neotevřel a každý
+// požadavek z appky skončil po minutě ticha. Teď server odpoví hned —
+// nanejvýš chybou, kterou appka umí ukázat.
 const PORT = process.env.PORT || 4000
-ensureSchema()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Grind API běží na portu ${PORT}`)
-      startKeepAlive()
-    })
-  })
-  .catch((err) => {
-    console.error('Inicializace schématu selhala:', err)
-    process.exit(1)
-  })
+app.listen(PORT, () => {
+  console.log(`Grind API běží na portu ${PORT}`)
+  startKeepAlive()
+  prepareSchema()
+})
+
+async function prepareSchema() {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await ensureSchema()
+      schemaReady = true
+      return
+    } catch (err) {
+      const wait = Math.min(60, 5 * attempt)
+      console.error(`Schéma se nepodařilo aplikovat (pokus ${attempt}), další za ${wait} s:`, err.message)
+      await new Promise((r) => setTimeout(r, wait * 1000))
+    }
+  }
+}
+
+// Jeden nezachycený reject (třeba spadlý dotaz mimo Express) by jinak
+// v Node 20 ukončil celý proces. Zalogovat a běžet dál.
+process.on('unhandledRejection', (err) => {
+  console.error('Nezachycená chyba:', err)
+})
 
 process.on('SIGTERM', () => pool.end())

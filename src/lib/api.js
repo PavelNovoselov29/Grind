@@ -22,8 +22,51 @@ export function getToken() {
   return localStorage.getItem(TOKEN_KEY)
 }
 export function setToken(t) {
+  // Jiný (nebo žádný) token = jiný uživatel → cizí data z cache pryč.
+  if (t !== getToken()) clearCache()
   if (t) localStorage.setItem(TOKEN_KEY, t)
   else localStorage.removeItem(TOKEN_KEY)
+}
+
+// ---------- Poslední známá data (offline záloha) ----------
+// Když server nejede (Render spí, Neon vyčerpal limit, telefon bez signálu),
+// appka dřív ukázala prázdné obrazovky — nebo uživatele rovnou odhlásila —
+// a trénink se nedal ani začít. Každá úspěšná GET odpověď se proto odloží
+// a při výpadku se vrátí ta poslední. Starší čísla jsou lepší než žádná.
+const CACHE_PREFIX = 'gymrat_cache:'
+// Velké odpovědi (dlouhá historie) neukládáme — localStorage má ~5 MB
+// a plný storage by rozbil i uložení rozdělaného tréninku.
+const CACHE_MAX_CHARS = 400000
+
+export function cachedGet(path) {
+  try {
+    const raw = localStorage.getItem(CACHE_PREFIX + path)
+    return raw ? JSON.parse(raw) : undefined
+  } catch {
+    return undefined
+  }
+}
+function putCache(path, text) {
+  if (!text || text.length > CACHE_MAX_CHARS) return
+  try {
+    localStorage.setItem(CACHE_PREFIX + path, text)
+  } catch {
+    /* plný storage — cache je bonus */
+  }
+}
+// Ručně odložená odpověď — po přihlášení známe uživatele dřív, než se
+// appka na /auth/me vůbec zeptá, a další start pak funguje i bez serveru.
+export function rememberGet(path, data) {
+  putCache(path, JSON.stringify(data))
+}
+export function clearCache() {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(CACHE_PREFIX))
+      .forEach((k) => localStorage.removeItem(k))
+  } catch {
+    /* nic */
+  }
 }
 
 // ---------- Stav „server se probouzí" ----------
@@ -90,8 +133,18 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   }
   const payload = body ? JSON.stringify(body) : undefined
 
-  const MAX_ATTEMPTS = 4
-  const ATTEMPT_TIMEOUT = 30000 // 30 s na pokus (cold start běží na pozadí Renderu)
+  // GET s odloženou odpovědí nemusí čekat celý cold start: jeden kratší
+  // pokus, a když nevyjde, ukáže se poslední známá verze. Bez zálohy se
+  // čeká trpělivě jako dřív.
+  const isGet = method === 'GET'
+  const cached = isGet ? cachedGet(path) : undefined
+  const fallback = () => {
+    setWaking(false)
+    return { data: cached, error: null, stale: true }
+  }
+
+  const MAX_ATTEMPTS = cached !== undefined ? 1 : 4
+  const ATTEMPT_TIMEOUT = cached !== undefined ? 12000 : 30000 // cold start Renderu
   let networkError = null
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -103,14 +156,30 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
         signal
       )
       const text = await res.text()
-      const data = text ? JSON.parse(text) : null
+      // Render při výpadku služby vrací HTML stránku, ne JSON.
+      let data = null
+      try {
+        data = text ? JSON.parse(text) : null
+      } catch {
+        data = null
+      }
       setWaking(false)
       if (!res.ok) {
         // Neplatný / vypršelý token (nebo smazaný účet) → zahodíme ho, ať appka
         // spadne zpět na přihlášení místo mrtvé chyby.
         if (res.status === 401) setToken(null)
-        return { data: null, error: { message: data?.error || `Chyba ${res.status}` } }
+        // 5xx = server žije, ale nemá databázi → stejné jako výpadek.
+        if (res.status >= 500 && cached !== undefined) return fallback()
+        return {
+          data: null,
+          error: {
+            message: data?.error || `Chyba ${res.status}`,
+            status: res.status,
+            offline: res.status >= 500,
+          },
+        }
       }
+      if (isGet) putCache(path, text)
       return { data, error: null }
     } catch (e) {
       networkError = e
@@ -123,10 +192,12 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
     }
   }
 
+  if (cached !== undefined && !signal?.aborted) return fallback()
   setWaking(false)
   return {
     data: null,
     error: {
+      offline: !signal?.aborted,
       message: signal?.aborted
         ? (networkError?.message || 'Požadavek zrušen.')
         : 'Server neodpovídá. Zkontroluj připojení a zkus to prosím znovu.',

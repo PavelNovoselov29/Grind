@@ -70,6 +70,11 @@ create table if not exists workouts (
   xp_earned     integer not null default 0
 );
 create index if not exists workouts_user_idx on workouts (user_id, finished_at desc);
+-- Trénink uložený bez spojení odchází na server později, klidně několikrát
+-- (odpověď se ztratí, appka to zkusí znovu). client_id z telefonu zajistí,
+-- že se nezapíše dvakrát a XP se nepřičte dvakrát.
+alter table workouts add column if not exists client_id text;
+create unique index if not exists workouts_client_idx on workouts (user_id, client_id);
 
 -- -------------------------------------------------------------
 -- WORKOUT_EXERCISES — které cviky jsou v tréninku

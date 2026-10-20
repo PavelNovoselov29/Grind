@@ -6,7 +6,7 @@
 //  Díky tomu jde appka vyzkoušet hned a Supabase doplnit později
 //  beze změny zbytku kódu.
 // =============================================================
-import { api, API_MODE, getToken, setToken } from './api'
+import { api, API_MODE, getToken, setToken, cachedGet, clearCache, rememberGet } from './api'
 import { EXERCISES } from './exercises'
 import { DEFAULT_ROUTINES } from './routines'
 import { calcVolume, calcWorkoutXp, epley1RM } from './xp'
@@ -263,11 +263,23 @@ const localAuth = {
 const apiAuth = {
   async getSession() {
     if (!getToken()) return { data: { session: null } }
-    const { data, error } = await api('/auth/me')
-    if (error || !data) {
-      setToken(null) // token vypršel / je neplatný
-      return { data: { session: null } }
+    // Známe uživatele z minula → pustíme ho do appky hned a ověříme na pozadí.
+    // Dřív se při startu čekalo na server (cold start i 2 minuty) a když
+    // neodpověděl, token se smazal: výpadek serveru = odhlášení, a přihlásit
+    // se bez serveru nejde. Trénink se tak nedal ani začít.
+    const known = cachedGet('/auth/me')
+    if (known?.user) {
+      api('/auth/me').then(({ error }) => {
+        // Odhlásit jen když server výslovně řekl „neplatný token" (401
+        // smaže token už v api()). Výpadek spojení na přihlášení nesahá.
+        if (error?.status === 401) emitChange(null)
+        else if (!error) flushOutbox()
+      })
+      return { data: { session: { user: known.user } } }
     }
+    const { data, error } = await api('/auth/me')
+    if (error || !data) return { data: { session: null } }
+    flushOutbox()
     return { data: { session: { user: data.user } } }
   },
   onAuthStateChange(cb) {
@@ -289,6 +301,7 @@ const apiAuth = {
     })
     if (error) return { data: { session: null }, error }
     setToken(data.token)
+    rememberGet('/auth/me', { user: data.user })
     const session = { user: data.user }
     emitChange(session)
     return { data: { session }, error: null }
@@ -300,6 +313,7 @@ const apiAuth = {
     })
     if (error) return { data: { session: null }, error }
     setToken(data.token)
+    rememberGet('/auth/me', { user: data.user })
     const session = { user: data.user }
     emitChange(session)
     return { data: { session }, error: null }
@@ -313,6 +327,7 @@ const apiAuth = {
     })
     if (error) return { data: { session: null }, error }
     setToken(data.token)
+    rememberGet('/auth/me', { user: data.user })
     const session = { user: data.user }
     emitChange(session)
     return { data: { session }, error: null }
@@ -552,14 +567,17 @@ export async function saveWorkout(userId, workout) {
   // ----- API režim -----
   // Server spočítá objem, sérii, PR i XP v jedné transakci a vrátí
   // staré/nové XP. Rank-up oslavu dopočítáme tady (potřebuje getRank).
-  const { data, error } = await api('/workouts', {
-    method: 'POST',
-    body: {
-      name: workout.name,
-      started_at: workout.started_at || now,
-      exercises: workout.exercises,
-    },
-  })
+  // client_id = začátek tréninku: stejný při každém opakovaném odeslání,
+  // takže server pozná, že ho už má.
+  const body = {
+    name: workout.name,
+    started_at: workout.started_at || now,
+    finished_at: now,
+    client_id: workout.started_at || now,
+    exercises: workout.exercises,
+  }
+  const { data, error } = await api('/workouts', { method: 'POST', body })
+  if (error?.offline) return queueWorkout(userId, body)
   if (error) return { data: null, error }
   return {
     data: {
@@ -570,6 +588,80 @@ export async function saveWorkout(userId, workout) {
     },
     error: null,
   }
+}
+
+// ---------- Fronta tréninků k odeslání ----------
+// Server nejede, trénink je ale odcvičený — nesmí se ztratit ani zablokovat
+// telefon na obrazovce „Couldn't save". Uloží se do fronty a odejde sám,
+// jakmile server odpoví (start appky, návrat signálu).
+const K_OUTBOX_PREFIX = 'gymrat_outbox_'
+export const OUTBOX_SYNCED = 'grind:outbox-synced'
+
+function queueWorkout(userId, body) {
+  const box = load(K_OUTBOX_PREFIX + userId, [])
+  if (!box.some((w) => w.client_id === body.client_id)) box.push(body)
+  save(K_OUTBOX_PREFIX + userId, box)
+
+  // XP spočítá doopravdy až server (série, rekordy z celé historie). Tady
+  // jen odhad z objemu a poslední známé série, ať odměna není nula.
+  const profile = cachedGet('/profile') || {}
+  const volume = calcVolume(body.exercises, {
+    bodyweight: profile.bodyweight,
+    isBodyweightExercise,
+  })
+  const xp = calcWorkoutXp({ volume, streak: profile.current_streak || 1, prCount: 0 })
+  const oldXp = profile.total_xp || 0
+  return {
+    data: {
+      workout: { id: null, ...body, total_volume: volume, xp_earned: xp.total },
+      xp,
+      prCount: 0,
+      queued: true,
+      ...rankChange(oldXp, oldXp + xp.total),
+    },
+    error: null,
+  }
+}
+
+export function pendingWorkouts(userId) {
+  return LOCAL_MODE ? [] : load(K_OUTBOX_PREFIX + userId, [])
+}
+
+// Odešle frontu. Volá se po startu, po úspěšném ověření přihlášení a při
+// návratu signálu; souběžná volání se slijí do jednoho.
+let flushing = null
+export function flushOutbox() {
+  if (LOCAL_MODE || flushing) return flushing
+  const me = cachedGet('/auth/me')?.user
+  if (!me?.id || !getToken()) return null
+  flushing = (async () => {
+    let sent = 0
+    for (const body of load(K_OUTBOX_PREFIX + me.id, [])) {
+      const { error } = await api('/workouts', { method: 'POST', body })
+      if (error?.offline) break // server pořád nejede — zkusí se příště
+      // Uloženo (nebo server trénink odmítl jako vadný — opakovat nemá smysl).
+      const rest = load(K_OUTBOX_PREFIX + me.id, []).filter((w) => w.client_id !== body.client_id)
+      save(K_OUTBOX_PREFIX + me.id, rest)
+      if (!error) sent++
+    }
+    // Historie, XP a „Previous" v cache jsou po odeslání zastaralé.
+    // Uživatele hned vrátíme, ať další start bez signálu pořád pustí dovnitř.
+    if (sent) {
+      clearCache()
+      rememberGet('/auth/me', { user: me })
+      // Obrazovky načítají data jen při otevření — dej jim vědět, ať si
+      // přečtou nové XP a historii a zmizí hláška o čekajícím tréninku.
+      window.dispatchEvent(new Event(OUTBOX_SYNCED))
+    }
+    return sent
+  })().finally(() => {
+    flushing = null
+  })
+  return flushing
+}
+
+if (typeof window !== 'undefined' && !LOCAL_MODE) {
+  window.addEventListener('online', () => flushOutbox())
 }
 
 // Porovná rank před a po přičtení XP (kvůli rank-up oslavě).
