@@ -35,20 +35,27 @@ export const DEFAULT_ROUTINES = [
     accent: '#3b82f6', // Upper = modrá
     note: 'Every set to failure (0 RIR)',
     exercises: pick([
-      // Počty sérií nejsou obecné doporučení, ale odjezděný plán: jedna série do
-      // selhání u většiny cviků, dvě tam, kde jedna nestačí (střední delty, biceps),
-      // a čtyři u jednoruček — ty se dělí na strany, takže 4 série znamenají 2 na
-      // každou ruku.
-      ['Machine Lateral Raise (Elbow Support)', 2, '5–7'],
-      ['Recline Curl', 2, '5–7'],
-      ['Single-Arm Cuffed Triceps Pushdown', 4, '5–7'],
-      ['Wide-Grip Lat Pulldown', 1, '5–7'],
-      ['Single-Arm Machine Row', 1, '5–7'],
-      ['Chest-Supported T-Bar Row', 1, '5–7'],
-      ['Pec Deck (D-Handles)', 1, '5–7'],
-      ['Incline Smith Machine Press', 1, '5–7'],
-      ['Machine Shoulder Press', 1, '5–7'],
-      ['Hammer Curl', 1, '5–7'],
+      // Pořadí i počty jsou Pavlův plán (říjen 2026): všechno jedna série
+      // do selhání v rozsahu 4–8, jen extenze tricepsu dvě. Ramena a malé
+      // svaly první, dokud jsou čerstvé; předloktí až na konec, protože
+      // unavený úchop by jinak shodil všechny tahy.
+      ['Cable Lateral Raise', 1, '4–8'],
+      ['Cable Y-Raise', 1, '4–8'],
+      ['Dumbbell Supination', 1, '4–8'],
+      ['Triceps Extension', 2, '4–8'],
+      ['Recline Curl', 1, '4–8'],
+      ['Preacher Curl', 1, '4–8'],
+      ['Lat Pulldown', 1, '4–8'],
+      ['Sagittal Lat Pulldown', 1, '4–8'],
+      ['Chest-Supported Row', 1, '4–8'],
+      ['Kelso Shrug', 1, '4–8'],
+      ['Dumbbell Pullover', 1, '4–8'],
+      ['Machine Chest Press', 1, '4–8'],
+      ['Incline Smith Machine Press', 1, '4–8'],
+      ['Smith Machine Shoulder Press', 1, '4–8'],
+      ['Wrist Curl', 1, '4–8'],
+      ['Finger Flexion', 1, '4–8'],
+      ['Reverse Curl', 1, '4–8'],
     ]),
   },
   {
@@ -63,6 +70,10 @@ export const DEFAULT_ROUTINES = [
       ['Leg Extension', 1, '5–7'],
       ['Hack Squat', 1, '5–7'],
       ['Lying Leg Curl', 1, '5–7'],
+      // Druhý zákopový cvik na hamstringy (vsedě = protažené v kyčli)
+      // a hyperextenze na spodní záda a hýždě.
+      ['Seated Leg Curl', 1, '5–7'],
+      ['45° Hyperextension', 1, '5–7'],
       ['Stiff-leg Deadlift', 1, '5–7'],
       ['Hip Adduction', 1, '5–7'],
       ['Straight-Leg Calf Raise (Machine)', 2, '5–7'],

@@ -308,7 +308,18 @@ from (values
   ('Pec Deck (D-Handles)',                  'chest',     'machine'),
   ('Incline Smith Machine Press',           'chest',     'machine'),
   ('Straight-Leg Calf Raise (Machine)',     'legs',      'machine'),
-  ('Decline Crunch',                        'core',      'bodyweight')
+  ('Decline Crunch',                        'core',      'bodyweight'),
+  -- Nový Upper (říjen 2026) + seated curl a hyperextenze do Loweru.
+  ('Dumbbell Supination',                   'arms',      'dumbbell'),
+  ('Triceps Extension',                     'arms',      'cable'),
+  ('Sagittal Lat Pulldown',                 'back',      'cable'),
+  ('Kelso Shrug',                           'back',      'machine'),
+  ('Dumbbell Pullover',                     'back',      'dumbbell'),
+  ('Smith Machine Shoulder Press',          'shoulders', 'machine'),
+  ('Wrist Curl',                            'arms',      'dumbbell'),
+  ('Finger Flexion',                        'arms',      'dumbbell'),
+  ('Reverse Curl',                          'arms',      'barbell'),
+  ('45° Hyperextension',                    'legs',      'bodyweight')
 ) as v(name, muscle_group, equipment)
 where not exists (
   select 1 from exercises e
