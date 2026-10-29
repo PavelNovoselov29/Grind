@@ -36,13 +36,13 @@ export const DEFAULT_ROUTINES = [
     note: 'Every set to failure (0 RIR)',
     exercises: pick([
       // Pořadí i počty jsou Pavlův plán (říjen 2026): všechno jedna série
-      // do selhání v rozsahu 4–8, jen extenze tricepsu dvě. Ramena a malé
+      // do selhání v rozsahu 4–8, jen triceps (jednoruční, po stranách) dvě. Ramena a malé
       // svaly první, dokud jsou čerstvé; předloktí až na konec, protože
       // unavený úchop by jinak shodil všechny tahy.
       ['Cable Lateral Raise', 1, '4–8'],
       ['Cable Y-Raise', 1, '4–8'],
       ['Dumbbell Supination', 1, '4–8'],
-      ['Triceps Extension', 2, '4–8'],
+      ['Single-Arm Cuffed Triceps Pushdown', 2, '4–8'],
       ['Recline Curl', 1, '4–8'],
       ['Preacher Curl', 1, '4–8'],
       ['Lat Pulldown', 1, '4–8'],
