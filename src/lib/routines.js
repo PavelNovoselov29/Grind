@@ -74,7 +74,6 @@ export const DEFAULT_ROUTINES = [
       // a hyperextenze na spodní záda a hýždě.
       ['Seated Leg Curl', 1, '5–7'],
       ['45° Hyperextension', 1, '5–7'],
-      ['Stiff-leg Deadlift', 1, '5–7'],
       ['Hip Adduction', 1, '5–7'],
       ['Straight-Leg Calf Raise (Machine)', 2, '5–7'],
       ['Decline Crunch', 2, '5–7'],
