@@ -824,6 +824,69 @@ app.delete('/routines/:id', requireAuth, h(async (req, res) => {
 }))
 
 // =============================================================
+//  SPLITY — vlastní split uživatele (dny × cviky)
+// =============================================================
+const HEX_RE = /^#[0-9a-f]{6}$/i
+
+// Klient posílá, co chce; do DB jde jen to, co appka umí vykreslit.
+// Barva se skládá do CSS — cokoli jiného než hex by tam nemělo co dělat.
+function cleanSplit(body) {
+  const r = body || {}
+  const days = (Array.isArray(r.days) ? r.days : []).slice(0, 14).map((d, i) => ({
+    id: String(d?.id || `d${i}`).slice(0, 40),
+    name: String(d?.name || `Day ${i + 1}`).trim().slice(0, 40) || `Day ${i + 1}`,
+    exercises: (Array.isArray(d?.exercises) ? d.exercises : []).slice(0, 40).map((e) => ({
+      exercise_id: e?.exercise_id ?? null,
+      name: String(e?.name || '').slice(0, 80),
+      muscle_group: String(e?.muscle_group || '').slice(0, 20),
+      sets: Math.min(10, Math.max(1, Number(e?.sets) || 1)),
+      reps: String(e?.reps || '').slice(0, 12),
+    })).filter((e) => e.name),
+  }))
+  return {
+    name: String(r.name || 'My split').trim().slice(0, 40) || 'My split',
+    accent: HEX_RE.test(r.accent || '') ? r.accent : '#3b82f6',
+    icon: String(r.icon || 'barbell').slice(0, 20),
+    days: JSON.stringify(days),
+  }
+}
+
+app.get('/splits', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    'select id, name, accent, icon, days from splits where user_id=$1 order by created_at asc',
+    [req.user.id]
+  )
+  res.json(rows)
+}))
+
+app.post('/splits', requireAuth, h(async (req, res) => {
+  const s = cleanSplit(req.body)
+  const existing = asUuid(req.body?.id)
+  if (existing) {
+    const upd = await one(
+      `update splits set name=$3, accent=$4, icon=$5, days=$6::jsonb
+        where id=$1 and user_id=$2 returning id, name, accent, icon, days`,
+      [existing, req.user.id, s.name, s.accent, s.icon, s.days]
+    )
+    if (upd) return res.json(upd)
+  }
+  const ins = await one(
+    `insert into splits (user_id, name, accent, icon, days)
+     values ($1,$2,$3,$4,$5::jsonb) returning id, name, accent, icon, days`,
+    [req.user.id, s.name, s.accent, s.icon, s.days]
+  )
+  res.json(ins)
+}))
+
+app.delete('/splits/:id', requireAuth, h(async (req, res) => {
+  await q('delete from splits where id=$1 and user_id=$2', [
+    asUuid(req.params.id),
+    req.user.id,
+  ])
+  res.json({ ok: true })
+}))
+
+// =============================================================
 //  TĚLESNÁ VÁHA
 // =============================================================
 app.get('/bodyweight', requireAuth, h(async (req, res) => {

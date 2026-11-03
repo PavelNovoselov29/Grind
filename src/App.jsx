@@ -9,6 +9,7 @@ import Register from './pages/Register'
 import Home from './pages/Home'
 import Dashboard from './pages/Dashboard'
 import BuildWorkout from './pages/BuildWorkout'
+import SplitEditor from './pages/SplitEditor'
 import ActiveWorkout from './pages/ActiveWorkout'
 import History from './pages/History'
 import Stats from './pages/Stats'
@@ -85,6 +86,8 @@ export default function App() {
       <Route element={<ProtectedLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/workout/new" element={<BuildWorkout />} />
+        <Route path="/split/new" element={<SplitEditor />} />
+        <Route path="/split/:id" element={<SplitEditor />} />
         <Route path="/workout/active" element={<ActiveWorkout />} />
         <Route path="/history" element={<History />} />
         <Route path="/history/:id" element={<WorkoutDetail />} />

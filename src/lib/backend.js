@@ -26,6 +26,7 @@ const K_PROFILES = 'gymrat_profiles' // mapa id -> profil
 const K_WORKOUTS = 'gymrat_workouts' // pole odcvičených tréninků
 const K_LIFTS_PREFIX = 'gymrat_lifts_' // nejlepší váhy (pro strength ranky)
 const K_ROUTINES_PREFIX = 'gymrat_routines_' // vlastní rutiny uživatele
+const K_SPLITS_PREFIX = 'gymrat_splits_' // vlastní splity (dny × cviky)
 const K_DRAFT_PREFIX = 'gymrat_draft_' // rozdělaný (neuložený) trénink
 const K_CUSTOM_EX = 'gymrat_custom_exercises' // vlastní přidané cviky (lokálně)
 const K_BODYWEIGHT_PREFIX = 'gymrat_bodyweight_' // log tělesné váhy v čase
@@ -354,6 +355,7 @@ export async function deleteAccount(userId) {
   if (!LOCAL_MODE) {
     const { error } = await api('/auth/me', { method: 'DELETE' })
     if (error) return { error }
+    localStorage.removeItem(K_SPLITS_PREFIX + userId) // offline kopie splitů
     setToken(null)
     emitChange(null)
     return { error: null }
@@ -363,6 +365,7 @@ export async function deleteAccount(userId) {
   for (const prefix of [
     K_LIFTS_PREFIX,
     K_ROUTINES_PREFIX,
+    K_SPLITS_PREFIX,
     K_DRAFT_PREFIX,
     K_BODYWEIGHT_PREFIX,
     K_MEASURE_PREFIX,
@@ -939,6 +942,55 @@ export async function deleteRoutine(userId, routineId) {
     return { error: null }
   }
   return api(`/routines/${routineId}`, { method: 'DELETE' })
+}
+
+// =============================================================
+//  SPLITY — vlastní split (pojmenovaný, s barvou, ikonou a dny)
+//  split = { id, name, accent, icon, days: [{ id, name, exercises }] }
+// =============================================================
+export async function listSplits(userId) {
+  if (LOCAL_MODE) return { data: load(K_SPLITS_PREFIX + userId, []), error: null }
+  // V API režimu si poslední známé splity držíme i v telefonu. Trénink jde
+  // odcvičit i bez serveru (1.0.9) — bez kopie by uživatel bez spojení
+  // neviděl svůj split a neměl by co spustit.
+  const { data, error } = await api('/splits')
+  if (error) return { data: load(K_SPLITS_PREFIX + userId, []), error }
+  save(K_SPLITS_PREFIX + userId, data || [])
+  return { data: data || [], error: null }
+}
+
+export async function getSplit(userId, splitId) {
+  const { data, error } = await listSplits(userId)
+  if (error) return { data: null, error }
+  return { data: data.find((s) => String(s.id) === String(splitId)) || null, error: null }
+}
+
+export async function saveSplit(userId, split) {
+  const body = {
+    id: split.id,
+    name: (split.name || '').trim() || 'My split',
+    accent: split.accent,
+    icon: split.icon,
+    days: split.days || [],
+  }
+  if (LOCAL_MODE) {
+    const list = load(K_SPLITS_PREFIX + userId, [])
+    const entry = { ...body, id: body.id || 's_' + Date.now().toString(36) }
+    const idx = list.findIndex((s) => s.id === entry.id)
+    if (idx >= 0) list[idx] = entry
+    else list.push(entry)
+    save(K_SPLITS_PREFIX + userId, list)
+    return { data: entry, error: null }
+  }
+  return api('/splits', { method: 'POST', body })
+}
+
+export async function deleteSplit(userId, splitId) {
+  if (LOCAL_MODE) {
+    save(K_SPLITS_PREFIX + userId, load(K_SPLITS_PREFIX + userId, []).filter((s) => s.id !== splitId))
+    return { error: null }
+  }
+  return api(`/splits/${splitId}`, { method: 'DELETE' })
 }
 
 // =============================================================

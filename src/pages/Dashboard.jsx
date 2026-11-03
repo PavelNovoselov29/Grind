@@ -5,6 +5,7 @@ import {
   getProfile,
   listWorkouts,
   listRoutines,
+  listSplits,
   getNutritionGoal,
   getFoodLog,
   pendingWorkouts,
@@ -12,6 +13,8 @@ import {
 } from '../lib/backend'
 import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
+import { isOwner } from '../lib/owner'
+import { nextSplitDay } from '../lib/splits'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import { useCountUp } from '../lib/useCountUp'
@@ -24,6 +27,7 @@ import {
   ChevronRight,
   TrophyIcon,
   ChartIcon,
+  PlusIcon,
 } from '../components/icons'
 
 export default function Dashboard() {
@@ -33,6 +37,7 @@ export default function Dashboard() {
   const [profile, setProfile] = useState(null)
   const [workouts, setWorkouts] = useState([])
   const [routines, setRoutines] = useState({ defaults: [], custom: [] })
+  const [splits, setSplits] = useState([])
   const [nutrition, setNutrition] = useState(null) // { kcal, goal }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -53,7 +58,9 @@ export default function Dashboard() {
       listRoutines(userId),
       getNutritionGoal(userId),
       getFoodLog(userId),
-    ]).then(([p, w, r, g, f]) => {
+      listSplits(userId),
+    ]).then(([p, w, r, g, f, s]) => {
+      setSplits(s.data || [])
       // Bez profilu se dá pořád cvičit — split je v appce napevno. Dřív
       // chyba zablokovala celou obrazovku a při výpadku serveru nešlo
       // začít trénink vůbec.
@@ -90,8 +97,9 @@ export default function Dashboard() {
   const thisWeek = workouts.filter((w) => new Date(w.finished_at) >= weekAgo).length
   const recent = workouts.slice(0, 3)
 
-  // Split = vestavěné šablony (Upper / Lower). Vlastní rutiny jdou pod ně.
-  const split = routines.defaults || []
+  // Upper / Lower je Pavlův osobní plán (série do selhání v rozsahu 4–8),
+  // ne obecný program — ostatní si skládají vlastní split níž.
+  const split = isOwner(user) ? routines.defaults || [] : []
   const custom = routines.custom || []
 
   // Který den je na řadě: podíváme se, co bylo naposledy odcvičené, a
@@ -161,22 +169,92 @@ export default function Dashboard() {
 
       {/* SPLIT — hlavní obsah obrazovky. Dva dny, nic víc; appka má vést
           uživatele k tréninku, ne ho nechat vybírat z deseti plánů. */}
-      <section className="space-y-3 animate-fade-up" style={delay(2)}>
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-extrabold tracking-tight text-white">Your split</h2>
-          <span className="text-xs text-gray-500">alternate every session</span>
-        </div>
+      {split.length > 0 && (
+        <section className="space-y-3 animate-fade-up" style={delay(2)}>
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-lg font-extrabold tracking-tight text-white">Your split</h2>
+            <span className="text-xs text-gray-500">alternate every session</span>
+          </div>
 
-        {split.map((r, i) => (
-          <SplitCard
-            key={r.id}
-            routine={r}
-            isNext={r.name === nextUp}
-            onStart={() => startRoutine(r)}
-            style={delay(3 + i)}
-          />
-        ))}
-      </section>
+          {split.map((r, i) => (
+            <SplitCard
+              key={r.id}
+              routine={r}
+              isNext={r.name === nextUp}
+              onStart={() => startRoutine(r)}
+              style={delay(3 + i)}
+            />
+          ))}
+        </section>
+      )}
+
+      {/* Vlastní splity — každý má svou barvu a dny jdou dokola. */}
+      {splits.map((s) => {
+        const next = nextSplitDay(s, workouts)
+        return (
+          <section key={s.id} className="space-y-3 animate-fade-up" style={delay(2)}>
+            <div className="flex items-center gap-2.5">
+              <Gl name={s.icon} size={24} />
+              <h2 className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight text-white">
+                {s.name}
+              </h2>
+              <button
+                onClick={() => navigate(`/split/${s.id}`)}
+                className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-gray-300 active:scale-95"
+              >
+                Edit
+              </button>
+            </div>
+            {s.days
+              .filter((d) => d.exercises.length)
+              .map((d, i) => {
+                const routine = { ...d, id: `${s.id}-${d.id}`, accent: s.accent }
+                return (
+                  <SplitCard
+                    key={routine.id}
+                    routine={routine}
+                    isNext={s.days.length > 1 && d.id === next}
+                    onStart={() => startRoutine(routine)}
+                    style={delay(3 + i)}
+                  />
+                )
+              })}
+          </section>
+        )
+      })}
+
+      {/* Vlastní split — bez žádného splitu je to hlavní výzva obrazovky,
+          jinak jen nenápadná cesta k dalšímu. */}
+      {split.length === 0 && splits.length === 0 ? (
+        <button
+          onClick={() => navigate('/split/new')}
+          className="card tap tap-soft edge-light flex w-full flex-col items-center gap-2 py-8 text-center animate-fade-up"
+          style={delay(2)}
+        >
+          <span
+            className="flex h-14 w-14 items-center justify-center rounded-2xl text-bg"
+            style={{
+              backgroundImage:
+                'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
+            }}
+          >
+            <PlusIcon size={28} />
+          </span>
+          <span className="mt-1 text-xl font-extrabold text-white">Make my own split</span>
+          <span className="max-w-[16rem] text-xs text-gray-400">
+            Your own days and exercises — name it, pick a color, make it yours.
+          </span>
+        </button>
+      ) : (
+        <button
+          onClick={() => navigate('/split/new')}
+          className="tap flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-sm font-semibold text-gray-300 animate-fade-up"
+          style={delay(4)}
+        >
+          <PlusIcon size={16} />
+          Make my own split
+        </button>
+      )}
 
       {/* Sekundární cesta — prázdný trénink pro toho, kdo chce vlastní výběr. */}
       <button

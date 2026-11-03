@@ -130,6 +130,24 @@ create table if not exists routines (
 create index if not exists routines_user_idx on routines (user_id);
 
 -- -------------------------------------------------------------
+-- SPLITS — uživatelův vlastní split (několik dní, každý se seznamem cviků)
+--
+-- Dny jsou jsonb, ne vlastní tabulka: split se vždy čte i ukládá celý
+-- najednou z jedné obrazovky, nikdo se neptá na jednotlivý den zvlášť.
+-- Stejně to dělají rutiny výše.
+-- -------------------------------------------------------------
+create table if not exists splits (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references profiles (id) on delete cascade,
+  name        text not null default 'My split',
+  accent      text not null default '#3b82f6',
+  icon        text not null default 'barbell',
+  days        jsonb not null default '[]'::jsonb,
+  created_at  timestamptz not null default now()
+);
+create index if not exists splits_user_idx on splits (user_id);
+
+-- -------------------------------------------------------------
 -- LIFT_GOALS — osobní milníky síly u cviku (kam se chci dostat)
 -- -------------------------------------------------------------
 create table if not exists lift_goals (
@@ -319,7 +337,54 @@ from (values
   ('Wrist Curl',                            'arms',      'dumbbell'),
   ('Finger Flexion',                        'arms',      'dumbbell'),
   ('Reverse Curl',                          'arms',      'barbell'),
-  ('45° Hyperextension',                    'legs',      'bodyweight')
+  ('45° Hyperextension',                    'legs',      'bodyweight'),
+  -- Běžné stroje a kladky pro vlastní splity (listopad 2026).
+  ('Decline Machine Chest Press',           'chest',     'machine'),
+  ('Smith Machine Bench Press',             'chest',     'machine'),
+  ('Plate-Loaded Chest Press',              'chest',     'machine'),
+  ('Cable Chest Press',                     'chest',     'cable'),
+  ('Incline Cable Fly',                     'chest',     'cable'),
+  ('High-to-Low Cable Fly',                 'chest',     'cable'),
+  ('Assisted Dip (Machine)',                'chest',     'machine'),
+  ('Assisted Pull-up (Machine)',            'back',      'machine'),
+  ('Seated Machine Row',                    'back',      'machine'),
+  ('Plate-Loaded Lat Pulldown',             'back',      'machine'),
+  ('Close-Grip Lat Pulldown',               'back',      'cable'),
+  ('Single-Arm Lat Pulldown',               'back',      'cable'),
+  ('Single-Arm Cable Row',                  'back',      'cable'),
+  ('Machine Pullover',                      'back',      'machine'),
+  ('Back Extension (Machine)',              'back',      'machine'),
+  ('Dumbbell Shrug',                        'back',      'dumbbell'),
+  ('Machine Shrug',                         'back',      'machine'),
+  ('Pendulum Squat',                        'legs',      'machine'),
+  ('Belt Squat',                            'legs',      'machine'),
+  ('V-Squat',                               'legs',      'machine'),
+  ('Single-Leg Leg Press',                  'legs',      'machine'),
+  ('Single-Leg Leg Extension',              'legs',      'machine'),
+  ('Standing Leg Curl',                     'legs',      'machine'),
+  ('Hip Thrust Machine',                    'legs',      'machine'),
+  ('Smith Machine Hip Thrust',              'legs',      'machine'),
+  ('Glute Kickback (Machine)',              'legs',      'machine'),
+  ('Cable Glute Kickback',                  'legs',      'cable'),
+  ('Leg Press Calf Raise',                  'legs',      'machine'),
+  ('Smith Machine Lunge',                   'legs',      'machine'),
+  ('Cable Front Raise',                     'shoulders', 'cable'),
+  ('Dumbbell Front Raise',                  'shoulders', 'dumbbell'),
+  ('Cable Rear Delt Fly',                   'shoulders', 'cable'),
+  ('Cable Upright Row',                     'shoulders', 'cable'),
+  ('Machine Biceps Curl',                   'arms',      'machine'),
+  ('Machine Preacher Curl',                 'arms',      'machine'),
+  ('Bayesian Cable Curl',                   'arms',      'cable'),
+  ('Rope Hammer Curl',                      'arms',      'cable'),
+  ('Concentration Curl',                    'arms',      'dumbbell'),
+  ('Machine Triceps Extension',             'arms',      'machine'),
+  ('Seated Dip Machine',                    'arms',      'machine'),
+  ('Overhead Cable Triceps Extension',      'arms',      'cable'),
+  ('Ab Crunch Machine',                     'core',      'machine'),
+  ('Knee Raise (Captain Chair)',            'core',      'bodyweight'),
+  ('Torso Rotation Machine',                'core',      'machine'),
+  ('Cable Pallof Press',                    'core',      'cable'),
+  ('Side Plank',                            'core',      'bodyweight')
 ) as v(name, muscle_group, equipment)
 where not exists (
   select 1 from exercises e
