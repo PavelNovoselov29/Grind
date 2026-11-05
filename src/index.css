@@ -99,6 +99,15 @@ body,
   height: 100%;
 }
 
+/* Plátno za stránkou v barvě tématu, ne výchozí černá. Prohlížeč (web/PWA)
+   jím vyplňuje přetažení přes okraj — dřív tam u barevných témat i na
+   tréninku s barvou dne prosvítal černý pruh. V iOS appce bounce vypíná
+   AppDelegate.swift, tohle je pojistka pro web a Android. */
+html {
+  background-color: rgb(var(--color-bg));
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   background-color: rgb(var(--color-bg));
@@ -367,6 +376,51 @@ body {
   .input:focus {
     border-color: rgb(var(--color-accent));
     box-shadow: 0 0 0 3px rgb(var(--color-accent) / 0.15);
+  }
+
+  /* Pole série (váha / opakování / RIR). Větší a tučnější než obecný
+     .input: v posilovně se na čísla kouká letmo, z dálky a pod ostrým
+     světlem. Pevná výška 44 px = cíl pro palec a řádek nepovyskočí. */
+  .set-input {
+    @apply h-11 w-full rounded-xl border border-line px-1 text-center text-[1.05rem]
+           font-bold text-white placeholder-gray-600 outline-none;
+    background-color: rgb(255 255 255 / 0.035);
+    font-variant-numeric: tabular-nums;
+    transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out),
+      box-shadow 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  .set-input-sm {
+    @apply text-sm font-semibold;
+  }
+  /* Šipky number inputu (web/desktop) ukrajovaly z úzkého pole číslo. */
+  .set-input::-webkit-inner-spin-button,
+  .set-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .set-input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .set-input:focus {
+    border-color: rgb(var(--color-accent));
+    background-color: rgb(var(--color-accent) / 0.06);
+    box-shadow: 0 0 0 3px rgb(var(--color-accent) / 0.14);
+  }
+  /* Odškrtnutá série: celý řádek zezelená. Inputy splynou s podkladem
+     a čísla nesou barvu úspěchu — dřív se jen ztlumila na 60 % a hotová
+     série vypadala spíš jako vypnutá než jako splněná. */
+  .set-row-done {
+    background-color: rgb(var(--color-success) / 0.1);
+    box-shadow: inset 0 0 0 1px rgb(var(--color-success) / 0.18);
+  }
+  .set-row-done .set-input {
+    border-color: transparent;
+    background-color: transparent;
+    color: rgb(var(--color-success));
+  }
+  .set-row {
+    transition: background-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
   }
 }
 

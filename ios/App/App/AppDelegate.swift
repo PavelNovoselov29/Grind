@@ -26,7 +26,22 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
+        disableWebViewBounce()
+    }
+
+    // Gumové přetažení (bounce) webview odhalovalo za obsahem nativní pozadí
+    // — pevně #080808 z capacitor.config. Barevná témata appky mají jiné
+    // pozadí a obrazovka tréninku navíc barevnou záři dne, takže při
+    // přetažení nahoře i dole zela černá díra. Bez bounce není co odhalit.
+    // Vnitřní posuvné seznamy (výběr cviku apod.) se odpružují dál samy.
+    // Volá se při každé aktivaci: webview vzniká líně až po startu, takže
+    // v didFinishLaunching ještě neexistuje; nastavení je idempotentní.
+    private func disableWebViewBounce() {
+        guard let bridge = window?.rootViewController as? CAPBridgeViewController,
+              let scrollView = bridge.webView?.scrollView else { return }
+        scrollView.bounces = false
+        scrollView.alwaysBounceVertical = false
+        scrollView.alwaysBounceHorizontal = false
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
