@@ -473,6 +473,17 @@ body {
   }
 }
 
+/* Čisté prolnutí bez posunu — pro fixed vrstvy (oslava ranku), kde by
+   transform udělal z kořene containing block pro fixed potomky. */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Plynulý nástup obsahu po načtení obrazovky. */
 @keyframes fadeUp {
   from {

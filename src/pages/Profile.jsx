@@ -1,11 +1,13 @@
 // Profil — rank, celkové XP, nejdelší série, odhlášení a zrušení účtu.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getProfile, deleteAccount, getNutritionGoal, getFoodLog } from '../lib/backend'
+import { getProfile, deleteAccount, getNutritionGoal, getFoodLog, listWorkouts } from '../lib/backend'
+import Achievements from '../components/Achievements'
+import { computeAchievements } from '../lib/achievements'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { Gl } from '../components/glyphs'
 import { useAuth } from '../context/AuthContext'
-import { getRank, TIER_LIST, RANKS } from '../lib/ranks'
+import { getRank } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import { ChevronRight, AppleIcon } from '../components/icons'
@@ -22,6 +24,7 @@ export default function Profile() {
   const [loading, setLoading] = useState(true) // než data dorazí
   const [error, setError] = useState('') // kdyby dotaz selhal
   const [kcalToday, setKcalToday] = useState(null) // { kcal, goal } pro řádek Výživy
+  const [workouts, setWorkouts] = useState(null) // historie pro odznaky
 
   useEffect(() => {
     if (!userId) return
@@ -31,6 +34,8 @@ export default function Profile() {
       else setProfile(data)
       setLoading(false)
     })
+    // Historie pro odznaky za milníky (počítají se z ní, nic se neukládá).
+    listWorkouts(userId).then(({ data }) => setWorkouts(data || []))
     // Dnešní kalorie do řádku Výživy — jen doplněk, profil na ně nečeká.
     Promise.all([getNutritionGoal(userId), getFoodLog(userId)]).then(([g, f]) => {
       const d = new Date()
@@ -85,6 +90,13 @@ export default function Profile() {
           value={`${longest} ${(profile.longest_streak ?? 0) === 1 ? 'day' : 'days'}`}
         />
       </section>
+
+      {/* Odznaky za milníky — nahradily seznam tierů, který jen opakoval /ranks */}
+      {workouts && (
+        <div className="animate-fade-up" style={{ animationDelay: '140ms' }}>
+          <Achievements list={computeAchievements(workouts, profile)} />
+        </div>
+      )}
 
       {/* Výživa — z úvodní obrazovky a Dashboardu odešla (ty slouží tréninku),
           ale data i funkce zůstávají a jsou tady po ruce. */}
@@ -145,49 +157,6 @@ export default function Profile() {
         )}
       </div>
 
-      {/* Přehled stupňů (tierů) s mini-emblémy — zvýrazní ten tvůj */}
-      <section className="card animate-fade-up" style={{ animationDelay: '320ms' }}>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold text-white">Tiers</h2>
-          <button
-            onClick={() => navigate('/ranks')}
-            className="flex items-center gap-0.5 text-xs text-gray-400 active:scale-95"
-          >
-            gallery <ChevronRight size={14} />
-          </button>
-        </div>
-        <ul className="space-y-1.5">
-          {TIER_LIST.map((t) => {
-            const isCurrent = t.name === rankInfo.current.tier
-            const reached = (profile.total_xp ?? 0) >= t.minXp
-            const rep = RANKS.find((r) => r.tier === t.name)
-            return (
-              <li
-                key={t.name}
-                className="flex items-center gap-3 rounded-xl px-2 py-1.5"
-                style={isCurrent ? { backgroundColor: `${t.color}1f` } : undefined}
-              >
-                <RankBadge rank={rep} size="sm" glow={isCurrent} showName={false} dim={!reached} />
-                <div className="flex-1">
-                  <p
-                    className={reached ? 'font-bold' : 'font-medium text-gray-500'}
-                    style={reached ? { color: t.color } : undefined}
-                  >
-                    {t.name}
-                  </p>
-                  {isCurrent ? (
-                    <p className="text-xs text-gray-400">← you’re here</p>
-                  ) : (
-                    <p className="text-xs text-gray-500">
-                      from {t.minXp.toLocaleString('en')} XP
-                    </p>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
 
       {askDelete && (
         <ConfirmSheet

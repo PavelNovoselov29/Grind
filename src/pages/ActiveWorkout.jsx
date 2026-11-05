@@ -25,6 +25,8 @@ import { suggestProgression } from '../lib/progression'
 import { routineTint } from '../lib/routines'
 import ExercisePicker from '../components/ExercisePicker'
 import RankUpOverlay from '../components/RankUpOverlay'
+import { AchievementCoin } from '../components/Achievements'
+import { computeAchievements, newlyUnlocked, LEVEL_COLORS, LEVEL_NAMES } from '../lib/achievements'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import SessionReview from '../components/SessionReview'
@@ -178,6 +180,8 @@ export default function ActiveWorkout() {
   const [askDiscard, setAskDiscard] = useState(false)
   // Série ke smazání ({ i, j }) — vyplněná se maže až po potvrzení.
   const [askDeleteSet, setAskDeleteSet] = useState(null)
+  // Odznaky za milníky odemčené tímhle tréninkem (ukáže souhrn).
+  const [unlocks, setUnlocks] = useState([])
   // Index cviku k odebrání (jen když má vyplněné série) nebo null.
   const [askRemoveEx, setAskRemoveEx] = useState(null)
   // Běžící pauza { endAt, total } nebo null — startuje ji odškrtnutí série.
@@ -450,6 +454,12 @@ export default function ActiveWorkout() {
       const savedId = data?.workout?.id
       const past = (all || []).filter((w) => w.id !== savedId)
       setReview(buildReview({ id: savedId, name, exercises: payload }, past))
+      // Odznaky za milníky: co tenhle trénink odemkl (rozdíl před / po).
+      const got = newlyUnlocked(computeAchievements(past, profile), computeAchievements(all || [], profile))
+      if (got.length) {
+        setUnlocks(got)
+        haptic('success')
+      }
     } catch {
       /* rozbor je bonus, ne nutnost */
     }
@@ -476,10 +486,17 @@ export default function ActiveWorkout() {
   // Jde PŘED souhrn, ne MÍSTO něj: dřív se po postupu na nový rank rovnou
   // odcházelo na rozcestník, takže zrovna po nejlepším tréninku člověk
   // neviděl, kde přidal ani rozbor. Zavřením oslavy se pokračuje dál.
-  if (result && result.rankedUp && !rankSeen) {
+  // Celá ceremonie jen při změně TIERU (6× za hru). Posun o divizi ukáže
+  // souhrn jedním řádkem — jinak by oslava zevšedněla.
+  const tierUp =
+    result && result.rankedUp && result.rankBefore && result.rankAfter.tier !== result.rankBefore.tier
+  if (tierUp && !rankSeen) {
     return (
       <RankUpOverlay
         rank={result.rankAfter}
+        from={result.rankBefore}
+        xp={result.xp?.total ?? 0}
+        totalXp={profile ? (profile.total_xp ?? 0) + (result.xp?.total ?? 0) : null}
         closeLabel="See your session"
         onClose={() => setRankSeen(true)}
       />
@@ -535,6 +552,42 @@ export default function ActiveWorkout() {
               >
                 +{xpShown} XP
               </p>
+
+              {/* Nová divize v rámci tieru — krátké oznámení, ne ceremonie */}
+              {result.rankedUp && result.rankBefore && result.rankAfter.tier === result.rankBefore.tier && (
+                <p
+                  className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold animate-rise"
+                  style={{
+                    animationDelay: '0.35s',
+                    color: result.rankAfter.color,
+                    borderColor: `${result.rankAfter.color}66`,
+                    background: `${result.rankAfter.color}14`,
+                  }}
+                >
+                  <RankBadge rank={result.rankAfter} size={22} emblemOnly glow={false} />
+                  Division up · {result.rankBefore.name} → {result.rankAfter.name}
+                </p>
+              )}
+
+              {/* Nově odemčené odznaky — nejvýš dva řádky, nikdy celá obrazovka */}
+              {unlocks.length > 0 && (
+                <div className="mt-4 space-y-2 text-left animate-rise" style={{ animationDelay: '0.45s' }}>
+                  {unlocks.slice(0, 2).map((a) => (
+                    <div key={a.id} className="flex items-center gap-3 rounded-xl border border-line bg-card px-3 py-2">
+                      <AchievementCoin a={a} size={36} />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">Unlocked</p>
+                        <p className="truncate text-sm font-bold text-white">
+                          {a.name} <span style={{ color: LEVEL_COLORS[a.level] }}>{a.single ? '' : LEVEL_NAMES[a.level]}</span>
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  {unlocks.length > 2 && (
+                    <p className="text-center text-xs text-gray-500">+{unlocks.length - 2} more in your profile</p>
+                  )}
+                </div>
+              )}
 
               {rankAfterInfo && (
                 <div className="mt-4 animate-fade-up" style={{ animationDelay: '0.3s' }}>
