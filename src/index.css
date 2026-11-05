@@ -108,6 +108,27 @@ html {
   overscroll-behavior: none;
 }
 
+/* Stránka teče až k okrajům displeje (capacitor.config.json: contentInset
+   "never"). Dřív webview končilo pod hodinkami a nad proužkem iPhonu a ty
+   dva pruhy kreslil iOS napevno černě — na fotkách z 1.0.13 byly vidět na
+   každé obrazovce. Teď je pod nimi pozadí tématu a obsah si odsazení
+   dělá sám. Na webu jsou env() nulové, takže se nic nemění. */
+#root {
+  padding-top: env(safe-area-inset-top);
+}
+/* Clona pod hodinkami: obsah pod ní při rolování zajíždí, ale nepřekrývá
+   čas ani baterku. Pod modálními okny (z-30+), nad lištami (z-10, z-20). */
+.status-scrim {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  z-index: 25;
+  background-color: rgb(var(--color-bg) / 0.88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+
 body {
   margin: 0;
   background-color: rgb(var(--color-bg));

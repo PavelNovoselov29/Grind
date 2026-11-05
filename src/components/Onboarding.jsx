@@ -44,7 +44,7 @@ export default function Onboarding() {
   const goal = Number(weight) > 0 ? calcGoal(Number(weight), mode) : null
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-bg">
+    <div className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-bg pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       {/* Ambientní záře */}
       <div
         className="pointer-events-none absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full blur-3xl"

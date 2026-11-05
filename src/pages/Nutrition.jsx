@@ -104,7 +104,7 @@ export default function Nutrition() {
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
 
   return (
-    <div className="route-view mx-auto max-w-md space-y-5 p-5 pt-7">
+    <div className="route-view mx-auto max-w-md space-y-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-7">
       <header>
         <button
           onClick={() => navigate(-1)}
@@ -363,7 +363,7 @@ function AddFoodModal({ onAdd, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-bg">
+    <div className="fixed inset-0 z-40 flex flex-col bg-bg pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <header className="glass flex items-center gap-3 border-b border-line p-4">
         <button
           onClick={onClose}
@@ -589,7 +589,7 @@ function GoalModal({ goal, bodyweight, onSave, onClose }) {
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
-      <div className="glass w-full max-w-md rounded-t-2xl border border-line p-5 sm:rounded-2xl">
+      <div className="glass w-full max-w-md rounded-t-2xl border border-line p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-white">Daily goal</h2>
           <button

@@ -97,7 +97,7 @@ export default function SetHistorySheet({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 animate-fade-up"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-up"
       onClick={onClose}
       role="presentation"
     >

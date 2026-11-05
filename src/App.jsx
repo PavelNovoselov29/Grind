@@ -70,6 +70,8 @@ function ProtectedLayout() {
 export default function App() {
   return (
     <>
+      {/* Pruh pod hodinkami v barvě tématu (viz .status-scrim v index.css). */}
+      <div className="status-scrim" aria-hidden="true" />
       <ScrollToTop />
       <Routes>
       {/* Veřejné stránky */}

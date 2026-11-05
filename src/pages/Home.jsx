@@ -29,7 +29,9 @@ export default function Home() {
   }, [userId])
 
   return (
-    <div className="relative mx-auto flex min-h-[100dvh] max-w-md flex-col overflow-hidden px-5 pb-8 pt-14">
+    // Výška minus pruh pod hodinkami — ten už odsadil #root, jinak by
+    // úvodní obrazovka šla o kousek rolovat.
+    <div className="relative mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] max-w-md flex-col overflow-hidden px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-10">
       {/* Ambientní záře v barvě aktuálního tématu */}
       <div
         className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full blur-3xl"
@@ -47,7 +49,9 @@ export default function Home() {
           onClick={() => navigate('/dashboard')}
           // Jediná dlaždice — přes celý displej by zela prázdnotou, proto
           // pevná výška hrdiny a zbytek obrazovky dýchá.
-          className="group relative flex h-[min(52vh,26rem)] flex-col justify-between overflow-hidden rounded-3xl p-6 text-left text-bg transition-transform active:scale-[0.98]"
+          // w-full: bez flex-1 se tlačítko na iOS zúžilo na obsah a šipka
+          // vpravo se přilepila k ikoně.
+          className="group relative flex h-[min(52vh,26rem)] w-full flex-col justify-between overflow-hidden rounded-3xl p-6 text-left text-bg transition-transform active:scale-[0.98]"
           style={{
             backgroundImage:
               'linear-gradient(150deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',

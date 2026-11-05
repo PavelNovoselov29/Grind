@@ -83,7 +83,7 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
 
   return (
     <>
-    <div className="fixed inset-0 z-30 flex flex-col bg-bg">
+    <div className="fixed inset-0 z-30 flex flex-col bg-bg pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       {/* Hlavička */}
       <header className="glass flex items-center gap-3 border-b border-line p-4">
         <button
@@ -255,7 +255,7 @@ function AddExerciseForm({ userId, defaultName, onClose, onAdded }) {
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
       <form
         onSubmit={submit}
-        className="glass w-full max-w-md rounded-t-2xl border border-line p-5 sm:rounded-2xl"
+        className="glass w-full max-w-md rounded-t-2xl border border-line p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-2xl"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold text-white">New exercise</h2>

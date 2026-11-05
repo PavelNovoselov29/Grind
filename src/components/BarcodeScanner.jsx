@@ -60,7 +60,7 @@ export default function BarcodeScanner({ onDetected, onClose }) {
   }, [onDetected])
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black">
+    <div className="fixed inset-0 z-50 flex flex-col bg-black pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <header className="flex items-center justify-between p-4">
         <h2 className="text-lg font-bold text-white">Scan barcode</h2>
         <button

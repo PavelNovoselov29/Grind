@@ -502,7 +502,7 @@ export default function ActiveWorkout() {
         /* min-h-full je jen výška rodiče — krátké kroky (samotný nadpis
            a dva řádky) by se tím lepily nahoru. Výška displeje je to,
            proti čemu se má centrovat. */
-        className={`relative mx-auto flex min-h-[85vh] max-w-md flex-col justify-center p-6 text-center ${
+        className={`relative mx-auto flex min-h-[85vh] max-w-md flex-col justify-center p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center ${
           stage < last ? 'cursor-pointer' : ''
         }`}
       >
@@ -673,7 +673,10 @@ export default function ActiveWorkout() {
   return (
     <div
       // Pod lištou pauzy musí zůstat vidět „Finish workout" — proto víc místa dole.
-      className={`relative mx-auto max-w-md p-5 ${rest ? 'pb-32' : ''}`}
+      // Bez spodní lišty: odsazení nad proužek iPhonu si obrazovka dělá sama.
+      className={`relative mx-auto max-w-md p-5 ${
+        rest ? 'pb-[calc(8rem+env(safe-area-inset-bottom))]' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'
+      }`}
       style={{
         // Barvu dne rozešleme jednou; karty cviků si ji vezmou přes .card-day.
         '--day-line': routineTint(accent, 0.3),
@@ -718,7 +721,7 @@ export default function ActiveWorkout() {
           Nahoře je vždy po ruce (jako v Hevy/Strong) a lišta je sticky,
           ne fixed, takže nemá vlastní transform a modály pod ní sedí. */}
       <div
-        className="sticky top-0 z-10 -mx-5 mb-4 border-b bg-bg/95 px-5 pt-2 backdrop-blur"
+        className="sticky top-[env(safe-area-inset-top)] z-10 -mx-5 mb-4 border-b bg-bg/95 px-5 pt-2 backdrop-blur"
         style={{
           borderColor: routineTint(accent, 0.35),
           backgroundImage: `linear-gradient(180deg, ${routineTint(accent, 0.16)}, transparent)`,
@@ -802,7 +805,7 @@ export default function ActiveWorkout() {
 
       {/* Potvrzení zahození — vlastní list místo confirm() */}
       {askDiscard && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 animate-fade-up">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-up">
           <div className="card w-full max-w-md p-5">
             <p className="font-bold text-white">Discard this workout?</p>
             <p className="mt-1 text-sm text-gray-400">
