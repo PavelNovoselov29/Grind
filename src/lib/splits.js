@@ -115,6 +115,25 @@ export const SPLIT_PRESETS = [
   },
 ]
 
+// Jeden trénink, který má úvodní obrazovka nabídnout jako „Next up".
+// Majitel má Upper/Lower (střídání: ten, který nebyl naposledy), ostatní
+// první vlastní split s cviky. Vrací rutinu ve tvaru, který bere
+// ActiveWorkout (state.routine), nebo null, když není co nabídnout.
+export function pickNextRoutine({ owner, defaults = [], splits = [], workouts = [] }) {
+  if (owner && defaults.length) {
+    const last = workouts.find((w) => defaults.some((r) => r.name === w.name))?.name
+    return (last && defaults.find((r) => r.name !== last)) || defaults[0]
+  }
+  for (const s of splits) {
+    const days = (s.days || []).filter((d) => d.exercises?.length)
+    if (!days.length) continue
+    const nextId = nextSplitDay({ ...s, days }, workouts)
+    const day = days.find((d) => d.id === nextId) || days[0]
+    return { ...day, id: `${s.id}-${day.id}`, accent: s.accent, splitName: s.name, emoji: s.icon }
+  }
+  return null
+}
+
 // Který den splitu je na řadě: ten po naposledy odcvičeném (dokola).
 // Trénink nese jen název, takže se páruje podle názvu dne. Bez historie
 // začínáme prvním dnem.
