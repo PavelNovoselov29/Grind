@@ -19,6 +19,13 @@ function Svg({ size = 24, children, ...rest }) {
   )
 }
 
+export const LockIcon = (p) => (
+  <Svg {...p}>
+    <rect x="5" y="11" width="14" height="10" rx="2.5" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </Svg>
+)
+
 export const HomeIcon = (p) => (
   <Svg {...p}>
     <path d="M3 10.5 12 3l9 7.5" />
