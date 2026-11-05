@@ -58,7 +58,12 @@ export default function WorkoutDetail() {
         const older = (all.data || []).filter(
           (x) => x.id !== w.data.id && new Date(x.finished_at) < new Date(w.data.finished_at)
         )
-        setReview(buildReview({ ...w.data, exercises: normalizeExercises(w.data) }, older))
+        // Rozbor je bonus — když spadne, detail tréninku se má ukázat i bez něj.
+        try {
+          setReview(buildReview({ ...w.data, exercises: normalizeExercises(w.data) }, older))
+        } catch {
+          setReview(null)
+        }
       }
       setLoading(false)
     })

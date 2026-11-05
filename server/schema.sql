@@ -89,6 +89,23 @@ create table if not exists workout_exercises (
 -- Poznámka ke cviku z obrazovky tréninku. Appka ji posílala odjakživa, ale
 -- server ji zahazoval — a příští trénink ji má ukázat jako „Last note".
 alter table workout_exercises add column if not exists note text;
+-- Vlastní cvik, který už byl v nějakém tréninku, nešel smazat — cizí klíč
+-- bez `on delete` vrátil chybu a appka hlásila výpadek serveru. Série nesou
+-- název cviku, takže stačí odkaz vynulovat. Kontrola confdeltype ('n' =
+-- set null) dělá blok opakovatelným: při dalším startu už nic nemění.
+do $$
+declare fk text;
+begin
+  select conname into fk from pg_constraint
+   where conrelid = 'workout_exercises'::regclass and contype = 'f'
+     and confrelid = 'exercises'::regclass and confdeltype <> 'n';
+  if fk is not null then
+    execute format('alter table workout_exercises drop constraint %I', fk);
+    alter table workout_exercises
+      add constraint workout_exercises_exercise_id_fkey
+      foreign key (exercise_id) references exercises (id) on delete set null;
+  end if;
+end $$;
 
 -- -------------------------------------------------------------
 -- SETS — jednotlivá série (opáčka × váha)

@@ -103,9 +103,12 @@ export function buildReview(current, history = []) {
       .map((o) => ({ date: o.w.finished_at, best: topSet(o.ex)?.e1rm || 0 }))
       .filter((o) => o.best > 0)
 
-    const allTime = occurrences.reduce((m, o) => (o.best > m.best ? o : m), occurrences[0])
+    // Cvik jen s 0 kg (shyby, kliky, zapomenutá váha) nemá žádný e1RM →
+    // `occurrences` je prázdné. Dřív tu `allTime.date` shodilo celý rozbor
+    // a detail tréninku visel navždy na „Loading…".
+    const allTime = occurrences.reduce((m, o) => (o.best > m.best ? o : m), occurrences[0]) || {}
     // Kolik odcvičení cviku uplynulo od rekordu (0 = rekord je dnešní).
-    const sinceBest = occurrences.findIndex((o) => o.date === allTime.date)
+    const sinceBest = Math.max(0, occurrences.findIndex((o) => o.date === allTime.date))
     const weeksSinceBest = allTime.date
       ? Math.round((Date.now() - new Date(allTime.date).getTime()) / (7 * DAY))
       : 0

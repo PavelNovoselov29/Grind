@@ -1,51 +1,29 @@
 // Úvodní rozcestník — první obrazovka po zapnutí appky. Celoobrazovkový,
-// bez spodní lišty. Dvě velké dlaždice: Trénink (hlavní akce) a Výživa.
+// bez spodní lišty. Jedna velká dlaždice Trénink — výživa je v Profilu.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import {
-  getProfile,
-  listWorkouts,
-  getNutritionGoal,
-  getFoodLog,
-} from '../lib/backend'
-import { DumbbellIcon, AppleIcon, ChevronRight, FlameIcon } from '../components/icons'
+import { getProfile, listWorkouts } from '../lib/backend'
+import { DumbbellIcon, ChevronRight, FlameIcon } from '../components/icons'
 import { useI18n } from '../lib/i18n'
 import { useCountUp } from '../lib/useCountUp'
-
-function todayKey() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 export default function Home() {
   const navigate = useNavigate()
   const { t } = useI18n()
   const { user } = useAuth()
   const userId = user?.id // efekt potřebuje jen id, ne celý objekt
-  const [stats, setStats] = useState(null) // { streak, workouts, kcal, goal }
+  const [stats, setStats] = useState(null) // { streak, workouts }
   // Plynulé narolování čísel při načtení (premium detail).
   const streak = useCountUp(stats?.streak ?? 0)
   const workouts = useCountUp(stats?.workouts ?? 0)
-  const kcal = useCountUp(stats?.kcal ?? 0)
 
   useEffect(() => {
     if (!userId) return
-    Promise.all([
-      getProfile(userId),
-      listWorkouts(userId),
-      getNutritionGoal(userId),
-      getFoodLog(userId),
-    ]).then(([p, w, g, f]) => {
-      const today = todayKey()
-      const kcal = (f.data || [])
-        .filter((x) => x.date === today)
-        .reduce((s, x) => s + (x.kcal || 0), 0)
+    Promise.all([getProfile(userId), listWorkouts(userId)]).then(([p, w]) => {
       setStats({
         streak: p.data?.current_streak ?? 0,
         workouts: (w.data || []).length,
-        kcal,
-        goal: g.data?.calories ?? 0,
       })
     })
   }, [userId])
@@ -67,7 +45,9 @@ export default function Home() {
         {/* Trénink — hlavní akce: výrazná akcentová dlaždice */}
         <button
           onClick={() => navigate('/dashboard')}
-          className="group relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl p-6 text-left text-bg transition-transform active:scale-[0.98]"
+          // Jediná dlaždice — přes celý displej by zela prázdnotou, proto
+          // pevná výška hrdiny a zbytek obrazovky dýchá.
+          className="group relative flex h-[min(52vh,26rem)] flex-col justify-between overflow-hidden rounded-3xl p-6 text-left text-bg transition-transform active:scale-[0.98]"
           style={{
             backgroundImage:
               'linear-gradient(150deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
@@ -101,41 +81,8 @@ export default function Home() {
           </div>
         </button>
 
-        {/* Výživa — elegantní glass dlaždice */}
-        <button
-          onClick={() => navigate('/nutrition')}
-          className="group card edge-light relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl p-6 text-left transition-transform active:scale-[0.98]"
-          style={{ animation: 'fadeUp 0.4s 0.12s both' }}
-        >
-          <div className="flex items-center justify-between">
-            <span
-              className="flex h-14 w-14 items-center justify-center rounded-2xl text-bg"
-              style={{
-                backgroundImage:
-                  'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
-              }}
-            >
-              <AppleIcon size={30} />
-            </span>
-            <ChevronRight
-              size={26}
-              className="text-gray-500 transition-transform group-active:translate-x-1"
-            />
-          </div>
-          <div>
-            {stats && (
-              <div className="mb-3 text-sm font-bold text-accent">
-                {stats.goal
-                  ? `${kcal} / ${stats.goal} kcal today`
-                  : 'Set your daily goal'}
-              </div>
-            )}
-            <span className="block text-3xl font-black text-white">{t('home.nutrition')}</span>
-            <span className="mt-1 block text-sm text-gray-400">
-              {t('home.nutrition.sub')}
-            </span>
-          </div>
-        </button>
+        {/* Výživa tu záměrně není — úvodní obrazovka slouží tréninku.
+            Vstup do ní je v Profilu (Pavlovo rozhodnutí, 1.0.12). */}
       </div>
     </div>
   )

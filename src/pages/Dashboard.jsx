@@ -6,8 +6,6 @@ import {
   listWorkouts,
   listRoutines,
   listSplits,
-  getNutritionGoal,
-  getFoodLog,
   pendingWorkouts,
   OUTBOX_SYNCED,
 } from '../lib/backend'
@@ -38,7 +36,6 @@ export default function Dashboard() {
   const [workouts, setWorkouts] = useState([])
   const [routines, setRoutines] = useState({ defaults: [], custom: [] })
   const [splits, setSplits] = useState([])
-  const [nutrition, setNutrition] = useState(null) // { kcal, goal }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   // Zvedne se, když fronta odeslala trénink → načíst znovu (XP, historie).
@@ -56,10 +53,8 @@ export default function Dashboard() {
       getProfile(userId),
       listWorkouts(userId),
       listRoutines(userId),
-      getNutritionGoal(userId),
-      getFoodLog(userId),
       listSplits(userId),
-    ]).then(([p, w, r, g, f, s]) => {
+    ]).then(([p, w, r, s]) => {
       setSplits(s.data || [])
       // Bez profilu se dá pořád cvičit — split je v appce napevno. Dřív
       // chyba zablokovala celou obrazovku a při výpadku serveru nešlo
@@ -71,15 +66,6 @@ export default function Dashboard() {
       }
       setWorkouts(w.data || [])
       setRoutines(r.data || { defaults: [], custom: [] })
-      // Dnešní snědené kalorie vs. cíl (jen když je cíl nastavený).
-      if (g.data) {
-        const t = new Date()
-        const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
-        const kcal = (f.data || [])
-          .filter((x) => x.date === today)
-          .reduce((s, x) => s + (x.kcal || 0), 0)
-        setNutrition({ kcal, goal: g.data.calories })
-      }
       setLoading(false)
     })
   }, [userId, synced])
@@ -271,38 +257,6 @@ export default function Dashboard() {
         <MiniStat icon={<DumbbellIcon size={18} />} label="Total workouts" value={workouts.length} />
         <MiniStat icon={<ChartIcon size={18} />} label="This week" value={thisWeek} />
       </section>
-
-      {/* Výživa dnes */}
-      <button
-        onClick={() => navigate('/nutrition')}
-        className="card tap tap-soft w-full text-left animate-fade-up"
-        style={delay(3)}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold text-white">Nutrition today</span>
-          {nutrition ? (
-            <span className="text-xs text-gray-400">
-              <span className="font-bold text-white">{nutrition.kcal}</span> / {nutrition.goal} kcal
-            </span>
-          ) : (
-            <span className="flex items-center gap-0.5 text-xs text-gray-400">
-              set up <ChevronRight size={13} />
-            </span>
-          )}
-        </div>
-        {nutrition && (
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.min(100, nutrition.goal ? (nutrition.kcal / nutrition.goal) * 100 : 0)}%`,
-                background:
-                  nutrition.kcal > nutrition.goal ? '#ef4444' : 'rgb(var(--color-accent))',
-              }}
-            />
-          </div>
-        )}
-      </button>
 
       {/* Vlastní rutiny — jen když si nějakou uživatel uložil. */}
       {custom.length > 0 && (

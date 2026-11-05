@@ -18,6 +18,11 @@ initNative()
 // Probuď backend hned při startu (Render free tier server uspává). Než
 // uživatel vyplní přihlášení/registraci, server je už nažhavený. Nic neblokuje.
 warmUp()
+// Safari na iOS (i webview v Capacitoru) nezapne `:active`, dokud stránka
+// nemá žádný posluchač touchstart — stlačení tlačítek (.tap, active:scale)
+// se tak na iPhonu vůbec neukazovalo a appka působila, že na dotek nereaguje.
+// Prázdný pasivní posluchač stačí a scrollování nebrzdí.
+document.addEventListener('touchstart', () => {}, { passive: true })
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

@@ -54,6 +54,24 @@ const REPS_COLOR = '#60a5fa'
 const WEIGHT_COLOR = '#ef4444'
 
 // "mm:ss" z počtu sekund.
+// Stopky tréninku jako samostatná komponenta. Dřív žil jejich stav v celé
+// obrazovce, takže se KAŽDOU SEKUNDU překreslil celý trénink — všechny cviky,
+// série a inputy. Na telefonu to bylo znát jako drobné zadrhávání při psaní.
+// Teď tiká jen tenhle <span>. Čas jde z started_at, ne z počtu tiků, takže
+// po návratu z pozadí sedí.
+function ElapsedClock({ startedAt }) {
+  const since = () => Math.max(0, Math.floor((Date.now() - new Date(startedAt)) / 1000))
+  const [sec, setSec] = useState(since)
+  useEffect(() => {
+    const id = setInterval(
+      () => setSec(Math.max(0, Math.floor((Date.now() - new Date(startedAt)) / 1000))),
+      1000
+    )
+    return () => clearInterval(id)
+  }, [startedAt])
+  return clock(sec)
+}
+
 function clock(totalSec) {
   const m = String(Math.floor(totalSec / 60)).padStart(2, '0')
   const s = String(totalSec % 60).padStart(2, '0')
@@ -65,7 +83,15 @@ function clock(totalSec) {
 // v efektu vynutí druhý průchod renderem — obrazovka se postavila prázdná
 // a hned znovu s daty. Tady se spočítá jednou, ještě před prvním vykreslením.
 function initialWorkout(routine, userId) {
-  if (routine) {
+  const draft = userId ? loadDraft(userId) : null
+  // Rozdělaný trénink s aspoň jednou vyplněnou sérií má přednost před
+  // rutinou. Dřív ho klepnutí na kartu dne (nebo reload webview, který
+  // si `state` s rutinou pamatuje) přepsalo prázdnou rutinou — a zapsané
+  // série byly pryč.
+  const draftHasWork = draft?.exercises?.some((ex) =>
+    ex.sets.some((s) => Number(s.reps) > 0 || Number(s.weight) > 0)
+  )
+  if (routine && !draftHasWork) {
     return {
       name: routine.name || 'Workout',
       exercises: routine.exercises.map((ex) => {
@@ -88,7 +114,6 @@ function initialWorkout(routine, userId) {
     }
   }
 
-  const draft = userId ? loadDraft(userId) : null
   if (draft && draft.exercises?.length) {
     return {
       name: draft.name || 'Workout',
@@ -96,6 +121,8 @@ function initialWorkout(routine, userId) {
       startedAt: draft.started_at || null,
       // Rozdělaný trénink si barvu pamatuje, ať po návratu nezčerná.
       accent: draft.accent || null,
+      // Přišel s rutinou, ale vyhrál draft → řekneme proč.
+      resumed: !!routine,
     }
   }
   return { name: 'Workout', exercises: [], startedAt: null, accent: null }
@@ -126,7 +153,6 @@ export default function ActiveWorkout() {
   const [review, setReview] = useState(null) // rozbor tréninku (počítá se po uložení)
   const [profile, setProfile] = useState(null)
   const [prev, setPrev] = useState({}) // mapa název cviku -> minulý výkon
-  const [elapsed, setElapsed] = useState(0) // sekundy od začátku tréninku
   const [pr, setPr] = useState(null) // název cviku s aktuálním PR efektem
   // Otevřená historie sérií: { name, setIdx } nebo null.
   const [histFor, setHistFor] = useState(null)
@@ -138,7 +164,17 @@ export default function ActiveWorkout() {
   const [savedRoutine, setSavedRoutine] = useState(false)
   // Hlášky a potvrzení řešíme VLASTNÍM UI. alert()/confirm() otevřou systémové
   // okno, které v Capacitoru zablokuje celé webview a na telefonu vypadá cize.
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(
+    initial.current.resumed
+      ? 'You have an unfinished workout — finish or cancel it before starting another.'
+      : ''
+  )
+  // Rutinu z `state` hned zahodit: HashRouter ji drží v historii a reload
+  // webview (iOS ho při nedostatku paměti zabije a znovu načte) by ji
+  // jinak použil znovu.
+  useEffect(() => {
+    if (location.state?.routine) navigate(location.pathname, { replace: true, state: null })
+  }, [location.state, location.pathname, navigate])
   const [askDiscard, setAskDiscard] = useState(false)
   // Série ke smazání ({ i, j }) — vyplněná se maže až po potvrzení.
   const [askDeleteSet, setAskDeleteSet] = useState(null)
@@ -159,15 +195,6 @@ export default function ActiveWorkout() {
     })
     getFormResets(userId).then((m) => setResets(m || {}))
   }, [userId])
-
-  // Živý časovač tréninku (od started_at).
-  useEffect(() => {
-    const tick = () =>
-      setElapsed(Math.max(0, Math.floor((Date.now() - new Date(startedAt.current)) / 1000)))
-    tick()
-    const id = setInterval(tick, 1000)
-    return () => clearInterval(id)
-  }, [])
 
   // Perzistence draftu — kdykoli se trénink změní, ulož ho (přežije refresh).
   // Dřív tu byla pojistka `restored.current`: dokud obnova běžela v efektu,
@@ -321,7 +348,10 @@ export default function ActiveWorkout() {
     updateSet(i, j, 'done', turningOn)
     if (!turningOn) return
 
-    haptic('tap')
+    // Poslední neodškrtnutá série cviku = cvik hotový → výraznější „hotovo".
+    // Jinak střední cuknutí, které je cítit i přes rukavici.
+    const exerciseDone = exercises[i].sets.every((s, k) => k === j || s.done)
+    haptic(exerciseDone ? 'success' : 'medium')
     setRest(startRest())
 
     // Osobní rekord? Měří se ODHADEM 1RM (Epley), ne holou zátěží — stejně
@@ -368,10 +398,13 @@ export default function ActiveWorkout() {
         exercise_id: ex.exercise_id,
         name: ex.name,
         note: (ex.note || '').trim() || undefined,
+        // Série bez opakování se neodcvičila — jen v ní zůstala předvyplněná
+        // váha z návrhu progrese. Dřív se ukládala a počítala jako rekord
+        // váhy (milník splněný vahou, která se nikdy nezvedla).
         sets: ex.sets
-          .filter((s) => Number(s.reps) > 0 || Number(s.weight) > 0)
+          .filter((s) => Number(s.reps) > 0)
           .map((s) => ({
-            reps: Number(s.reps) || 0,
+            reps: Math.round(Number(s.reps)) || 0,
             weight: Number(s.weight) || 0,
             rir: s.rir === '' ? null : Number(s.rir),
             is_warmup: s.is_warmup,
@@ -386,12 +419,20 @@ export default function ActiveWorkout() {
 
     setNotice('')
     setSaving(true)
-    const { data, error } = await saveWorkout(user.id, {
-      name,
-      started_at: startedAt.current,
-      exercises: payload,
-    })
-    setSaving(false)
+    let data, error
+    try {
+      ;({ data, error } = await saveWorkout(user.id, {
+        name,
+        started_at: startedAt.current,
+        exercises: payload,
+      }))
+    } catch (e) {
+      // Bez try/finally zůstalo tlačítko navždy na „Saving…" (třeba plné
+      // úložiště při zápisu do fronty). Draft je pořád uložený.
+      error = { message: e?.message || 'unexpected error' }
+    } finally {
+      setSaving(false)
+    }
     if (error) {
       setNotice(`Couldn't save: ${error.message}`)
       return
@@ -681,7 +722,7 @@ export default function ActiveWorkout() {
           className="flex items-center gap-1.5 font-mono text-lg font-bold tabular-nums"
           style={{ color: routineTint(accent, 0.95) }}
         >
-          <ClockIcon size={16} /> {clock(elapsed)}
+          <ClockIcon size={16} /> <ElapsedClock startedAt={startedAt.current} />
         </span>
       </div>
 
@@ -715,6 +756,11 @@ export default function ActiveWorkout() {
           </button>
         </div>
       )}
+
+      {/* Během ukládání nejde nic měnit. Odesílá se snímek z okamžiku
+          kliknutí a po uložení se draft maže — série dopsané mezitím (uložení
+          může při cold startu serveru trvat i minutu) by tiše zmizely. */}
+      {saving && <div className="fixed inset-0 z-40" aria-hidden="true" />}
 
       {/* Potvrzení zahození — vlastní list místo confirm() */}
       {askDiscard && (
@@ -916,11 +962,16 @@ export default function ActiveWorkout() {
 
                     <input
                       className={`input px-2 py-2 text-center ${s.done ? 'opacity-60' : ''}`}
-                      type="number"
+                      // Text, ne number: česká klávesnice na iPhonu dává
+                      // „82,5" a type=number takovou hodnotu vrátí prázdnou —
+                      // série by se uložila s 0 kg. Čárku převedeme na tečku.
+                      type="text"
                       inputMode="decimal"
                       placeholder={p ? String(p.weight) : '0'}
                       value={s.weight}
-                      onChange={(e) => updateSet(i, j, 'weight', e.target.value)}
+                      onChange={(e) =>
+                        updateSet(i, j, 'weight', e.target.value.replace(',', '.').replace(/[^\d.-]/g, ''))
+                      }
                     />
                     <input
                       className={`input px-2 py-2 text-center ${s.done ? 'opacity-60' : ''}`}

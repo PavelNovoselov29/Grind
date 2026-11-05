@@ -167,7 +167,14 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
       if (!res.ok) {
         // Neplatný / vypršelý token (nebo smazaný účet) → zahodíme ho, ať appka
         // spadne zpět na přihlášení místo mrtvé chyby.
-        if (res.status === 401) setToken(null)
+        // Jen když jsme token měli — 401 na špatné heslo při přihlášení
+        // nikoho odhlašovat nemá. Událost chytá backend.js a pošle appku
+        // na přihlášení; jinak by UI zůstalo „přihlášené" bez tokenu a
+        // každé uložení tréninku by končilo nesrozumitelnou chybou.
+        if (res.status === 401) {
+          setToken(null)
+          if (token) window.dispatchEvent(new Event('grind:unauthorized'))
+        }
         // 5xx = server žije, ale nemá databázi → stejné jako výpadek.
         if (res.status >= 500 && cached !== undefined) return fallback()
         return {

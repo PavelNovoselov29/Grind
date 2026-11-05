@@ -1,14 +1,14 @@
 // Profil — rank, celkové XP, nejdelší série, odhlášení a zrušení účtu.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getProfile, deleteAccount } from '../lib/backend'
+import { getProfile, deleteAccount, getNutritionGoal, getFoodLog } from '../lib/backend'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { Gl } from '../components/glyphs'
 import { useAuth } from '../context/AuthContext'
 import { getRank, TIER_LIST, RANKS } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
-import { ChevronRight } from '../components/icons'
+import { ChevronRight, AppleIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
 export default function Profile() {
@@ -21,6 +21,7 @@ export default function Profile() {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true) // než data dorazí
   const [error, setError] = useState('') // kdyby dotaz selhal
+  const [kcalToday, setKcalToday] = useState(null) // { kcal, goal } pro řádek Výživy
 
   useEffect(() => {
     if (!userId) return
@@ -29,6 +30,13 @@ export default function Profile() {
       if (error) setError('Couldn’t load your profile.')
       else setProfile(data)
       setLoading(false)
+    })
+    // Dnešní kalorie do řádku Výživy — jen doplněk, profil na ně nečeká.
+    Promise.all([getNutritionGoal(userId), getFoodLog(userId)]).then(([g, f]) => {
+      const d = new Date()
+      const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      const kcal = (f.data || []).filter((x) => x.date === today).reduce((s, x) => s + (x.kcal || 0), 0)
+      if (kcal || g.data?.calories) setKcalToday({ kcal, goal: g.data?.calories || 0 })
     })
   }, [userId]) // závisíme na ID, ne na celém objektu user
 
@@ -77,6 +85,27 @@ export default function Profile() {
           value={`${longest} ${(profile.longest_streak ?? 0) === 1 ? 'day' : 'days'}`}
         />
       </section>
+
+      {/* Výživa — z úvodní obrazovky a Dashboardu odešla (ty slouží tréninku),
+          ale data i funkce zůstávají a jsou tady po ruce. */}
+      <button
+        onClick={() => navigate('/nutrition')}
+        className="card tap tap-soft flex w-full items-center gap-3 text-left animate-fade-up"
+        style={{ animationDelay: '150ms' }}
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-accent">
+          <AppleIcon size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-white">Nutrition</span>
+          <span className="block text-xs text-gray-500">
+            {kcalToday
+              ? `${kcalToday.kcal}${kcalToday.goal ? ` / ${kcalToday.goal}` : ''} kcal today`
+              : 'Calories and macros'}
+          </span>
+        </span>
+        <ChevronRight size={18} className="text-gray-500" />
+      </button>
 
       <button
         onClick={() => navigate('/settings')}

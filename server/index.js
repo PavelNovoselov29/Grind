@@ -30,7 +30,16 @@ app.use(express.json({ limit: '1mb' }))
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const asUuid = (v) => (typeof v === 'string' && UUID_RE.test(v) ? v : null)
-const dateKey = (d) => new Date(d).toISOString().slice(0, 10)
+// Den jako YYYY-MM-DD. Den poslaný z telefonu bereme, jak je — převod přes
+// toISOString by ho posunul do UTC (vážení v 0:30 by se zapsalo na
+// včerejšek). Nesmyslné datum dřív shodilo požadavek na RangeError → 500;
+// teď se z něj stane dnešek.
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+const dateKey = (d) => {
+  if (typeof d === 'string' && DAY_RE.test(d)) return d
+  const t = new Date(d)
+  return (Number.isFinite(t.getTime()) ? t : new Date()).toISOString().slice(0, 10)
+}
 
 // Obalí async handler, aby chyby spadly do error middleware.
 const h = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)
@@ -209,13 +218,34 @@ app.get('/profile', requireAuth, h(async (req, res) => {
   res.json(p)
 }))
 
+// XP a série si klient nastavovat nesmí — počítá je jen server z tréninků.
+// Dřív šlo poslat {"total_xp": 999999} a být rovnou na nejvyšším ranku.
 app.patch('/profile', requireAuth, h(async (req, res) => {
-  const allowed = ['username', 'total_xp', 'current_streak', 'longest_streak', 'bodyweight']
   const patch = req.body || {}
-  const keys = Object.keys(patch).filter((k) => allowed.includes(k))
+  const clean = {}
+  if ('bodyweight' in patch) {
+    const bw = Number(patch.bodyweight)
+    if (!Number.isFinite(bw) || bw < 20 || bw > 400) {
+      return res.status(400).json({ error: 'Váha musí být mezi 20 a 400 kg.' })
+    }
+    clean.bodyweight = bw
+  }
+  if ('username' in patch) {
+    const name = String(patch.username ?? '').trim()
+    if (name.length < 2 || name.length > 30) {
+      return res.status(400).json({ error: 'Přezdívka musí mít 2–30 znaků.' })
+    }
+    const taken = await one(
+      'select 1 from profiles where lower(username)=lower($1) and id<>$2',
+      [name, req.user.id]
+    )
+    if (taken) return res.status(409).json({ error: 'Tahle přezdívka je obsazená.' })
+    clean.username = name
+  }
+  const keys = Object.keys(clean)
   if (!keys.length) return res.status(400).json({ error: 'Nic k uložení.' })
   const sets = keys.map((k, i) => `${k}=$${i + 2}`).join(', ')
-  const vals = keys.map((k) => patch[k])
+  const vals = keys.map((k) => clean[k])
   const updated = await one(
     `update profiles set ${sets} where id=$1 returning username, total_xp, current_streak, longest_streak, bodyweight`,
     [req.user.id, ...vals]
@@ -330,10 +360,50 @@ app.get('/workouts/:id', requireAuth, h(async (req, res) => {
 }))
 
 // Uloží dokončený trénink — spočítá objem, sérii, PR a XP v jedné transakci.
+// Čísla ze série tak, aby je Postgres vždycky vzal. Dřív šlo do `reps`
+// (integer) třeba 8.5 nebo obří číslo → 500 → appka to brala jako výpadek
+// serveru, trénink zůstal ve frontě a zablokoval odeslání všech dalších.
+const clampNum = (v, min, max) => {
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : 0
+}
+const clampInt = (v, min, max) => Math.round(clampNum(v, min, max))
+
+function cleanExercises(raw) {
+  return (Array.isArray(raw) ? raw : [])
+    .filter((ex) => ex && typeof ex === 'object')
+    .slice(0, 60)
+    .map((ex) => ({
+      exercise_id: asUuid(ex.exercise_id),
+      name: String(ex.name ?? '').trim().slice(0, 80),
+      note: String(ex.note ?? '').trim().slice(0, 500) || null,
+      sets: (Array.isArray(ex.sets) ? ex.sets : [])
+        .filter((s) => s && typeof s === 'object')
+        .slice(0, 50)
+        .map((s) => ({
+          // Záporná váha je odlehčení (asistovaný shyb) — necháváme projít.
+          weight: Math.round(clampNum(s.weight, -500, 1500) * 100) / 100,
+          reps: clampInt(s.reps, 0, 500),
+          rir: s.rir == null || s.rir === '' ? null : clampInt(s.rir, 0, 20),
+          is_warmup: !!s.is_warmup,
+        })),
+    }))
+}
+
 app.post('/workouts', requireAuth, h(async (req, res) => {
   const userId = req.user.id
   const workout = req.body || {}
-  const exercises = Array.isArray(workout.exercises) ? workout.exercises : []
+  const exercises = cleanExercises(workout.exercises)
+  // id cviku, který mezitím někdo smazal (nebo cizí), by narazilo na cizí
+  // klíč → 500. Název nese série dál, id prostě zahodíme.
+  const ids = [...new Set(exercises.map((e) => e.exercise_id).filter(Boolean))]
+  if (ids.length) {
+    const known = new Set((await q(
+      'select id from exercises where id = any($1::uuid[]) and (is_custom=false or created_by=$2)',
+      [ids, userId]
+    )).map((r) => r.id))
+    for (const e of exercises) if (e.exercise_id && !known.has(e.exercise_id)) e.exercise_id = null
+  }
   // Trénink dokončený bez spojení přijde až po čase — počítá se ke dni, kdy
   // se odcvičil, ne kdy dorazil (jinak by se rozbila série). Budoucnost ani
   // nesmyslně staré datum nebereme.
@@ -370,7 +440,12 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
   if (!profile) return res.status(404).json({ error: 'Profil nenalezen.' })
 
   // Které názvy cviků jsou "s vlastní vahou" (přičítá se tělesná váha do objemu).
-  const bwRows = await q("select name from exercises where equipment='bodyweight'")
+  // Jen knihovna a vlastní cviky TOHOHLE uživatele — cizí vlastní cvik se
+  // stejným názvem by jinak přičítal tělesnou váhu do objemu.
+  const bwRows = await q(
+    "select name from exercises where equipment='bodyweight' and (is_custom=false or created_by=$1)",
+    [userId]
+  )
   const bwNames = new Set(bwRows.map((r) => r.name))
   const exForVolume = exercises.map((ex) => ({
     sets: ex.sets || [],
@@ -411,14 +486,15 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
   }
 
   const xp = calcWorkoutXp({ volume, streak, prCount })
-  const oldXp = profile.total_xp || 0
-  const newXp = oldXp + xp.total
+  const startedMs = Date.parse(workout.started_at)
+  const startedAt = Number.isFinite(startedMs) && startedMs <= Date.parse(now) ? new Date(startedMs).toISOString() : now
+  const name = String(workout.name ?? '').trim().slice(0, 80) || 'Trénink'
 
   const saved = await tx(async (c) => {
     const w = (await c.query(
       `insert into workouts (user_id, name, started_at, finished_at, total_volume, xp_earned, client_id)
        values ($1,$2,$3,$4,$5,$6,$7) returning id, user_id, name, started_at, finished_at, total_volume, xp_earned`,
-      [userId, workout.name || 'Trénink', workout.started_at || now, now, volume, xp.total, clientId]
+      [userId, name, startedAt, now, volume, xp.total, clientId]
     )).rows[0]
 
     for (let i = 0; i < exercises.length; i++) {
@@ -426,22 +502,14 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
       const we = (await c.query(
         `insert into workout_exercises (workout_id, exercise_id, name, order_index, note)
          values ($1,$2,$3,$4,$5) returning id`,
-        [w.id, asUuid(ex.exercise_id), ex.name || '', i, String(ex.note || '').trim().slice(0, 500) || null]
+        [w.id, ex.exercise_id, ex.name, i, ex.note]
       )).rows[0]
-      const sets = ex.sets || []
-      for (let j = 0; j < sets.length; j++) {
-        const s = sets[j]
+      for (let j = 0; j < ex.sets.length; j++) {
+        const s = ex.sets[j]
         await c.query(
           `insert into sets (workout_exercise_id, set_number, reps, weight, rir, is_warmup)
            values ($1,$2,$3,$4,$5,$6)`,
-          [
-            we.id,
-            j + 1,
-            Number(s.reps) || 0,
-            Number(s.weight) || 0,
-            s.rir == null || s.rir === '' ? null : Number(s.rir),
-            !!s.is_warmup,
-          ]
+          [we.id, j + 1, s.reps, s.weight, s.rir, s.is_warmup]
         )
       }
     }
@@ -452,14 +520,19 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
         [userId, w.id, e.amount, e.reason]
       )
     }
-    await c.query(
-      'update profiles set total_xp=$2, current_streak=$3, longest_streak=$4 where id=$1',
-      [userId, newXp, streak, longest]
-    )
-    return w
+    // Přičíst, ne přepsat: fronta z telefonu a nový trénink můžou dorazit
+    // naráz. Oba by přečetly stejné total_xp a jeden by XP druhého přepsal,
+    // i když jeho xp_events v databázi zůstaly.
+    const p = (await c.query(
+      `update profiles set total_xp = total_xp + $2, current_streak=$3,
+              longest_streak = greatest(longest_streak, $4)
+        where id=$1 returning total_xp`,
+      [userId, xp.total, streak, longest]
+    )).rows[0]
+    return { w, newXp: p.total_xp }
   })
 
-  res.json({ workout: saved, xp, prCount, oldXp, newXp })
+  res.json({ workout: saved.w, xp, prCount, oldXp: saved.newXp - xp.total, newXp: saved.newXp })
 }))
 
 // PREVIOUS — poslední výkon u každého cviku (pro progresivní přetížení).
@@ -470,7 +543,7 @@ app.patch('/workouts/:id', requireAuth, h(async (req, res) => {
   if (!name) return res.status(400).json({ error: 'Název nesmí být prázdný.' })
   const w = await one(
     'update workouts set name=$3 where id=$2 and user_id=$1 returning id, name',
-    [req.user.id, req.params.id, name.slice(0, 80)]
+    [req.user.id, asUuid(req.params.id), name.slice(0, 80)]
   )
   if (!w) return res.status(404).json({ error: 'Trénink nenalezen.' })
   res.json(w)
@@ -489,7 +562,7 @@ app.delete('/workouts/:id', requireAuth, h(async (req, res) => {
   const out = await tx(async (c) => {
     const w = (
       await c.query('select id, xp_earned from workouts where id=$1 and user_id=$2', [
-        req.params.id,
+        asUuid(req.params.id),
         req.user.id,
       ])
     ).rows[0]
@@ -772,11 +845,13 @@ app.get('/lifts', requireAuth, h(async (req, res) => {
        join workout_exercises we on we.id = s.workout_exercise_id
        join workouts w on w.id = we.workout_id
        left join form_resets fr on fr.user_id = w.user_id and fr.exercise_name = we.name
-      where w.user_id=$1 and s.is_warmup=false and s.weight > 0
+      where w.user_id=$1 and s.is_warmup=false and s.weight > 0 and s.reps > 0
         and (fr.reset_at is null or w.finished_at >= fr.reset_at)
       group by we.name`,
     [req.user.id]
   )
+  // reps > 0: série jen s předvyplněnou vahou (nikdy nezvednutou) se dřív
+  // počítala jako rekord a splnila milník.
   const map = {}
   for (const r of rows) map[r.name] = Number(r.best) || 0
   res.json(map)
@@ -899,7 +974,11 @@ app.get('/bodyweight', requireAuth, h(async (req, res) => {
 
 app.post('/bodyweight', requireAuth, h(async (req, res) => {
   const w = Number(req.body.weight)
-  if (!w || w <= 0) return res.status(400).json({ error: 'Zadej platnou váhu.' })
+  // Tělesná váha jde do objemu cviků s vlastní vahou — 1e9 nebo Infinity by
+  // nafoukly XP. Stejný rozsah jako PATCH /profile.
+  if (!Number.isFinite(w) || w < 20 || w > 400) {
+    return res.status(400).json({ error: 'Váha musí být mezi 20 a 400 kg.' })
+  }
   const dkey = dateKey(req.body.date || new Date())
   await tx(async (c) => {
     await c.query(
@@ -920,6 +999,9 @@ app.post('/bodyweight', requireAuth, h(async (req, res) => {
 }))
 
 app.delete('/bodyweight/:date', requireAuth, h(async (req, res) => {
+  // Neplatné datum nesmí spadnout na dnešek (viz dateKey) — smazal by se
+  // jiný záznam, než o který uživatel žádal.
+  if (!DAY_RE.test(req.params.date)) return res.status(404).json({ error: 'Záznam nenalezen.' })
   await tx(async (c) => {
     await c.query('delete from bodyweight_log where user_id=$1 and date=$2', [
       req.user.id,
@@ -952,10 +1034,10 @@ app.post('/measurements', requireAuth, h(async (req, res) => {
   const fields = req.body || {}
   const dkey = dateKey(fields.date || new Date())
   const clean = {}
-  for (const [k, v] of Object.entries(fields)) {
-    if (k === 'date') continue
+  for (const [k, v] of Object.entries(fields).slice(0, 30)) {
+    if (k === 'date' || k.length > 30) continue
     const n = Number(v)
-    if (n > 0) clean[k] = n
+    if (n > 0 && n < 1000) clean[k] = Math.round(n * 10) / 10
   }
   if (!Object.keys(clean).length) return res.status(400).json({ error: 'Zadej aspoň jednu míru.' })
   const merged = await tx(async (c) => {
@@ -975,6 +1057,7 @@ app.post('/measurements', requireAuth, h(async (req, res) => {
 }))
 
 app.delete('/measurements/:date', requireAuth, h(async (req, res) => {
+  if (!DAY_RE.test(req.params.date)) return res.status(404).json({ error: 'Záznam nenalezen.' })
   await q('delete from measurements where user_id=$1 and date=$2', [
     req.user.id,
     req.params.date,
@@ -996,10 +1079,10 @@ app.get('/nutrition/goal', requireAuth, h(async (req, res) => {
 app.put('/nutrition/goal', requireAuth, h(async (req, res) => {
   const g = req.body || {}
   const clean = {
-    calories: Math.round(Number(g.calories) || 0),
-    protein: Math.round(Number(g.protein) || 0),
-    carbs: Math.round(Number(g.carbs) || 0),
-    fat: Math.round(Number(g.fat) || 0),
+    calories: clampInt(g.calories, 0, 20000),
+    protein: clampInt(g.protein, 0, 2000),
+    carbs: clampInt(g.carbs, 0, 2000),
+    fat: clampInt(g.fat, 0, 2000),
   }
   const saved = await one(
     `insert into nutrition_goals (user_id, calories, protein, carbs, fat)
@@ -1040,12 +1123,13 @@ app.post('/nutrition/food', requireAuth, h(async (req, res) => {
     [
       req.user.id,
       dateKey(e.date || new Date()),
-      (e.name || 'Jídlo').trim() || 'Jídlo',
-      Number(e.grams) > 0 ? Number(e.grams) : null,
-      Math.round(Number(e.kcal) || 0),
-      Math.round((Number(e.protein) || 0) * 10) / 10,
-      Math.round((Number(e.carbs) || 0) * 10) / 10,
-      Math.round((Number(e.fat) || 0) * 10) / 10,
+      // Nečíselný název (objekt, číslo) dřív shodil `.trim()` → 500.
+      String(e.name ?? '').trim().slice(0, 80) || 'Jídlo',
+      Number(e.grams) > 0 ? clampNum(e.grams, 0, 10000) : null,
+      clampInt(e.kcal, 0, 20000),
+      Math.round(clampNum(e.protein, 0, 2000) * 10) / 10,
+      Math.round(clampNum(e.carbs, 0, 2000) * 10) / 10,
+      Math.round(clampNum(e.fat, 0, 2000) * 10) / 10,
     ]
   )
   res.json({

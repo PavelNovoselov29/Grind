@@ -59,8 +59,10 @@ export function buildLadder(goal) {
   // ho hned, jinak by celý žebříček svítil šedě, než se poprvé přidá kilo.
   // Pak start + step, start + 2×step … a nakonec vždy samotný cíl.
   const weights = [start] // přesně tolik, kolik dáváš — bez zaokrouhlení
-  for (let w = start + step; w < target; w += step) weights.push(Math.round(w * 10) / 10)
-  weights.push(Math.round(target * 10) / 10)
+  // Na setiny, ne desetiny: krok 2.5 od 46.25 dává 48.75, a zaokrouhleno
+  // na 48.8 se milník s přesnou vahou 48.75 nikdy nesplnil.
+  for (let w = start + step; w < target; w += step) weights.push(Math.round(w * 100) / 100)
+  weights.push(Math.round(target * 100) / 100)
 
   const n = weights.length
   const climb = n - 1 // poslední váha je apex a má vlastní titul
@@ -138,10 +140,10 @@ export function ladderProgress(goal, best) {
     ladder,
     best: weight,
     nextRank,
-    toRank: nextRank ? Math.round((nextRank.weight - weight) * 10) / 10 : 0,
+    toRank: nextRank ? Math.round((nextRank.weight - weight) * 100) / 100 : 0,
     current, // dosažený milník (null = ještě žádný)
     next, // nejbližší nedobytý (null = cíl splněn)
-    toGo: next ? Math.round((next.weight - weight) * 10) / 10 : 0,
+    toGo: next ? Math.round((next.weight - weight) * 100) / 100 : 0,
     pct,
     done: !next,
     clearedCount: cleared.length,

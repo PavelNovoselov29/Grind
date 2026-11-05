@@ -4,6 +4,12 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 
 const SECRET = process.env.JWT_SECRET || 'grind-dev-secret'
+// Záložní tajemství je veřejně v repu — kdo ho zná, podepíše si token za
+// kohokoli. Na Renderu proto musí být JWT_SECRET nastavené; tady na to
+// aspoň hlasitě upozorníme (server nevypínáme, ať výpadek proměnné neshodí appku).
+if (!process.env.JWT_SECRET && process.env.RENDER) {
+  console.error('!!! JWT_SECRET chybí — tokeny se podepisují veřejným záložním tajemstvím.')
+}
 
 export function hashPassword(plain) {
   return bcrypt.hash(plain, 10)

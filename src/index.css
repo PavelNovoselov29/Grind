@@ -410,7 +410,7 @@ body {
   }
 }
 .animate-fade-up {
-  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Pomalu rotující barevná záře za hero kartou. */
@@ -441,7 +441,7 @@ body {
 @keyframes routeIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.992);
+    transform: translateY(6px) scale(0.995);
   }
   to {
     opacity: 1;
@@ -457,26 +457,42 @@ body {
      ale podle CELÉ stránky: na dlouhém tréninku spadla o tisíce pixelů níž,
      mimo obrazovku. `backwards` nechá transform jen po dobu animace
      a will-change hlídá pouze průhlednost. */
-  animation: routeIn 0.42s var(--ease-out) backwards;
+  /* 0.26 s: v posilovně se přepíná mezi obrazovkami pořád dokola a 0.42 s
+     působilo líně — obsah se ještě dosouval, když už chtěl člověk ťuknout. */
+  animation: routeIn 0.26s var(--ease-out) backwards;
   will-change: opacity;
+}
+
+/* Dotyk na telefonu: bez šedého záblesku, který iOS přidává přes vlastní
+   stlačení (.tap), a bez čekání na dvojklik-zoom — klepnutí reaguje hned. */
+button,
+a,
+[role='button'],
+input,
+select,
+label {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 /* ===========================================================
    STAGGERED REVEAL — děti nabíhají postupně za sebou.
    Použití: <div class="stagger">…karty…</div>
    =========================================================== */
+/* Kratší a hustší než dřív (0.5 s a krok 60 ms): dlouhý seznam se dosouval
+   skoro sekundu a poslední položky nešly hned ťuknout. */
 .stagger > * {
-  animation: fadeUp 0.5s var(--ease-out) both;
+  animation: fadeUp 0.35s var(--ease-out) both;
 }
-.stagger > *:nth-child(1) { animation-delay: 0.04s; }
-.stagger > *:nth-child(2) { animation-delay: 0.10s; }
-.stagger > *:nth-child(3) { animation-delay: 0.16s; }
-.stagger > *:nth-child(4) { animation-delay: 0.22s; }
-.stagger > *:nth-child(5) { animation-delay: 0.28s; }
-.stagger > *:nth-child(6) { animation-delay: 0.34s; }
-.stagger > *:nth-child(7) { animation-delay: 0.40s; }
-.stagger > *:nth-child(8) { animation-delay: 0.46s; }
-.stagger > *:nth-child(n + 9) { animation-delay: 0.5s; }
+.stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger > *:nth-child(2) { animation-delay: 0.06s; }
+.stagger > *:nth-child(3) { animation-delay: 0.10s; }
+.stagger > *:nth-child(4) { animation-delay: 0.14s; }
+.stagger > *:nth-child(5) { animation-delay: 0.18s; }
+.stagger > *:nth-child(6) { animation-delay: 0.22s; }
+.stagger > *:nth-child(7) { animation-delay: 0.26s; }
+.stagger > *:nth-child(8) { animation-delay: 0.30s; }
+.stagger > *:nth-child(n + 9) { animation-delay: 0.32s; }
 
 /* ===========================================================
    POHYB GLYFŮ (src/components/glyphs.jsx)

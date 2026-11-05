@@ -31,9 +31,9 @@ function saveLang(id) {
 export const DICT = {
   // ---- Rozcestník (Home) ----
   'home.tagline': {
-    en: 'Pick where you’re headed today.',
-    cs: 'Vyber si, kam se dnes pustíš.',
-    ru: 'Выбери, куда сегодня.',
+    en: 'Log hard. Climb the ranks.',
+    cs: 'Makej. Zapisuj. Stoupej v rankách.',
+    ru: 'Тренируйся. Записывай. Расти в рангах.',
   },
   'home.training': { en: 'Training', cs: 'Trénink', ru: 'Тренировка' },
   'home.training.sub': {

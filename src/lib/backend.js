@@ -55,7 +55,16 @@ function load(key, fallback) {
   }
 }
 function save(key, value) {
-  localStorage.setItem(key, JSON.stringify(value))
+  const raw = JSON.stringify(value)
+  try {
+    localStorage.setItem(key, raw)
+  } catch {
+    // Plné úložiště (~5 MB) — nejvíc v něm zabírá cache GET odpovědí, kterou
+    // jde kdykoli stáhnout znovu. Uvolnit ji a zkusit ještě jednou; až pak
+    // nechat chybu projít k volajícímu.
+    clearCache()
+    localStorage.setItem(key, raw)
+  }
 }
 function makeId() {
   return 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
@@ -317,6 +326,8 @@ const apiAuth = {
     rememberGet('/auth/me', { user: data.user })
     const session = { user: data.user }
     emitChange(session)
+    // Tréninky, které čekaly kvůli vypršelému přihlášení, odejdou hned.
+    flushOutbox()
     return { data: { session }, error: null }
   },
   // Přihlášení / registrace Googlem — `credential` je ID token, který nám
@@ -331,6 +342,7 @@ const apiAuth = {
     rememberGet('/auth/me', { user: data.user })
     const session = { user: data.user }
     emitChange(session)
+    flushOutbox()
     return { data: { session }, error: null }
   },
   async logout() {
@@ -355,7 +367,10 @@ export async function deleteAccount(userId) {
   if (!LOCAL_MODE) {
     const { error } = await api('/auth/me', { method: 'DELETE' })
     if (error) return { error }
-    localStorage.removeItem(K_SPLITS_PREFIX + userId) // offline kopie splitů
+    // Kopie v telefonu: splity, rozdělaný trénink, fronta neodeslaných.
+    for (const k of [K_SPLITS_PREFIX, K_DRAFT_PREFIX, 'gymrat_outbox_']) {
+      localStorage.removeItem(k + userId)
+    }
     setToken(null)
     emitChange(null)
     return { error: null }
@@ -373,6 +388,7 @@ export async function deleteAccount(userId) {
     K_FOODLOG_PREFIX,
     K_GOALS_PREFIX,
     K_E1RM_PREFIX,
+    K_FORMRESET_PREFIX,
   ]) {
     localStorage.removeItem(prefix + userId)
   }
@@ -425,9 +441,13 @@ export async function updateProfile(userId, patch) {
 //  TRÉNINKY (workouts)
 // =============================================================
 
-// Datum jako "YYYY-MM-DD" (pro počítání série dní).
+// Datum jako "YYYY-MM-DD" v MÍSTNÍM čase telefonu (série dní, vážení,
+// míry). Přes toISOString se den počítal v UTC — vážení v 0:30 se u nás
+// zapsalo na včerejšek a přepsalo včerejší záznam.
 function dateKey(d) {
-  return new Date(d).toISOString().slice(0, 10)
+  if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) return d
+  const t = new Date(d)
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
 }
 // Rozdíl dvou dnů (b - a) v celých dnech.
 function dayDiff(a, b) {
@@ -523,7 +543,8 @@ export async function saveWorkout(userId, workout) {
     const e1rms = load(K_E1RM_PREFIX + userId, {}) // nejlepší odhad 1RM na cvik
     let prCount = 0
     for (const ex of workout.exercises) {
-      const working = ex.sets.filter((s) => !s.is_warmup)
+      // Jen série s opakováními — stejně jako /lifts na serveru.
+      const working = ex.sets.filter((s) => !s.is_warmup && Number(s.reps) > 0)
       const bestWeight = Math.max(0, ...working.map((s) => Number(s.weight) || 0))
       const bestE1rm = Math.max(0, ...working.map((s) => epley1RM(s.weight, s.reps)))
       if (bestWeight > (Number(lifts[ex.name]) || 0)) lifts[ex.name] = bestWeight
@@ -580,7 +601,10 @@ export async function saveWorkout(userId, workout) {
     exercises: workout.exercises,
   }
   const { data, error } = await api('/workouts', { method: 'POST', body })
-  if (error?.offline) return queueWorkout(userId, body)
+  // Bez `data.workout` přišlo něco jiného než odpověď serveru — typicky
+  // přihlašovací stránka Wi-Fi v posilovně (200 + HTML). Dřív to spadlo
+  // na `data.workout` a Finish zůstal viset na „Saving…".
+  if (error?.offline || (!error && !data?.workout)) return queueWorkout(userId, body)
   if (error) return { data: null, error }
   return {
     data: {
@@ -640,9 +664,19 @@ export function flushOutbox() {
   flushing = (async () => {
     let sent = 0
     for (const body of load(K_OUTBOX_PREFIX + me.id, [])) {
-      const { error } = await api('/workouts', { method: 'POST', body })
-      if (error?.offline) break // server pořád nejede — zkusí se příště
-      // Uloženo (nebo server trénink odmítl jako vadný — opakovat nemá smysl).
+      const { data, error } = await api('/workouts', { method: 'POST', body })
+      // Vypršelé přihlášení: trénink je v pořádku, jen ho teď nejde odeslat.
+      // Dřív se 401 brala jako „server ho odmítl" a fronta se vysypala —
+      // odcvičené tréninky zmizely. Po novém přihlášení odejdou samy.
+      if (error?.status === 401) break
+      // Bez statusu = server vůbec neodpověděl → zkusí se příště.
+      if (error?.offline && !error.status) break
+      // Server odpověděl, ale chybou (5xx) — tenhle trénink nechat ve frontě,
+      // jenže pokračovat dalším. Jeden vadný by jinak zablokoval všechny.
+      if (error?.offline) continue
+      // 200 bez tréninku = přihlašovací stránka Wi-Fi, ne server.
+      if (!error && !data?.workout) break
+      // Uloženo, nebo ho server odmítl jako vadný (4xx) — opakovat nemá smysl.
       const rest = load(K_OUTBOX_PREFIX + me.id, []).filter((w) => w.client_id !== body.client_id)
       save(K_OUTBOX_PREFIX + me.id, rest)
       if (!error) sent++
@@ -665,6 +699,9 @@ export function flushOutbox() {
 
 if (typeof window !== 'undefined' && !LOCAL_MODE) {
   window.addEventListener('online', () => flushOutbox())
+  // Vypršelé přihlášení → zpět na login. Draft i fronta tréninků zůstávají
+  // v telefonu (klíče podle id uživatele) a po přihlášení se vrátí / odešlou.
+  window.addEventListener('grind:unauthorized', () => emitChange(null))
 }
 
 // Porovná rank před a po přičtení XP (kvůli rank-up oslavě).
@@ -722,7 +759,8 @@ export async function deleteWorkout(userId, workoutId) {
     const list = load(K_WORKOUTS, [])
     const w = list.find((x) => x.id === workoutId && x.user_id === userId)
     if (!w) return { error: { message: 'Workout not found.' } }
-    save(K_WORKOUTS, list.filter((x) => x.id !== workoutId))
+    const remaining = list.filter((x) => x.id !== workoutId)
+    save(K_WORKOUTS, remaining)
 
     const profiles = load(K_PROFILES, {})
     const p = profiles[userId]
@@ -730,6 +768,28 @@ export async function deleteWorkout(userId, workoutId) {
       p.total_xp = Math.max(0, (p.total_xp || 0) - (w.xp_earned || 0))
       save(K_PROFILES, profiles)
     }
+
+    // Rekordy přepočítat ze zbylé historie — stejně jako v API režimu, kde
+    // se počítají z databáze. Dřív smazaný trénink s překlepem (500 kg)
+    // nechal rekord i splněný milník napořád a nový PR už nepadl.
+    const resets = load(K_FORMRESET_PREFIX + userId, {})
+    const lifts = {}
+    const e1rms = {}
+    for (const x of remaining) {
+      if (x.user_id !== userId) continue
+      for (const ex of x.exercises || []) {
+        if (resets[ex.name] && x.finished_at < resets[ex.name]) continue
+        for (const s of ex.sets || []) {
+          if (s.is_warmup || !(Number(s.reps) > 0)) continue
+          const wgt = Number(s.weight) || 0
+          if (wgt > (lifts[ex.name] || 0)) lifts[ex.name] = wgt
+          const e1 = Math.round(epley1RM(s.weight, s.reps))
+          if (e1 > (e1rms[ex.name] || 0)) e1rms[ex.name] = e1
+        }
+      }
+    }
+    save(K_LIFTS_PREFIX + userId, lifts)
+    save(K_E1RM_PREFIX + userId, e1rms)
     return { data: { removedXp: w.xp_earned || 0, totalXp: p?.total_xp ?? 0 }, error: null }
   }
   return api(`/workouts/${workoutId}`, { method: 'DELETE' })
@@ -996,11 +1056,31 @@ export async function deleteSplit(userId, splitId) {
 // =============================================================
 //  DRAFT — rozdělaný (neuložený) trénink, ať refresh nic neztratí
 // =============================================================
+// Draft se čte při každém otevření tréninku. Poškozený (cvik bez pole
+// sérií, starý formát) by shodil obrazovku pokaždé znovu — a tlačítko „+"
+// by vedlo do zdi. Takový draft radši zahodíme.
 export function loadDraft(userId) {
-  return load(K_DRAFT_PREFIX + userId, null)
+  const d = load(K_DRAFT_PREFIX + userId, null)
+  if (!d || typeof d !== 'object') return null
+  const ok =
+    Array.isArray(d.exercises) &&
+    d.exercises.every((ex) => ex && typeof ex.name === 'string' && Array.isArray(ex.sets)) &&
+    (d.started_at == null || Number.isFinite(Date.parse(d.started_at)))
+  if (!ok) {
+    clearDraft(userId)
+    return null
+  }
+  return d
 }
+// Volá se z efektu při každé změně série. Výjimka by tu znamenala bílou
+// obrazovku uprostřed tréninku (error boundary v appce není) — chybu
+// proto spolkneme; trénink na obrazovce běží dál a uloží se přes Finish.
 export function saveDraft(userId, draft) {
-  save(K_DRAFT_PREFIX + userId, draft)
+  try {
+    save(K_DRAFT_PREFIX + userId, draft)
+  } catch {
+    /* plné úložiště — viz save() */
+  }
 }
 export function clearDraft(userId) {
   localStorage.removeItem(K_DRAFT_PREFIX + userId)
