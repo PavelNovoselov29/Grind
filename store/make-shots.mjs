@@ -11,8 +11,10 @@ const SRC = process.argv[2]
 const OUT = process.argv[3]
 fs.mkdirSync(OUT, { recursive: true })
 
-// Sloupec appky v snímku prohlížeče (obsah má max-width 448 px a je na střed).
-const CROP = { left: 560, top: 0, width: 448, height: 735 }
+// Snímky z 1.0.18 jsou fotené rovnou ve viewportu sloupce appky
+// (448×735 při devicePixelRatio 3), takže výřez je celý obrázek.
+// Použití: node store/make-shots.mjs store/raw-1.0.18 store/shots
+const CROP = { left: 0, top: 0, width: 1344, height: 2205 }
 
 // Rozměry, které App Store přijímá pro iPhone.
 const SIZES = [
@@ -21,10 +23,12 @@ const SIZES = [
 ]
 
 const SHOTS = [
-  { file: 'screenshot-1789851759685-22.jpg', line1: 'Your split.', line2: 'Nothing to decide.' },
-  { file: 'screenshot-1789852088104-32.jpg', line1: 'Every kilo', line2: 'is a rank.' },
-  { file: 'screenshot-1789852142131-34.jpg', line1: 'Every lift', line2: 'has a ladder.' },
-  { file: 'screenshot-1789851875679-27.jpg', line1: 'Know what', line2: 'actually happened.' },
+  { file: 'home.png', line1: 'Your next workout.', line2: 'One tap away.' },
+  { file: 'workout.png', line1: 'Log every set.', line2: 'Beat last time.' },
+  { file: 'unilateral.png', line1: 'Left and right,', line2: 'logged apart.' },
+  { file: 'split.png', line1: 'Build your split.', line2: 'Your order.' },
+  { file: 'ranks.png', line1: 'Every workout', line2: 'climbs a rank.' },
+  { file: 'tutorial.png', line1: 'New here?', line2: 'It shows you how.' },
 ]
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -51,7 +55,7 @@ async function build(shot, size, index) {
     <text x="${padX}" y="${Math.round(headH * 0.42)}" font-family="Segoe UI, Arial, Helvetica, sans-serif"
           font-size="${titleSize}" font-weight="800" fill="#ffffff" letter-spacing="-1">${esc(shot.line1)}</text>
     <text x="${padX}" y="${Math.round(headH * 0.42 + titleSize * 1.18)}" font-family="Segoe UI, Arial, Helvetica, sans-serif"
-          font-size="${titleSize}" font-weight="800" fill="#FF6A1A" letter-spacing="-1">${esc(shot.line2)}</text>
+          font-size="${titleSize}" font-weight="800" fill="#5CB4FF" letter-spacing="-1">${esc(shot.line2)}</text>
   </svg>`
 
   // Zaoblené rohy snímku — maskou, ať to nevypadá jako nalepený obdélník.
