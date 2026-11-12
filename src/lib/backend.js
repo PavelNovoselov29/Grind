@@ -36,6 +36,7 @@ const K_FOODLOG_PREFIX = 'gymrat_foodlog_' // log snědených jídel
 const K_GOALS_PREFIX = 'gymrat_liftgoals_' // osobní milníky (cíle) u cviků
 const K_E1RM_PREFIX = 'gymrat_e1rm_' // nejlepší odhad 1RM na cvik (pro PR)
 const K_FORMRESET_PREFIX = 'gymrat_formreset_' // kdy se u cviku resetovala technika
+const K_LAYOUT_PREFIX = 'gymrat_routine_layout_' // pořadí a jednoruční cviky u vestavěných rutin
 
 // Cviky s vlastní vahou (klik, shyby…) — k objemu se u nich přičítá tělesná váha.
 const BW_EXERCISE_NAMES = new Set(
@@ -956,12 +957,43 @@ export async function getBestE1rms(userId) {
 export async function listRoutines(userId) {
   if (LOCAL_MODE) {
     const custom = load(K_ROUTINES_PREFIX + userId, [])
-    return { data: { defaults: DEFAULT_ROUTINES, custom }, error: null }
+    return { data: { defaults: withRoutineLayout(userId, DEFAULT_ROUTINES), custom }, error: null }
   }
   // API: vestavěné šablony + vlastní rutiny uživatele z databáze.
+  const defaults = withRoutineLayout(userId, DEFAULT_ROUTINES)
   const { data, error } = await api('/routines')
-  if (error) return { data: { defaults: DEFAULT_ROUTINES, custom: [] }, error }
-  return { data: { defaults: DEFAULT_ROUTINES, custom: data || [] }, error: null }
+  if (error) return { data: { defaults, custom: [] }, error }
+  return { data: { defaults, custom: data || [] }, error: null }
+}
+
+// Vestavěné rutiny (Upper / Lower) žijí v kódu, takže je nejde uložit jako
+// split. Uživatel si u nich ale chce přeskládat pořadí a označit jednoruční
+// cviky — to si držíme jako „rozložení" vedle: jen pořadí názvů a příznak.
+// Cviky samotné (série, opakování) dál určuje kód, ať se úprava plánu
+// v appce propíše i lidem, kteří si někdy přeházeli pořadí.
+// Rozložení je jen v telefonu — vestavěná rutina na serveru neexistuje.
+export function getRoutineLayout(userId, routineId) {
+  const all = load(K_LAYOUT_PREFIX + userId, {})
+  return Array.isArray(all?.[routineId]) ? all[routineId] : null
+}
+export function saveRoutineLayout(userId, routineId, layout) {
+  const all = load(K_LAYOUT_PREFIX + userId, {}) || {}
+  all[routineId] = layout.map((e) => ({ name: e.name, unilateral: !!e.unilateral }))
+  save(K_LAYOUT_PREFIX + userId, all)
+}
+export function withRoutineLayout(userId, routines) {
+  return routines.map((r) => {
+    const layout = userId ? getRoutineLayout(userId, r.id) : null
+    if (!layout) return r
+    const pos = new Map(layout.map((e, i) => [e.name, i]))
+    const uni = new Set(layout.filter((e) => e.unilateral).map((e) => e.name))
+    // Cvik, který v rozložení chybí (přibyl v kódu později), jde na konec
+    // ve svém původním pořadí — stabilní řazení to zajistí.
+    const exercises = [...r.exercises]
+      .sort((a, b) => (pos.get(a.name) ?? 1e6) - (pos.get(b.name) ?? 1e6))
+      .map((e) => ({ ...e, unilateral: uni.has(e.name) }))
+    return { ...r, exercises }
+  })
 }
 
 // Uloží novou vlastní rutinu (nebo přepíše stávající podle id).

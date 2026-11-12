@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, Outlet, useLocation, useNavigationType } from 
 import { useAuth } from './context/AuthContext'
 import BottomNav from './components/BottomNav'
 import Onboarding from './components/Onboarding'
+import Tutorial from './components/Tutorial'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Home from './pages/Home'
@@ -106,6 +107,8 @@ export default function App() {
 
       {/* Uvítací onboarding pro nový účet (sám se skryje, když už proběhl) */}
       <Onboarding />
+      {/* Průvodce appkou — nastoupí až po onboardingu, jednou na účet */}
+      <Tutorial />
     </>
   )
 }

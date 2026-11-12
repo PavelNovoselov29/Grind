@@ -11,7 +11,7 @@ import { MUSCLE_LABELS } from '../lib/exercises'
 import ExercisePicker from '../components/ExercisePicker'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { Gl } from '../components/glyphs'
-import { PlusIcon, TrashIcon, ChevronRight, XIcon } from '../components/icons'
+import { PlusIcon, TrashIcon, ChevronRight, XIcon, CheckIcon } from '../components/icons'
 
 export default function SplitEditor() {
   const { id } = useParams()
@@ -438,6 +438,27 @@ function DayCard({ day, index, total, accent, onRename, onMove, onRemove, onAddE
               />
               <span className="text-gray-500">reps</span>
             </div>
+
+            {/* Jednoruční cvik — každá strana jde v tréninku jako vlastní
+                série (1L, 1R…), ať se dají zapsat různá čísla pro každou ruku. */}
+            <button
+              onClick={() => setEx(i, { unilateral: !ex.unilateral })}
+              className="mt-2 ml-6 flex items-center gap-2 text-xs active:scale-95"
+              aria-pressed={!!ex.unilateral}
+            >
+              <span
+                className="flex h-4 w-4 items-center justify-center rounded border"
+                style={{
+                  borderColor: ex.unilateral ? accent : 'rgb(var(--color-line))',
+                  background: ex.unilateral ? accent : 'transparent',
+                }}
+              >
+                {ex.unilateral && <CheckIcon size={11} className="text-bg" />}
+              </span>
+              <span className={ex.unilateral ? 'font-semibold text-white' : 'text-gray-400'}>
+                Unilateral — each side separately
+              </span>
+            </button>
           </div>
         ))}
       </div>

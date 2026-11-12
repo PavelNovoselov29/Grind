@@ -8,6 +8,7 @@ import { downloadFile, workoutsToCSV, stamp } from '../lib/exportData'
 import { ChevronRight, CheckIcon } from '../components/icons'
 import { useI18n } from '../lib/i18n'
 import { Gl } from '../components/glyphs'
+import { replayTutorial } from '../lib/tutorial'
 
 export default function Settings() {
   const navigate = useNavigate()
@@ -110,6 +111,19 @@ export default function Settings() {
           })}
         </div>
         <p className="text-xs text-gray-500">{t('settings.theme.note')}</p>
+      </section>
+
+      {/* Průvodce appkou — kdo ho přeskočil, najde ho tady */}
+      <section className="space-y-3 animate-fade-up" style={{ animationDelay: '90ms' }}>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Help</h2>
+        <button
+          onClick={() => user && replayTutorial(user.id)}
+          className="card flex w-full items-center gap-3 text-left active:scale-[0.97]"
+        >
+          <Gl name="doc" size={20} />
+          <span className="flex-1 text-sm font-semibold text-white">Show how Grind works</span>
+          <ChevronRight size={16} className="text-gray-500" />
+        </button>
       </section>
 
       {/* Export dat */}

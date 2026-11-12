@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getProfile, listWorkouts, listSplits } from '../lib/backend'
+import { getProfile, listWorkouts, listSplits, withRoutineLayout } from '../lib/backend'
 import { DEFAULT_ROUTINES, routineTint } from '../lib/routines'
 import { pickNextRoutine } from '../lib/splits'
 import { isOwner } from '../lib/owner'
@@ -98,7 +98,7 @@ export default function Home() {
   const last = workouts[0]
 
   const next = data
-    ? pickNextRoutine({ owner, defaults: DEFAULT_ROUTINES, splits: data.splits, workouts })
+    ? pickNextRoutine({ owner, defaults: withRoutineLayout(user?.id, DEFAULT_ROUTINES), splits: data.splits, workouts })
     : null
 
   // Postupný nástup bloků — krátký, ať se dá hned ťuknout.

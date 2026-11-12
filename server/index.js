@@ -314,7 +314,7 @@ async function loadWorkouts(userId, workoutId) {
   const ids = workouts.map((w) => w.id)
   const rows = await q(
     `select we.workout_id, we.order_index, we.name as ex_name, we.note,
-            s.set_number, s.reps, s.weight, s.rir, s.is_warmup
+            s.set_number, s.reps, s.weight, s.rir, s.is_warmup, s.side
        from workout_exercises we
        left join sets s on s.workout_exercise_id=we.id
       where we.workout_id = any($1::uuid[])
@@ -343,6 +343,7 @@ async function loadWorkouts(userId, workoutId) {
         reps: Number(r.reps) || 0,
         rir: r.rir,
         is_warmup: r.is_warmup,
+        ...(r.side ? { side: r.side } : {}),
       })
     }
   }
@@ -386,6 +387,8 @@ function cleanExercises(raw) {
           reps: clampInt(s.reps, 0, 500),
           rir: s.rir == null || s.rir === '' ? null : clampInt(s.rir, 0, 20),
           is_warmup: !!s.is_warmup,
+          // Strana u jednoručního cviku. Cokoli jiného než L/R zahodíme.
+          side: s.side === 'L' || s.side === 'R' ? s.side : null,
         })),
     }))
 }
@@ -507,9 +510,9 @@ app.post('/workouts', requireAuth, h(async (req, res) => {
       for (let j = 0; j < ex.sets.length; j++) {
         const s = ex.sets[j]
         await c.query(
-          `insert into sets (workout_exercise_id, set_number, reps, weight, rir, is_warmup)
-           values ($1,$2,$3,$4,$5,$6)`,
-          [we.id, j + 1, s.reps, s.weight, s.rir, s.is_warmup]
+          `insert into sets (workout_exercise_id, set_number, reps, weight, rir, is_warmup, side)
+           values ($1,$2,$3,$4,$5,$6,$7)`,
+          [we.id, j + 1, s.reps, s.weight, s.rir, s.is_warmup, s.side]
         )
       }
     }
@@ -916,6 +919,8 @@ function cleanSplit(body) {
       muscle_group: String(e?.muscle_group || '').slice(0, 20),
       sets: Math.min(10, Math.max(1, Number(e?.sets) || 1)),
       reps: String(e?.reps || '').slice(0, 12),
+      // Jednoruční cvik (každá strana zvlášť) — trénink pak nabídne série L / P.
+      unilateral: !!e?.unilateral,
     })).filter((e) => e.name),
   }))
   return {

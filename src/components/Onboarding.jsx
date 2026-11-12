@@ -7,6 +7,7 @@ import { updateProfile, setNutritionGoal } from '../lib/backend'
 import { calcGoal } from '../lib/foods'
 import { DumbbellIcon, AppleIcon, TrophyIcon } from './icons'
 import { Gl } from './glyphs'
+import { notifyOnboarded } from '../lib/tutorial'
 
 function seen(userId) {
   try {
@@ -39,6 +40,8 @@ export default function Onboarding() {
       setNutritionGoal(user.id, calcGoal(w, mode))
     }
     setDismissed(true)
+    // Hned po onboardingu nastoupí průvodce appkou (components/Tutorial.jsx).
+    notifyOnboarded()
   }
 
   const goal = Number(weight) > 0 ? calcGoal(Number(weight), mode) : null

@@ -194,7 +194,7 @@ export default function Dashboard() {
             {s.days
               .filter((d) => d.exercises.length)
               .map((d, i) => {
-                const routine = { ...d, id: `${s.id}-${d.id}`, accent: s.accent }
+                const routine = { ...d, id: `${s.id}-${d.id}`, splitId: s.id, dayId: d.id, splitName: s.name, accent: s.accent }
                 return (
                   <SplitCard
                     key={routine.id}

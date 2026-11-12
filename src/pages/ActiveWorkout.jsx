@@ -18,6 +18,9 @@ import {
   clearDraft,
   getBestE1rms,
   getFormResets,
+  getSplit,
+  saveSplit,
+  saveRoutineLayout,
 } from '../lib/backend'
 import { epley1RM } from '../lib/xp'
 import { getRank } from '../lib/ranks'
@@ -41,6 +44,54 @@ import { ClockIcon, PlusIcon, CheckIcon, HistoryIcon, ChevronRight, TrashIcon } 
 import { useCountUp } from '../lib/useCountUp'
 
 const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
+
+// Jednoruční cvik: každá série je dvojice levá + pravá. Strany jdou za sebou
+// (1L, 1R, 2L, 2R), protože tak se reálně cvičí — obě ruce, pak pauza.
+const sidePair = (seed = {}) => [
+  { ...emptySet(), ...seed, side: 'L' },
+  { ...emptySet(), ...seed, side: 'R' },
+]
+const hasNumbers = (s) => !!(String(s.weight).trim() || String(s.reps).trim() || s.done)
+
+// Číslo série u jednoručního cviku: kolikátá je to série své strany („2L").
+function setLabel(sets, j) {
+  const side = sets[j].side
+  if (!side) return String(j + 1)
+  let n = 0
+  for (let k = 0; k <= j; k++) if (sets[k].side === side) n++
+  return `${n}${side}`
+}
+
+// Odkud trénink přišel, aby šlo změněné pořadí uložit zpátky: den vlastního
+// splitu, nebo vestavěná rutina (ta má rozložení jen v telefonu).
+function sourceOf(routine) {
+  if (!routine) return null
+  if (routine.splitId && routine.dayId) {
+    return { kind: 'split', splitId: routine.splitId, dayId: routine.dayId, label: routine.splitName || routine.name }
+  }
+  if (routine.builtin && routine.id) return { kind: 'builtin', routineId: routine.id, label: routine.name }
+  return null
+}
+
+// Seřadí cviky podle `order` (pole { name, unilateral }) a převezme z něj
+// příznak strany. Cviky, které v `order` nejsou, zůstanou na konci ve svém
+// pořadí — vynechaný cvik ze splitu nezmizí.
+function reorder(list, order) {
+  const pos = new Map(order.map((e, i) => [e.name, i]))
+  const uni = new Map(order.map((e) => [e.name, !!e.unilateral]))
+  return [...list]
+    .sort((a, b) => (pos.get(a.name) ?? 1e6) - (pos.get(b.name) ?? 1e6))
+    .map((e) => (uni.has(e.name) ? { ...e, unilateral: uni.get(e.name) } : e))
+}
+
+// Otisk rozložení — pořadí cviků a které jsou jednoruční. Porovnává se jen
+// přes cviky, které jsou na obou stranách: cvik přidaný nebo vyhozený jen
+// pro dnešek není „změna pořadí" a tlačítko kvůli němu nemá vyskakovat.
+const layoutKey = (list, keep) =>
+  list
+    .filter((e) => keep.has(e.name))
+    .map((e) => `${e.name}${e.unilateral ? '|u' : ''}`)
+    .join('\n')
 
 const XP_LABELS = {
   workout_completed: 'Workout completed',
@@ -99,20 +150,24 @@ function initialWorkout(routine, userId) {
       exercises: routine.exercises.map((ex) => {
         // Předepsaný počet sérií (min. 1) + cílový rozsah opakování jako nápověda.
         const count = Math.max(1, Number(ex.sets) || 1)
-        const sets = Array.from({ length: count }, () => ({
-          ...emptySet(),
-          target: ex.reps || '',
-        }))
+        const seed = { target: ex.reps || '' }
+        const sets = ex.unilateral
+          ? Array.from({ length: count }, () => sidePair(seed)).flat()
+          : Array.from({ length: count }, () => ({ ...emptySet(), ...seed }))
         return {
           exercise_id: ex.exercise_id,
           name: ex.name,
           muscle_group: ex.muscle_group,
+          ...(ex.unilateral ? { unilateral: true } : {}),
           sets,
         }
       }),
       startedAt: null,
       // Barva dne (Upper modrá / Lower červená) — obrazovka se jí obarví.
       accent: routine.accent || null,
+      source: sourceOf(routine),
+      // Výchozí rozložení — s ním se porovnává, jestli se pořadí změnilo.
+      baseline: routine.exercises.map((e) => ({ name: e.name, unilateral: !!e.unilateral })),
     }
   }
 
@@ -123,11 +178,13 @@ function initialWorkout(routine, userId) {
       startedAt: draft.started_at || null,
       // Rozdělaný trénink si barvu pamatuje, ať po návratu nezčerná.
       accent: draft.accent || null,
+      source: draft.source || null,
+      baseline: Array.isArray(draft.baseline) ? draft.baseline : null,
       // Přišel s rutinou, ale vyhrál draft → řekneme proč.
       resumed: !!routine,
     }
   }
-  return { name: 'Workout', exercises: [], startedAt: null, accent: null }
+  return { name: 'Workout', exercises: [], startedAt: null, accent: null, source: null, baseline: null }
 }
 
 export default function ActiveWorkout() {
@@ -144,6 +201,11 @@ export default function ActiveWorkout() {
   const startedAt = useRef(initial.current.startedAt || new Date().toISOString())
   // Barva dne se během tréninku nemění — čteme ji jednou z počátečního stavu.
   const accent = initial.current.accent
+  const source = initial.current.source
+  // Rozložení, se kterým se srovnává — po uložení do splitu se posune.
+  const [baseline, setBaseline] = useState(initial.current.baseline)
+  const [layoutSaved, setLayoutSaved] = useState(false)
+  const [savingLayout, setSavingLayout] = useState(false)
   // Které cviky už dnes zazářily PR (ať efekt nebliká pořád dokola).
   const prDone = useRef(new Set())
 
@@ -212,8 +274,8 @@ export default function ActiveWorkout() {
       clearDraft(userId)
       return
     }
-    saveDraft(userId, { name, exercises, started_at: startedAt.current, accent })
-  }, [userId, name, exercises, accent])
+    saveDraft(userId, { name, exercises, started_at: startedAt.current, accent, source, baseline })
+  }, [userId, name, exercises, accent, source, baseline])
 
   function readLifts() {
     try {
@@ -272,10 +334,84 @@ export default function ActiveWorkout() {
       return copy
     })
   }
+  // Přepne cvik mezi obouručním a jednoručním. Zapnutí ke každé sérii přidá
+  // druhou stranu (váhu převezme, opáčka ne — ty se zapisují zvlášť).
+  // Vypnutí nechá levou stranu jako obyčejnou sérii a pravou zahodí, jen
+  // když v ní nic není — vyplněná čísla se nikdy tiše neztratí.
+  function toggleUnilateral(i) {
+    setExercises((list) =>
+      list.map((ex, idx) => {
+        if (idx !== i) return ex
+        if (!ex.unilateral) {
+          const sets = ex.sets.flatMap((s) => [
+            { ...s, side: 'L' },
+            { ...emptySet(), weight: s.weight, target: s.target, side: 'R' },
+          ])
+          return { ...ex, unilateral: true, sets: sets.length ? sets : sidePair() }
+        }
+        const sets = ex.sets
+          .filter((s) => s.side !== 'R' || hasNumbers(s))
+          .map((s) => {
+            const copy = { ...s }
+            delete copy.side
+            return copy
+          })
+        const copy = { ...ex, sets: sets.length ? sets : [emptySet()] }
+        delete copy.unilateral
+        return copy
+      })
+    )
+  }
+
+  // Uloží současné pořadí (a jednoruční cviky) zpátky tam, odkud trénink
+  // přišel. Cviky přidané jen pro dnešek se do splitu nepřidávají a
+  // vynechané z něj nemizí — mění se jen pořadí a příznak strany.
+  async function saveLayout() {
+    if (!source) return
+    const current = exercises.map((e) => ({ name: e.name, unilateral: !!e.unilateral }))
+    setSavingLayout(true)
+    try {
+      if (source.kind === 'split') {
+        const { data: split, error } = await getSplit(user.id, source.splitId)
+        if (error || !split) throw new Error(error?.message || 'split not found')
+        const days = split.days.map((d) =>
+          d.id !== source.dayId ? d : { ...d, exercises: reorder(d.exercises, current) }
+        )
+        const { error: e2 } = await saveSplit(user.id, { ...split, days })
+        if (e2) throw new Error(e2.message)
+      } else {
+        saveRoutineLayout(user.id, source.routineId, reorder(baseline || [], current))
+      }
+      setBaseline((b) => reorder(b || [], current).map((e) => ({ name: e.name, unilateral: !!e.unilateral })))
+      setLayoutSaved(true)
+      haptic('success')
+      setTimeout(() => setLayoutSaved(false), 1800)
+    } catch (e) {
+      setNotice(`Couldn't save the order: ${e.message || 'try again'}`)
+    } finally {
+      setSavingLayout(false)
+    }
+  }
+
   function addSet(i) {
     setExercises((list) =>
       list.map((ex, idx) => {
         if (idx !== i) return ex
+        if (ex.unilateral) {
+          // Nová dvojice podědí čísla z poslední série své strany.
+          const seed = (side) => {
+            const l = [...ex.sets].reverse().find((s) => s.side === side)
+            return l ? { weight: l.weight, reps: l.reps } : {}
+          }
+          return {
+            ...ex,
+            sets: [
+              ...ex.sets,
+              { ...emptySet(), ...seed('L'), side: 'L' },
+              { ...emptySet(), ...seed('R'), side: 'R' },
+            ],
+          }
+        }
         // Nová série podědí váhu/opáčka z poslední (rychlejší zadávání).
         const last = ex.sets[ex.sets.length - 1]
         const seed = last
@@ -414,6 +550,7 @@ export default function ActiveWorkout() {
             weight: Number(s.weight) || 0,
             rir: s.rir === '' ? null : Number(s.rir),
             is_warmup: s.is_warmup,
+            ...(s.side ? { side: s.side } : {}),
           })),
       }))
       .filter((ex) => ex.sets.length > 0)
@@ -692,6 +829,15 @@ export default function ActiveWorkout() {
 
   const totalSets = exercises.reduce((n, ex) => n + ex.sets.length, 0)
   const doneSets = exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0)
+  // Změnilo se pořadí nebo jednoruční cviky proti splitu? Jen pak nabídneme
+  // uložení — srovnává se přes cviky, které jsou v obou seznamech.
+  const layoutChanged = (() => {
+    if (!source || !baseline) return false
+    const inBoth = new Set(
+      baseline.map((e) => e.name).filter((n) => exercises.some((e) => e.name === n))
+    )
+    return layoutKey(exercises, inBoth) !== layoutKey(baseline, inBoth)
+  })()
   // Série, do kterých už někdo něco napsal (i bez odškrtnutí) — o ty se
   // při zahození přijde taky.
   const filledSets = exercises.reduce(
@@ -946,6 +1092,21 @@ export default function ActiveWorkout() {
                       <span className={complete ? 'font-semibold text-success' : ''}>
                         {complete ? 'Done' : `${exDone}/${ex.sets.length} sets`}
                       </span>
+                      {/* Jednoruční cvik: série jdou zvlášť pro levou a pravou stranu. */}
+                      <button
+                        type="button"
+                        onClick={() => toggleUnilateral(i)}
+                        className="ml-2 rounded-full border px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide active:scale-95"
+                        style={
+                          ex.unilateral
+                            ? { borderColor: routineTint(accent, 0.7), color: routineTint(accent, 1), background: routineTint(accent, 0.12) }
+                            : { borderColor: 'rgb(var(--color-line))' }
+                        }
+                        aria-pressed={!!ex.unilateral}
+                        title="Unilateral — log left and right side separately"
+                      >
+                        {ex.unilateral ? 'L / R' : 'Unilateral'}
+                      </button>
                       {resets[ex.name] && (
                         <span className="ml-1.5 text-accent">
                           · from {new Date(resets[ex.name]).toLocaleDateString('en')}
@@ -1059,10 +1220,10 @@ export default function ActiveWorkout() {
                       className={`h-11 text-center text-sm font-bold tabular-nums active:scale-90 ${
                         s.done ? 'text-success' : 'text-gray-400'
                       }`}
-                      aria-label={`Delete set ${j + 1}`}
+                      aria-label={`Delete set ${setLabel(ex.sets, j)}`}
                       title="Tap to delete this set"
                     >
-                      {j + 1}
+                      {s.side ? <span className="text-xs">{setLabel(ex.sets, j)}</span> : j + 1}
                     </button>
 
                     {/* Previous — minulý výkon. Tap předvyplní, dlouhý stisk
@@ -1185,6 +1346,26 @@ export default function ActiveWorkout() {
               <CheckIcon size={20} />
               {saving ? 'Saving…' : 'Finish workout'}
             </button>
+            {/* Pořadí změněné během tréninku jde uložit do splitu, ať se
+                příště otevře rovnou takhle. Bez změny tu tlačítko nepřekáží. */}
+            {source && (layoutChanged || layoutSaved) && (
+              <button
+                onClick={saveLayout}
+                disabled={savingLayout || layoutSaved}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border py-2.5 text-sm font-semibold active:scale-95 disabled:opacity-80"
+                style={{ borderColor: routineTint(accent, 0.6), color: routineTint(accent, 1) }}
+              >
+                {layoutSaved ? (
+                  <>
+                    <Gl name="check" size={15} /> Saved to {source.label}
+                  </>
+                ) : (
+                  <>
+                    <Gl name="save" size={15} /> {savingLayout ? 'Saving…' : `Save this order to ${source.label}`}
+                  </>
+                )}
+              </button>
+            )}
             <button
               onClick={saveAsRoutine}
               className="w-full rounded-xl border border-line py-2.5 text-sm text-gray-300 active:scale-95"

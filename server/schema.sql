@@ -121,6 +121,10 @@ create table if not exists sets (
   completed_at         timestamptz not null default now()
 );
 
+-- Strana u jednoručního cviku (L / R), u obouručních null. Přibylo až
+-- v 1.0.18, proto alter — create table výš se u existující DB nespustí.
+alter table sets add column if not exists side text;
+
 -- -------------------------------------------------------------
 -- XP_EVENTS — historie získaných XP (audit)
 -- -------------------------------------------------------------

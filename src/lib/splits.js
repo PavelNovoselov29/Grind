@@ -129,7 +129,8 @@ export function pickNextRoutine({ owner, defaults = [], splits = [], workouts = 
     if (!days.length) continue
     const nextId = nextSplitDay({ ...s, days }, workouts)
     const day = days.find((d) => d.id === nextId) || days[0]
-    return { ...day, id: `${s.id}-${day.id}`, accent: s.accent, splitName: s.name, emoji: s.icon }
+    // splitId + dayId: trénink pak umí uložit změněné pořadí zpátky do splitu.
+    return { ...day, id: `${s.id}-${day.id}`, splitId: s.id, dayId: day.id, accent: s.accent, splitName: s.name, emoji: s.icon }
   }
   return null
 }

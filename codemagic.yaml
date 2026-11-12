@@ -155,5 +155,10 @@ workflows:
         # Connect → TestFlight → Groups.
         beta_groups:
           - Friends & Family
-        # Zatím se nepodává ke schválení do App Store — jen TestFlight (beta).
-        submit_to_app_store: false
+        # Od 1.0.18 se build po TestFlightu rovnou podává ke schválení do
+        # App Store. Po schválení Applem jde verze ven sama (AFTER_APPROVAL).
+        # Starší čekající podání se zruší, ať ve frontě nevisí dvě verze.
+        # Kdo chce jen TestFlight, přepne zpátky na false.
+        submit_to_app_store: true
+        release_type: AFTER_APPROVAL
+        cancel_previous_submissions: true
