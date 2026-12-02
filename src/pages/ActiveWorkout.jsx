@@ -108,11 +108,6 @@ function planFromWorkout(exercises, planDays) {
 
 // Otisk rozložení — které cviky, v jakém pořadí a které jsou jednoruční.
 const layoutKey = (list) => list.map((e) => `${e.name}${e.unilateral ? '|u' : ''}`).join('\n')
-const sameNames = (a, b) => {
-  const x = a.map((e) => e.name).sort().join('\n')
-  const y = b.map((e) => e.name).sort().join('\n')
-  return x === y
-}
 
 const XP_LABELS = {
   workout_completed: 'Workout completed',
@@ -858,7 +853,6 @@ export default function ActiveWorkout() {
   // Liší se dnešní trénink od plánu (pořadí, jednoruční, přidané nebo
   // vyhozené cviky)? Jen pak nabídneme uložení do splitu.
   const layoutChanged = !!source && !!baseline && exercises.length > 0 && layoutKey(exercises) !== layoutKey(baseline)
-  const exercisesChanged = layoutChanged && !sameNames(exercises, baseline)
   // Série, do kterých už někdo něco napsal (i bez odškrtnutí) — o ty se
   // při zahození přijde taky.
   const filledSets = exercises.reduce(
@@ -1384,11 +1378,9 @@ export default function ActiveWorkout() {
                 ) : (
                   <>
                     <Gl name="save" size={15} />{' '}
-                    {savingLayout
-                      ? 'Saving…'
-                      : exercisesChanged
-                        ? `Save these exercises to ${source.label}`
-                        : `Save this order to ${source.label}`}
+                    {/* Jeden text pro všechno — tlačítko ukládá cviky i pořadí
+                        najednou, ať nikoho nemate, že „order" uloží jen pořadí. */}
+                    {savingLayout ? 'Saving…' : `Save these exercises and order to ${source.label}`}
                   </>
                 )}
               </button>

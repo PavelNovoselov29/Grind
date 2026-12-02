@@ -302,7 +302,7 @@ function PreviewOrder() {
         className="flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold"
         style={{ borderColor: accent(0.6), color: accent(1) }}
       >
-        <Gl name="save" size={13} /> Save this order to Push
+        <Gl name="save" size={13} /> Save these exercises and order to Push
       </div>
     </Frame>
   )
