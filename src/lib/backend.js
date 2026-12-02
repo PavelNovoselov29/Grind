@@ -967,31 +967,63 @@ export async function listRoutines(userId) {
 }
 
 // Vestavěné rutiny (Upper / Lower) žijí v kódu, takže je nejde uložit jako
-// split. Uživatel si u nich ale chce přeskládat pořadí a označit jednoruční
-// cviky — to si držíme jako „rozložení" vedle: jen pořadí názvů a příznak.
-// Cviky samotné (série, opakování) dál určuje kód, ať se úprava plánu
-// v appce propíše i lidem, kteří si někdy přeházeli pořadí.
+// split. Uživatel si u nich ale upravuje složení — pořadí, jednoruční cviky,
+// přidané a vyhozené cviky — a to si držíme jako „rozložení" vedle.
+// Cviky, které v kódu jsou, si berou série a opáčka dál z kódu, ať se
+// úprava plánu v appce propíše i lidem, kteří si rutinu upravili.
 // Rozložení je jen v telefonu — vestavěná rutina na serveru neexistuje.
+//
+// Tvar: { items: [{ name, unilateral, exercise_id, muscle_group, sets, reps }],
+//         removed: [název, …] }. Starší verze ukládala jen pole
+// [{ name, unilateral }] (jen pořadí) — to čteme dál jako items bez removed.
 export function getRoutineLayout(userId, routineId) {
   const all = load(K_LAYOUT_PREFIX + userId, {})
-  return Array.isArray(all?.[routineId]) ? all[routineId] : null
+  const raw = all?.[routineId]
+  if (Array.isArray(raw)) return { items: raw, removed: [] }
+  if (raw && Array.isArray(raw.items)) return { items: raw.items, removed: raw.removed || [] }
+  return null
 }
-export function saveRoutineLayout(userId, routineId, layout) {
+export function saveRoutineLayout(userId, routineId, items, removedNow = []) {
   const all = load(K_LAYOUT_PREFIX + userId, {}) || {}
-  all[routineId] = layout.map((e) => ({ name: e.name, unilateral: !!e.unilateral }))
+  const prev = getRoutineLayout(userId, routineId)
+  const names = new Set(items.map((e) => e.name))
+  // Vyhozené cviky se sčítají přes tréninky; cvik vrácený zpátky z nich zmizí.
+  const removed = [...new Set([...(prev?.removed || []), ...removedNow])].filter((n) => !names.has(n))
+  all[routineId] = {
+    items: items.map((e) => ({
+      name: e.name,
+      unilateral: !!e.unilateral,
+      ...(e.exercise_id != null ? { exercise_id: e.exercise_id } : {}),
+      ...(e.muscle_group ? { muscle_group: e.muscle_group } : {}),
+      ...(e.sets != null ? { sets: e.sets } : {}),
+      ...(e.reps ? { reps: e.reps } : {}),
+    })),
+    removed,
+  }
   save(K_LAYOUT_PREFIX + userId, all)
 }
 export function withRoutineLayout(userId, routines) {
   return routines.map((r) => {
     const layout = userId ? getRoutineLayout(userId, r.id) : null
     if (!layout) return r
-    const pos = new Map(layout.map((e, i) => [e.name, i]))
-    const uni = new Set(layout.filter((e) => e.unilateral).map((e) => e.name))
-    // Cvik, který v rozložení chybí (přibyl v kódu později), jde na konec
-    // ve svém původním pořadí — stabilní řazení to zajistí.
-    const exercises = [...r.exercises]
-      .sort((a, b) => (pos.get(a.name) ?? 1e6) - (pos.get(b.name) ?? 1e6))
-      .map((e) => ({ ...e, unilateral: uni.has(e.name) }))
+    const fromCode = new Map(r.exercises.map((e) => [e.name, e]))
+    const removed = new Set(layout.removed)
+    const listed = new Set(layout.items.map((e) => e.name))
+    const exercises = layout.items
+      .map((it) => {
+        const code = fromCode.get(it.name)
+        if (code) return { ...code, unilateral: !!it.unilateral }
+        // Cvik přidaný uživatelem — bez exercise_id (starý formát) ho nemáme jak spustit.
+        if (it.exercise_id == null) return null
+        const { unilateral, ...rest } = it
+        return { ...rest, unilateral: !!unilateral }
+      })
+      .filter(Boolean)
+    // Cvik, který v rozložení chybí a uživatel ho nevyhodil (přibyl v kódu
+    // později), jde na konec ve svém původním pořadí.
+    for (const e of r.exercises) {
+      if (!listed.has(e.name) && !removed.has(e.name)) exercises.push({ ...e, unilateral: false })
+    }
     return { ...r, exercises }
   })
 }

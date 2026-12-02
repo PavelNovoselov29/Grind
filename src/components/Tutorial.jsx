@@ -52,8 +52,8 @@ const STEPS = [
   },
   {
     glyph: 'save',
-    title: 'Change the order, keep it',
-    text: 'Move exercises up or down with the arrows — in the split editor or during a workout. Changed the order mid-workout? Tap “Save this order” and next time it opens that way.',
+    title: 'Change your day, keep it',
+    text: 'Move exercises up or down with the arrows — in the split editor or during a workout. Reordered, added or removed exercises mid-workout? Tap the save button under “Finish workout” and next time the day opens that way.',
     Preview: PreviewOrder,
   },
   {

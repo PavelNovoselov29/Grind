@@ -73,25 +73,46 @@ function sourceOf(routine) {
   return null
 }
 
-// Seřadí cviky podle `order` (pole { name, unilateral }) a převezme z něj
-// příznak strany. Cviky, které v `order` nejsou, zůstanou na konci ve svém
-// pořadí — vynechaný cvik ze splitu nezmizí.
-function reorder(list, order) {
-  const pos = new Map(order.map((e, i) => [e.name, i]))
-  const uni = new Map(order.map((e) => [e.name, !!e.unilateral]))
-  return [...list]
-    .sort((a, b) => (pos.get(a.name) ?? 1e6) - (pos.get(b.name) ?? 1e6))
-    .map((e) => (uni.has(e.name) ? { ...e, unilateral: uni.get(e.name) } : e))
+// Kolik pracovních sérií cvik dnes měl — u jednoručního se pár L+R počítá
+// jako jedna série, stejně jako v plánu.
+function workSetCount(ex) {
+  const work = ex.sets.filter((s) => !s.is_warmup)
+  const n = ex.unilateral ? work.filter((s) => s.side !== 'R').length : work.length
+  return Math.max(1, n)
 }
 
-// Otisk rozložení — pořadí cviků a které jsou jednoruční. Porovnává se jen
-// přes cviky, které jsou na obou stranách: cvik přidaný nebo vyhozený jen
-// pro dnešek není „změna pořadí" a tlačítko kvůli němu nemá vyskakovat.
-const layoutKey = (list, keep) =>
-  list
-    .filter((e) => keep.has(e.name))
-    .map((e) => `${e.name}${e.unilateral ? '|u' : ''}`)
-    .join('\n')
+// Dnešní seznam cviků jako plán dne. Cvik, který v plánu už byl, si nechá
+// své předepsané série a opáčka (dnešní počet sérií plán nepřepisuje);
+// cvik přidaný dnes dostane počet sérií a cíl opáček z tréninku.
+// Tlačítko „Save" tak do splitu propíše pořadí, přidané i vyhozené cviky.
+// Dřív ukládalo jen pořadí: kdo si každý trénink přidal cvik a jiný vyhodil,
+// měl příště zase ten starý seznam (hlášeno u Loweru, prosinec 2026).
+function planFromWorkout(exercises, planDays) {
+  const byName = new Map((planDays || []).map((e) => [e.name, e]))
+  return exercises.map((ex) => {
+    const base = byName.get(ex.name)
+    const entry = base
+      ? { ...base }
+      : {
+          exercise_id: ex.exercise_id,
+          name: ex.name,
+          muscle_group: ex.muscle_group,
+          sets: workSetCount(ex),
+          ...(ex.sets.find((s) => s.target)?.target ? { reps: ex.sets.find((s) => s.target).target } : {}),
+        }
+    if (ex.unilateral) entry.unilateral = true
+    else delete entry.unilateral
+    return entry
+  })
+}
+
+// Otisk rozložení — které cviky, v jakém pořadí a které jsou jednoruční.
+const layoutKey = (list) => list.map((e) => `${e.name}${e.unilateral ? '|u' : ''}`).join('\n')
+const sameNames = (a, b) => {
+  const x = a.map((e) => e.name).sort().join('\n')
+  const y = b.map((e) => e.name).sort().join('\n')
+  return x === y
+}
 
 const XP_LABELS = {
   workout_completed: 'Workout completed',
@@ -363,26 +384,31 @@ export default function ActiveWorkout() {
     )
   }
 
-  // Uloží současné pořadí (a jednoruční cviky) zpátky tam, odkud trénink
-  // přišel. Cviky přidané jen pro dnešek se do splitu nepřidávají a
-  // vynechané z něj nemizí — mění se jen pořadí a příznak strany.
+  // Uloží dnešní složení tréninku zpátky tam, odkud přišel: pořadí,
+  // jednoruční cviky, přidané i vyhozené cviky. Příště se den otevře takhle.
   async function saveLayout() {
     if (!source) return
-    const current = exercises.map((e) => ({ name: e.name, unilateral: !!e.unilateral }))
+    if (exercises.length === 0) return
     setSavingLayout(true)
     try {
       if (source.kind === 'split') {
         const { data: split, error } = await getSplit(user.id, source.splitId)
         if (error || !split) throw new Error(error?.message || 'split not found')
+        if (!split.days.some((d) => d.id === source.dayId)) throw new Error('day not found in the split')
         const days = split.days.map((d) =>
-          d.id !== source.dayId ? d : { ...d, exercises: reorder(d.exercises, current) }
+          d.id !== source.dayId ? d : { ...d, exercises: planFromWorkout(exercises, d.exercises) }
         )
         const { error: e2 } = await saveSplit(user.id, { ...split, days })
         if (e2) throw new Error(e2.message)
       } else {
-        saveRoutineLayout(user.id, source.routineId, reorder(baseline || [], current))
+        // Vestavěná rutina žije v kódu — do telefonu jde celé dnešní složení
+        // a seznam cviků, které uživatel vyhodil (viz backend withRoutineLayout).
+        const removed = (baseline || [])
+          .map((e) => e.name)
+          .filter((n) => !exercises.some((e) => e.name === n))
+        saveRoutineLayout(user.id, source.routineId, planFromWorkout(exercises, []), removed)
       }
-      setBaseline((b) => reorder(b || [], current).map((e) => ({ name: e.name, unilateral: !!e.unilateral })))
+      setBaseline(exercises.map((e) => ({ name: e.name, unilateral: !!e.unilateral })))
       setLayoutSaved(true)
       haptic('success')
       setTimeout(() => setLayoutSaved(false), 1800)
@@ -829,15 +855,10 @@ export default function ActiveWorkout() {
 
   const totalSets = exercises.reduce((n, ex) => n + ex.sets.length, 0)
   const doneSets = exercises.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0)
-  // Změnilo se pořadí nebo jednoruční cviky proti splitu? Jen pak nabídneme
-  // uložení — srovnává se přes cviky, které jsou v obou seznamech.
-  const layoutChanged = (() => {
-    if (!source || !baseline) return false
-    const inBoth = new Set(
-      baseline.map((e) => e.name).filter((n) => exercises.some((e) => e.name === n))
-    )
-    return layoutKey(exercises, inBoth) !== layoutKey(baseline, inBoth)
-  })()
+  // Liší se dnešní trénink od plánu (pořadí, jednoruční, přidané nebo
+  // vyhozené cviky)? Jen pak nabídneme uložení do splitu.
+  const layoutChanged = !!source && !!baseline && exercises.length > 0 && layoutKey(exercises) !== layoutKey(baseline)
+  const exercisesChanged = layoutChanged && !sameNames(exercises, baseline)
   // Série, do kterých už někdo něco napsal (i bez odškrtnutí) — o ty se
   // při zahození přijde taky.
   const filledSets = exercises.reduce(
@@ -1346,8 +1367,9 @@ export default function ActiveWorkout() {
               <CheckIcon size={20} />
               {saving ? 'Saving…' : 'Finish workout'}
             </button>
-            {/* Pořadí změněné během tréninku jde uložit do splitu, ať se
-                příště otevře rovnou takhle. Bez změny tu tlačítko nepřekáží. */}
+            {/* Změny z tréninku (pořadí, přidané/vyhozené cviky) jde uložit
+                do splitu, ať se příště otevře rovnou takhle. Bez změny tu
+                tlačítko nepřekáží. */}
             {source && (layoutChanged || layoutSaved) && (
               <button
                 onClick={saveLayout}
@@ -1361,7 +1383,12 @@ export default function ActiveWorkout() {
                   </>
                 ) : (
                   <>
-                    <Gl name="save" size={15} /> {savingLayout ? 'Saving…' : `Save this order to ${source.label}`}
+                    <Gl name="save" size={15} />{' '}
+                    {savingLayout
+                      ? 'Saving…'
+                      : exercisesChanged
+                        ? `Save these exercises to ${source.label}`
+                        : `Save this order to ${source.label}`}
                   </>
                 )}
               </button>
