@@ -1,21 +1,30 @@
 // =============================================================
 //  DETAIL CVIKU — všechno o jednom cviku na jedné obrazovce:
 //   • osobní rekordy (nejtěžší váha, nejlepší odhad 1RM, objem)
-//   • aktuální titul a celý žebříček milníků
+//   • rank cviku: kde jsi, kolik chybí do dalšího a celý žebříček
+//     (u stroje se závažím i nastavení plného zásobníku)
 //   • historie: co jsi u cviku dělal trénink po tréninku
 //
-//  Otevírá se klikem na cvik v Milnících (/exercise/:name).
+//  Otevírá se ze Stats → Strength (/exercise/:name).
 // =============================================================
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { listWorkouts, getLiftGoals } from '../lib/backend'
+import {
+  listWorkouts,
+  getBestLifts,
+  getExerciseSettings,
+  saveExerciseSetting,
+  listExercises,
+} from '../lib/backend'
 import { epley1RM } from '../lib/xp'
-import { ladderProgress } from '../lib/milestones'
-import { Ladder, RankEmblem } from '../components/LiftMilestones'
+import { EXERCISES } from '../lib/exercises'
+import { fmtKg, canBeStack, rankInfo } from '../lib/exerciseRanks'
+import { ownerStackHint } from '../lib/owner'
+import { RankBadge, RankName, RankLadder, StackSheet } from '../components/ExerciseRank'
 import { ChevronRight, TrophyIcon, DumbbellIcon, ChartIcon } from '../components/icons'
 
-const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
+const kg = (n) => String(Math.round(n * 100) / 100)
 
 // Ze seznamu tréninků vytáhne jen ty, kde se cvik objevil, a zploští je
 // na { date, sets, topWeight, topE1rm, volume }.
@@ -53,17 +62,31 @@ export default function ExerciseDetail() {
   const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const navigate = useNavigate()
   const [workouts, setWorkouts] = useState([])
-  const [goal, setGoal] = useState(null)
+  const [best, setBest] = useState(0)
+  const [setting, setSetting] = useState(null)
+  const [meta, setMeta] = useState(() => EXERCISES.find((e) => e.name === name) || null)
+  const [editStack, setEditStack] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!userId) return
-    Promise.all([listWorkouts(userId), getLiftGoals(userId)]).then(([w, goals]) => {
-      setWorkouts(w.data || [])
-      setGoal((goals || []).find((g) => g.exercise === name) || null)
-      setLoading(false)
-    })
+    Promise.all([listWorkouts(userId), getBestLifts(userId), getExerciseSettings(userId), listExercises()]).then(
+      ([w, lifts, settings, lib]) => {
+        setWorkouts(w.data || [])
+        setBest(Number(lifts?.[name]) || 0)
+        setSetting(settings?.[name] || null)
+        const m = (lib.data || []).find((e) => e.name === name)
+        if (m) setMeta(m)
+        setLoading(false)
+      }
+    )
   }, [userId, name])
+
+  async function saveStack(next) {
+    setSetting(next)
+    setEditStack(false)
+    await saveExerciseSetting(userId, name, next)
+  }
 
   const sessions = useMemo(() => historyFor(workouts, name), [workouts, name])
 
@@ -92,7 +115,11 @@ export default function ExerciseDetail() {
 
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
 
-  const progress = goal ? ladderProgress(goal, pb.weight) : null
+  // Vlastní cvik bez záznamu v knihovně se bere jako volná váha.
+  const ex = meta || { name, equipment: 'barbell' }
+  // Rank jde ze stejné „nejlepší váhy" jako v tréninku (respektuje form reset).
+  const info = rankInfo(ex, setting, best || pb.weight)
+  const prog = info.progress
 
   return (
     <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
@@ -127,12 +154,10 @@ export default function ExerciseDetail() {
               {pb.weightDate ? new Date(pb.weightDate).toLocaleDateString('en') : 'lift it once'}
             </p>
           </div>
-          {progress?.current && (
+          {prog?.rank && (
             <div className="ml-auto flex items-center gap-2">
-              <span className="text-right text-xs font-black tracking-[0.08em] text-white">
-                {progress.current.title}
-              </span>
-              <RankEmblem tier={progress.current} size={48} />
+              <RankName rank={prog.rank} className="text-right text-xs" />
+              <RankBadge rank={prog.rank} size={48} glow />
             </div>
           )}
         </div>
@@ -156,39 +181,84 @@ export default function ExerciseDetail() {
         </div>
       </section>
 
-      {/* ---- Milníky ---- */}
-      {progress ? (
-        <section className="card animate-fade-up" style={{ animationDelay: '60ms' }}>
+      {/* ---- Rank cviku ---- */}
+      {info.kind === 'none' ? (
+        <p className="rounded-2xl border border-dashed border-line p-4 text-center text-xs text-gray-500 animate-fade-up">
+          Assisted machines aren’t ranked — less assistance is the progress here.
+        </p>
+      ) : info.needsStack ? (
+        <button
+          onClick={() => setEditStack(true)}
+          className="card tap tap-soft flex w-full items-center gap-4 text-left animate-fade-up"
+          style={{ animationDelay: '60ms' }}
+        >
+          <RankBadge locked size={52} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-white">Unlock ranks for this machine</span>
+            <span className="mt-0.5 block text-xs leading-snug text-gray-400">
+              Every stack is different. Tell us the full stack and your nine ranks scale to it.
+            </span>
+          </span>
+          <span className="text-sm font-bold text-accent">Set</span>
+        </button>
+      ) : (
+        <section
+          className="card overflow-hidden animate-fade-up"
+          style={{
+            animationDelay: '60ms',
+            borderColor: prog.rank ? `${prog.rank.color}44` : undefined,
+            background: prog.rank
+              ? `radial-gradient(120% 80% at 100% 0%, ${prog.rank.color}1f, rgb(var(--color-card)) 60%)`
+              : undefined,
+          }}
+        >
           <div className="flex items-baseline justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-500">
-              Ladder
-            </p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-500">Rank</p>
             <p className="text-[11px] text-gray-500">
-              {progress.clearedCount}/{progress.total} claimed · goal {goal.goalWeight} kg
+              {info.kind === 'stack' ? `Full stack ${fmtKg(info.fullStack)} kg` : 'Free weight scale'}
             </p>
           </div>
 
-          {progress.next && (
-            <p className="mt-2 text-sm text-gray-300">
-              <span className="font-black tabular-nums text-white">{progress.toGo} kg</span> to the{' '}
-              {progress.next.weight} kg step
-              {progress.nextRank && (
-                <span className="block text-xs text-gray-500">
-                  {progress.toRank} kg more to{' '}
-                  <span className="font-black tracking-wide" style={{ color: progress.nextRank.color }}>
-                    {progress.nextRank.title}
-                  </span>
-                </span>
-              )}
-            </p>
-          )}
+          <div className="mt-3 flex items-center gap-4">
+            <RankBadge rank={prog.rank} locked={!prog.rank} size={64} glow />
+            <div className="min-w-0 flex-1">
+              <RankName rank={prog.rank} className="text-xl" />
+              <p className="mt-1 text-sm text-gray-300">
+                {prog.maxed ? (
+                  'Top 1%. Nothing above this.'
+                ) : (
+                  <>
+                    <span className="font-black tabular-nums text-white">{fmtKg(prog.toNext)} kg</span> to{' '}
+                    <span className="font-bold" style={{ color: prog.next.color }}>
+                      {prog.next.name}
+                    </span>{' '}
+                    <span className="text-gray-500">({fmtKg(prog.next.weight)} kg)</span>
+                  </>
+                )}
+              </p>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.07]">
+                <div
+                  className="h-full rounded-full transition-[width] duration-700"
+                  style={{
+                    width: `${prog.pct}%`,
+                    background: `linear-gradient(90deg, ${prog.rank?.color || '#6b7280'}, ${prog.next?.color || prog.rank?.color})`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
 
-          <Ladder ladder={progress.ladder} best={progress.best} next={progress.next} />
+          <RankLadder ladder={info.ladder} best={best || pb.weight} />
+
+          {canBeStack(ex) && (
+            <button
+              onClick={() => setEditStack(true)}
+              className="mt-3 w-full rounded-xl border border-line py-2.5 text-xs font-semibold text-gray-300 active:scale-[0.98]"
+            >
+              {info.kind === 'stack' ? 'Edit machine setup' : 'Machine setup'}
+            </button>
+          )}
         </section>
-      ) : (
-        <p className="rounded-2xl border border-dashed border-line p-4 text-center text-xs text-gray-500 animate-fade-up">
-          No goal set for this lift yet — add one in Stats → Strength to unlock its ladder.
-        </p>
       )}
 
       {/* ---- Historie ---- */}
@@ -226,6 +296,16 @@ export default function ExerciseDetail() {
             )
           })}
         </section>
+      )}
+
+      {editStack && (
+        <StackSheet
+          exercise={ex}
+          setting={setting}
+          suggested={ownerStackHint(user, name)}
+          onSave={saveStack}
+          onClose={() => setEditStack(false)}
+        />
       )}
     </div>
   )

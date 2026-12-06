@@ -169,6 +169,20 @@ create table if not exists splits (
 create index if not exists splits_user_idx on splits (user_id);
 
 -- -------------------------------------------------------------
+-- EXERCISE_SETTINGS — nastavení cviku pro ranky: stroj se závažím
+-- (plný zásobník, krok závaží) nebo přepnutý druh (stack / volná váha).
+-- -------------------------------------------------------------
+create table if not exists exercise_settings (
+  user_id     uuid not null references profiles (id) on delete cascade,
+  exercise    text not null,
+  kind        text,
+  full_stack  numeric,
+  step        numeric,
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, exercise)
+);
+
+-- -------------------------------------------------------------
 -- LIFT_GOALS — osobní milníky síly u cviku (kam se chci dostat)
 -- -------------------------------------------------------------
 create table if not exists lift_goals (

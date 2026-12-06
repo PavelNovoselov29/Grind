@@ -1,7 +1,8 @@
 // Statistiky — přepínání mezi grafy progresu a ranky síly u cviků.
 import { useState } from 'react'
 import ProgressCharts from '../components/ProgressCharts'
-import LiftMilestones from '../components/LiftMilestones'
+import ExerciseRanks from '../components/ExerciseRanks'
+import { RankSafe } from '../components/ExerciseRank'
 import BodyweightTracker from '../components/BodyweightTracker'
 import MeasurementsTracker from '../components/MeasurementsTracker'
 import { ChartIcon, DumbbellIcon, UserIcon } from '../components/icons'
@@ -56,7 +57,11 @@ export default function Stats() {
       {/* Klíč = aktivní záložka → obsah se při přepnutí plynule přehraje. */}
       <div key={tab} className="animate-fade-up">
         {tab === 'progres' && <ProgressCharts />}
-        {tab === 'sila' && <LiftMilestones />}
+        {tab === 'sila' && (
+          <RankSafe>
+            <ExerciseRanks />
+          </RankSafe>
+        )}
         {tab === 'telo' && (
           <div className="space-y-6">
             <BodyweightTracker />

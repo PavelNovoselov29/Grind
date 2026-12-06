@@ -1,9 +1,7 @@
 // Profil — rank, celkové XP, nejdelší série, odhlášení a zrušení účtu.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getProfile, deleteAccount, getNutritionGoal, getFoodLog, listWorkouts } from '../lib/backend'
-import Achievements from '../components/Achievements'
-import { computeAchievements } from '../lib/achievements'
+import { getProfile, deleteAccount, getNutritionGoal, getFoodLog } from '../lib/backend'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { Gl } from '../components/glyphs'
 import { useAuth } from '../context/AuthContext'
@@ -24,7 +22,6 @@ export default function Profile() {
   const [loading, setLoading] = useState(true) // než data dorazí
   const [error, setError] = useState('') // kdyby dotaz selhal
   const [kcalToday, setKcalToday] = useState(null) // { kcal, goal } pro řádek Výživy
-  const [workouts, setWorkouts] = useState(null) // historie pro odznaky
 
   useEffect(() => {
     if (!userId) return
@@ -35,7 +32,6 @@ export default function Profile() {
       setLoading(false)
     })
     // Historie pro odznaky za milníky (počítají se z ní, nic se neukládá).
-    listWorkouts(userId).then(({ data }) => setWorkouts(data || []))
     // Dnešní kalorie do řádku Výživy — jen doplněk, profil na ně nečeká.
     Promise.all([getNutritionGoal(userId), getFoodLog(userId)]).then(([g, f]) => {
       const d = new Date()
@@ -90,13 +86,6 @@ export default function Profile() {
           value={`${longest} ${(profile.longest_streak ?? 0) === 1 ? 'day' : 'days'}`}
         />
       </section>
-
-      {/* Odznaky za milníky — nahradily seznam tierů, který jen opakoval /ranks */}
-      {workouts && (
-        <div className="animate-fade-up" style={{ animationDelay: '140ms' }}>
-          <Achievements list={computeAchievements(workouts, profile)} />
-        </div>
-      )}
 
       {/* Výživa — z úvodní obrazovky a Dashboardu odešla (ty slouží tréninku),
           ale data i funkce zůstávají a jsou tady po ruce. */}

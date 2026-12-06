@@ -90,8 +90,8 @@ export default function Onboarding() {
                 sub="Sets, reps, RIR, PRs and progressive-overload targets." />
               <Feature icon={<AppleIcon size={20} />} title="Track your food"
                 sub="Calories & macros with a huge online food database." />
-              <Feature icon={<TrophyIcon size={20} />} title="Climb your own ladder"
-                sub="Every lift gets milestones — SHOW UP to OWN THE PIN." />
+              <Feature icon={<TrophyIcon size={20} />} title="Rank up every lift"
+                sub="Each exercise has its own ranks — Bronze all the way to the top 1%." />
             </div>
           </div>
         )}

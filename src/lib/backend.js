@@ -33,11 +33,12 @@ const K_BODYWEIGHT_PREFIX = 'gymrat_bodyweight_' // log tělesné váhy v čase
 const K_MEASURE_PREFIX = 'gymrat_measurements_' // míry těla (obvody) v čase
 const K_NUTRI_GOAL_PREFIX = 'gymrat_nutrition_goal_' // denní cíl kalorií + maker
 const K_FOODLOG_PREFIX = 'gymrat_foodlog_' // log snědených jídel
-const K_GOALS_PREFIX = 'gymrat_liftgoals_' // osobní milníky (cíle) u cviků
+const K_GOALS_PREFIX = 'gymrat_liftgoals_' // staré milníky (cíle) — už se nepoužívají, jen úklid při smazání účtu
 const K_E1RM_PREFIX = 'gymrat_e1rm_' // nejlepší odhad 1RM na cvik (pro PR)
 const K_FORMRESET_PREFIX = 'gymrat_formreset_' // kdy se u cviku resetovala technika
 const K_LAYOUT_PREFIX = 'gymrat_routine_layout_' // pořadí a jednoruční cviky u vestavěných rutin
 const K_SPLITPREF_PREFIX = 'gymrat_split_prefs_' // aktivní split + skrytý Upper/Lower
+const K_EXSET_PREFIX = 'gymrat_exercise_settings_' // stroj se závažím: plný zásobník, krok
 
 // Cviky s vlastní vahou (klik, shyby…) — k objemu se u nich přičítá tělesná váha.
 const BW_EXERCISE_NAMES = new Set(
@@ -370,7 +371,7 @@ export async function deleteAccount(userId) {
     const { error } = await api('/auth/me', { method: 'DELETE' })
     if (error) return { error }
     // Kopie v telefonu: splity, rozdělaný trénink, fronta neodeslaných.
-    for (const k of [K_SPLITS_PREFIX, K_DRAFT_PREFIX, K_SPLITPREF_PREFIX, K_LAYOUT_PREFIX, 'gymrat_outbox_']) {
+    for (const k of [K_SPLITS_PREFIX, K_DRAFT_PREFIX, K_SPLITPREF_PREFIX, K_LAYOUT_PREFIX, K_EXSET_PREFIX, 'gymrat_outbox_']) {
       localStorage.removeItem(k + userId)
     }
     setToken(null)
@@ -385,6 +386,7 @@ export async function deleteAccount(userId) {
     K_SPLITS_PREFIX,
     K_SPLITPREF_PREFIX,
     K_LAYOUT_PREFIX,
+    K_EXSET_PREFIX,
     K_DRAFT_PREFIX,
     K_BODYWEIGHT_PREFIX,
     K_MEASURE_PREFIX,
@@ -1397,42 +1399,42 @@ export async function deleteFood(userId, id) {
 }
 
 // =============================================================
-//  MILNÍKY SÍLY — osobní cíl u jednoho cviku (viz lib/milestones.js).
-//  Tvar: { exercise, startWeight, startReps, goalWeight, step }
+//  NASTAVENÍ CVIKU — stroj se závažím (plný zásobník, krok závaží)
+//  a případně přepnutý druh (stack / volná váha). Z toho se počítají
+//  ranky strojů (lib/exerciseRanks.js).
+//  Tvar: { [název cviku]: { kind, fullStack, step } }
 // =============================================================
-export async function getLiftGoals(userId) {
-  if (LOCAL_MODE) return load(K_GOALS_PREFIX + userId, [])
-  const { data } = await api('/lift-goals')
-  return data || []
+// V API režimu je kopie v telefonu vždy první: nastavení zásobníku se
+// zadává uprostřed tréninku a nesmí čekat na server (ani na nový server,
+// který tuhle cestu ještě nemá). Server je synchronizace mezi zařízeními.
+function cleanExSetting(x) {
+  const fullStack = Math.round(Math.min(1000, Math.max(0, Number(x?.fullStack) || 0)) * 100) / 100
+  const step = Math.round(Math.min(50, Math.max(0, Number(x?.step) || 0)) * 100) / 100
+  const kind = x?.kind === 'stack' || x?.kind === 'free' ? x.kind : null
+  return { kind, fullStack: fullStack || null, step: step || null }
 }
 
-export async function saveLiftGoal(userId, goal) {
-  const clean = {
-    exercise: String(goal.exercise || '').trim(),
-    startWeight: Number(goal.startWeight) || 0,
-    startReps: Number(goal.startReps) || 0,
-    goalWeight: Number(goal.goalWeight) || 0,
-    step: Math.max(1, Number(goal.step) || 10),
-  }
-  if (!clean.exercise || clean.goalWeight <= clean.startWeight) {
-    return { data: null, error: { message: 'Goal must be heavier than your current lift.' } }
-  }
-  if (LOCAL_MODE) {
-    const all = load(K_GOALS_PREFIX + userId, []).filter((g) => g.exercise !== clean.exercise)
-    all.push(clean)
-    save(K_GOALS_PREFIX + userId, all)
-    return { data: clean, error: null }
-  }
-  return api('/lift-goals', { method: 'PUT', body: clean })
+export async function getExerciseSettings(userId) {
+  const local = load(K_EXSET_PREFIX + userId, {}) || {}
+  if (LOCAL_MODE) return local
+  const { data, error } = await api('/exercise-settings')
+  if (error || !data || typeof data !== 'object') return local
+  // Server vyhrává, ale co je jen v telefonu (uložené bez spojení), zůstane.
+  const merged = { ...local, ...data }
+  save(K_EXSET_PREFIX + userId, merged)
+  return merged
 }
 
-export async function deleteLiftGoal(userId, exercise) {
-  if (LOCAL_MODE) {
-    save(
-      K_GOALS_PREFIX + userId,
-      load(K_GOALS_PREFIX + userId, []).filter((g) => g.exercise !== exercise)
-    )
-    return { data: { ok: true }, error: null }
-  }
-  return api(`/lift-goals/${encodeURIComponent(exercise)}`, { method: 'DELETE' })
+export async function saveExerciseSetting(userId, exercise, setting) {
+  const name = String(exercise || '').trim()
+  if (!name) return { error: { message: 'missing exercise' } }
+  const clean = cleanExSetting(setting)
+  const all = load(K_EXSET_PREFIX + userId, {}) || {}
+  all[name] = clean
+  save(K_EXSET_PREFIX + userId, all)
+  if (LOCAL_MODE) return { data: clean, error: null }
+  // Chyba serveru nevadí — v telefonu je uloženo a příště se pošle znovu
+  // s dalším uložením. Hlášku nevracíme, aby trénink nerušila.
+  await api('/exercise-settings', { method: 'PUT', body: { exercise: name, ...clean } })
+  return { data: clean, error: null }
 }

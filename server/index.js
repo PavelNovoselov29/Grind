@@ -775,6 +775,45 @@ app.delete('/lift-goals/:exercise', requireAuth, h(async (req, res) => {
 }))
 
 // =============================================================
+//  NASTAVENÍ CVIKU — plný zásobník stroje (ranky strojů se závažím)
+// =============================================================
+const num = (v, max) => {
+  const n = Number(v)
+  return Number.isFinite(n) && n > 0 ? Math.round(Math.min(max, n) * 100) / 100 : null
+}
+
+app.get('/exercise-settings', requireAuth, h(async (req, res) => {
+  const rows = await q(
+    'select exercise, kind, full_stack, step from exercise_settings where user_id=$1',
+    [req.user.id]
+  )
+  const map = {}
+  for (const r of rows) {
+    map[r.exercise] = {
+      kind: r.kind || null,
+      fullStack: r.full_stack == null ? null : Number(r.full_stack),
+      step: r.step == null ? null : Number(r.step),
+    }
+  }
+  res.json(map)
+}))
+
+app.put('/exercise-settings', requireAuth, h(async (req, res) => {
+  const b = req.body || {}
+  const exercise = String(b.exercise || '').trim().slice(0, 80)
+  if (!exercise) return res.status(400).json({ error: 'Missing exercise.' })
+  const kind = b.kind === 'stack' || b.kind === 'free' ? b.kind : null
+  await q(
+    `insert into exercise_settings (user_id, exercise, kind, full_stack, step, updated_at)
+     values ($1,$2,$3,$4,$5,now())
+     on conflict (user_id, exercise) do update
+       set kind=excluded.kind, full_stack=excluded.full_stack, step=excluded.step, updated_at=now()`,
+    [req.user.id, exercise, kind, num(b.fullStack, 1000), num(b.step, 50)]
+  )
+  res.json({ ok: true })
+}))
+
+// =============================================================
 //  JÍDLO — proxy na Open Food Facts (server-side, žádné CORS problémy,
 //  funguje i z desktopu file://). Vrací tvar { name, kcal, protein,
 //  carbs, fat } / 100 g, stejný jako lokální databáze potravin.

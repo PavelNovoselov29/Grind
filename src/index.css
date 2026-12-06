@@ -193,50 +193,6 @@ body {
   animation: pulseGlow 5s ease-in-out infinite;
 }
 
-/* ---- Milníky síly ---- */
-
-/* Nedobytý milník, na který právě útočíš — tichý pulz kolem tečky.
-   Barvu si komponenta dosadí přes --ms-glow, ať pulz ladí s tierem. */
-@keyframes milestonePulse {
-  0% {
-    box-shadow: 0 0 0 0 var(--ms-glow, rgba(255, 255, 255, 0.35));
-  }
-  70% {
-    box-shadow: 0 0 0 7px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-.ms-next {
-  animation: milestonePulse 2.6s ease-out infinite;
-}
-
-/* Pomalu rotující lesk na odznaku apexu (SOVEREIGN) — jediný titul,
-   který se „leskne", aby bylo vidět, že je jiné ligy. */
-@keyframes apexSheen {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-.apex-sheen::before {
-  content: '';
-  position: absolute;
-  inset: -60%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    rgba(255, 255, 255, 0.5) 30deg,
-    transparent 70deg,
-    transparent 360deg
-  );
-  animation: apexSheen 6s linear infinite;
-  pointer-events: none;
-}
-
 /* ---- Dopaminové efekty (čisté CSS, žádná knihovna) ---- */
 
 /* "Springy pop" — herní pocit odměny (odznak, checkmark). */
@@ -821,4 +777,31 @@ label {
   .tap-soft:active {
     transform: none;
   }
+}
+
+/* ---- RANK UP! v tréninku (components/ExerciseRank.jsx) ----
+   Nový odznak „dopadne" s přestřelem a nápis krátce probleskne. */
+.rank-up-badge {
+  display: inline-block;
+  transform: scale(0.2) rotate(-25deg);
+  opacity: 0;
+}
+.rank-up-badge.is-in {
+  animation: rankBadgeIn 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes rankBadgeIn {
+  0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+  60% { transform: scale(1.18) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.rank-up-title {
+  animation: rankTitleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  text-shadow: 0 0 24px rgb(255 255 255 / 0.35);
+}
+@keyframes rankTitleIn {
+  0% { transform: scale(1.6); opacity: 0; letter-spacing: 0.3em; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rank-up-badge, .rank-up-badge.is-in, .rank-up-title { animation: none; transform: none; opacity: 1; }
 }

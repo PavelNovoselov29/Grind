@@ -21,6 +21,10 @@ import {
   getSplit,
   saveSplit,
   saveRoutineLayout,
+  getBestLifts,
+  getExerciseSettings,
+  saveExerciseSetting,
+  listExercises,
 } from '../lib/backend'
 import { epley1RM } from '../lib/xp'
 import { getRank } from '../lib/ranks'
@@ -28,8 +32,10 @@ import { suggestProgression } from '../lib/progression'
 import { routineTint } from '../lib/routines'
 import ExercisePicker from '../components/ExercisePicker'
 import RankUpOverlay from '../components/RankUpOverlay'
-import { AchievementCoin } from '../components/Achievements'
-import { computeAchievements, newlyUnlocked, LEVEL_COLORS, LEVEL_NAMES } from '../lib/achievements'
+import { RankStrip, RankLadder, RankBadge as ExRankBadge, StackSheet, RankUpCelebration, RankSafe } from '../components/ExerciseRank'
+import { rankInfo, fmtKg } from '../lib/exerciseRanks'
+import { EXERCISES } from '../lib/exercises'
+import { ownerStackHint } from '../lib/owner'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import SessionReview from '../components/SessionReview'
@@ -118,6 +124,16 @@ function planFromWorkout(exercises, planDays) {
     return entry
   })
 }
+
+// U každého cviku jen nejvyšší povýšení z tréninku (Gold → Platinum →
+// Diamond v jednom tréninku je v souhrnu jeden řádek „Diamond").
+function latestRankUps(list) {
+  const best = new Map()
+  for (const u of list) if (!best.has(u.exercise) || u.index > best.get(u.exercise).index) best.set(u.exercise, u)
+  return [...best.values()]
+}
+// Stroj / kladka — jde mu nastavit zásobník nebo přepnout na kotouče.
+const canEditStack = (ex) => ex?.equipment === 'machine' || ex?.equipment === 'cable'
 
 // Otisk rozložení — které cviky, v jakém pořadí a které jsou jednoruční.
 const layoutKey = (list) => list.map((e) => `${e.name}${e.unilateral ? '|u' : ''}`).join('\n')
@@ -224,6 +240,8 @@ function initialWorkout(routine, userId) {
       accent: draft.accent || null,
       source: draft.source || null,
       baseline: Array.isArray(draft.baseline) ? draft.baseline : null,
+      // Povýšení oslavená v tomhle tréninku — reload je nesmí pustit znovu.
+      rankUps: Array.isArray(draft.rank_ups) ? draft.rank_ups : [],
       // Přišel s rutinou, ale vyhrál draft → řekneme proč.
       resumed: !!routine,
     }
@@ -289,8 +307,17 @@ export default function ActiveWorkout() {
   const [askUpdate, setAskUpdate] = useState(false)
   // Série ke smazání ({ i, j }) — vyplněná se maže až po potvrzení.
   const [askDeleteSet, setAskDeleteSet] = useState(null)
-  // Odznaky za milníky odemčené tímhle tréninkem (ukáže souhrn).
-  const [unlocks, setUnlocks] = useState([])
+  // RANKY CVIKŮ: nejlepší váha na cvik (před tréninkem), nastavení strojů
+  // (plný zásobník) a cviky z databáze kvůli vybavení (stroj / volná váha).
+  const [bestLifts, setBestLifts] = useState({})
+  const [exSettings, setExSettings] = useState({})
+  const [exLib, setExLib] = useState(() => new Map(EXERCISES.map((e) => [e.name, e])))
+  const [stackFor, setStackFor] = useState(null) // cvik, kterému se nastavuje zásobník
+  const [ladderOpen, setLadderOpen] = useState(null) // název cviku s rozbaleným žebříčkem
+  // Povýšení v tomhle tréninku: [{ exercise, from, to, weight, next }].
+  // Poslední se slaví, všechna ukáže souhrn. Drží se v draftu.
+  const [rankUps, setRankUps] = useState(() => initial.current.rankUps || [])
+  const [celebrate, setCelebrate] = useState(null)
   // Index cviku k odebrání (jen když má vyplněné série) nebo null.
   const [askRemoveEx, setAskRemoveEx] = useState(null)
   // Běžící pauza { endAt, total } nebo null — startuje ji odškrtnutí série.
@@ -309,6 +336,11 @@ export default function ActiveWorkout() {
       bestE1.current = m || {}
     })
     getFormResets(userId).then((m) => setResets(m || {}))
+    getBestLifts(userId).then((m) => setBestLifts(m || {}))
+    getExerciseSettings(userId).then((m) => setExSettings(m || {}))
+    listExercises().then(({ data }) => {
+      if (data?.length) setExLib(new Map(data.map((e) => [e.name, e])))
+    })
   }, [userId])
 
   // Perzistence draftu — kdykoli se trénink změní, ulož ho (přežije refresh).
@@ -321,8 +353,8 @@ export default function ActiveWorkout() {
       clearDraft(userId)
       return
     }
-    saveDraft(userId, { name, exercises, started_at: startedAt.current, accent, source, baseline })
-  }, [userId, name, exercises, accent, source, baseline])
+    saveDraft(userId, { name, exercises, started_at: startedAt.current, accent, source, baseline, rank_ups: rankUps })
+  }, [userId, name, exercises, accent, source, baseline, rankUps])
 
   function readLifts() {
     try {
@@ -537,6 +569,56 @@ export default function ActiveWorkout() {
     )
   }
 
+  // ---- Ranky cviků ----
+  // Cvik z knihovny (kvůli vybavení); vlastní cvik, který tam není, se bere
+  // jako volná váha.
+  const libEx = (ex) => exLib.get(ex.name) || { name: ex.name, equipment: 'barbell', muscle_group: ex.muscle_group }
+  // Nejtěžší pracovní série dneška (odškrtnutá, s opakováními), kromě
+  // série `skip` = [i, j].
+  function todayBest(ex, skip) {
+    let m = 0
+    ex.sets.forEach((s, k) => {
+      if (skip && skip[1] === k) return
+      if (s.done && !s.is_warmup && Number(s.reps) > 0) m = Math.max(m, Number(s.weight) || 0)
+    })
+    return m
+  }
+  const rankFor = (ex, extraBest = 0) =>
+    rankInfo(libEx(ex), exSettings[ex.name], Math.max(Number(bestLifts[ex.name]) || 0, todayBest(ex), extraBest))
+
+  // Odškrtnutá série překročila práh dalšího ranku → oslava hned teď, ne
+  // až po tréninku. Slaví se jen cviky, které už mají historii — první
+  // zápis cviku rank jen tiše přidělí (jinak by první trénink v appce
+  // byl jedna oslava za druhou).
+  function checkRankUp(i, j, weight) {
+    const ex = exercises[i]
+    const prior = Math.max(Number(bestLifts[ex.name]) || 0, todayBest(ex, [i, j]))
+    if (!(Number(bestLifts[ex.name]) > 0)) return
+    const before = rankInfo(libEx(ex), exSettings[ex.name], prior)
+    const after = rankInfo(libEx(ex), exSettings[ex.name], Math.max(prior, weight))
+    if (!before.progress || !after.progress) return
+    if (after.progress.index <= before.progress.index) return
+    const already = rankUps.filter((u) => u.exercise === ex.name).reduce((m, u) => Math.max(m, u.index), -1)
+    if (after.progress.index <= already) return
+    const up = {
+      exercise: ex.name,
+      index: after.progress.index,
+      from: before.progress.rank,
+      to: after.progress.rank,
+      weight,
+      next: after.progress.next,
+      at: Date.now(),
+    }
+    setRankUps((list) => [...list, up])
+    setCelebrate(up)
+  }
+
+  async function saveStack(ex, setting) {
+    setExSettings((m) => ({ ...m, [ex.name]: setting }))
+    setStackFor(null)
+    await saveExerciseSetting(user.id, ex.name, setting)
+  }
+
   // "The Check Moment" — odškrtnutí série.
   function toggleDone(i, j) {
     const set = exercises[i].sets[j]
@@ -549,6 +631,11 @@ export default function ActiveWorkout() {
     const exerciseDone = exercises[i].sets.every((s, k) => k === j || s.done)
     haptic(exerciseDone ? 'success' : 'medium')
     setRest(startRest())
+
+    // Nový rank u cviku? (pracovní série s opakováními)
+    if (!set.is_warmup && Number(set.reps) > 0 && Number(set.weight) > 0) {
+      checkRankUp(i, j, Number(set.weight))
+    }
 
     // Osobní rekord? Měří se ODHADEM 1RM (Epley), ne holou zátěží — stejně
     // jako rekordy při ukládání tréninku. Dřív se tu porovnávala jen váha,
@@ -654,12 +741,6 @@ export default function ActiveWorkout() {
       const savedId = data?.workout?.id
       const past = (all || []).filter((w) => w.id !== savedId)
       setReview(buildReview({ id: savedId, name, exercises: payload }, past))
-      // Odznaky za milníky: co tenhle trénink odemkl (rozdíl před / po).
-      const got = newlyUnlocked(computeAchievements(past, profile), computeAchievements(all || [], profile))
-      if (got.length) {
-        setUnlocks(got)
-        haptic('success')
-      }
     } catch {
       /* rozbor je bonus, ne nutnost */
     }
@@ -769,22 +850,30 @@ export default function ActiveWorkout() {
                 </p>
               )}
 
-              {/* Nově odemčené odznaky — nejvýš dva řádky, nikdy celá obrazovka */}
-              {unlocks.length > 0 && (
+              {/* Povýšení ranků u cviků v tomhle tréninku (nejvýš tři řádky). */}
+              {rankUps.length > 0 && (
                 <div className="mt-4 space-y-2 text-left animate-rise" style={{ animationDelay: '0.45s' }}>
-                  {unlocks.slice(0, 2).map((a) => (
-                    <div key={a.id} className="flex items-center gap-3 rounded-xl border border-line bg-card px-3 py-2">
-                      <AchievementCoin a={a} size={36} />
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">Unlocked</p>
-                        <p className="truncate text-sm font-bold text-white">
-                          {a.name} <span style={{ color: LEVEL_COLORS[a.level] }}>{a.single ? '' : LEVEL_NAMES[a.level]}</span>
-                        </p>
+                  {latestRankUps(rankUps)
+                    .slice(0, 3)
+                    .map((u) => (
+                      <div
+                        key={u.exercise}
+                        className="flex items-center gap-3 rounded-xl border px-3 py-2"
+                        style={{ borderColor: `${u.to.color}44`, background: `${u.to.color}10` }}
+                      >
+                        <ExRankBadge rank={u.to} size={34} />
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">Rank up</p>
+                          <p className="truncate text-sm font-bold text-white">
+                            {u.exercise} · <span style={{ color: u.to.color }}>{u.to.name}</span>
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                  {unlocks.length > 2 && (
-                    <p className="text-center text-xs text-gray-500">+{unlocks.length - 2} more in your profile</p>
+                    ))}
+                  {latestRankUps(rankUps).length > 3 && (
+                    <p className="text-center text-xs text-gray-500">
+                      +{latestRankUps(rankUps).length - 3} more rank ups
+                    </p>
                   )}
                 </div>
               )}
@@ -1059,6 +1148,21 @@ export default function ActiveWorkout() {
           může při cold startu serveru trvat i minutu) by tiše zmizely. */}
       {saving && <div className="fixed inset-0 z-40" aria-hidden="true" />}
 
+      {stackFor && (
+        <StackSheet
+          exercise={stackFor}
+          setting={exSettings[stackFor.name]}
+          suggested={ownerStackHint(user, stackFor.name)}
+          onSave={(setting) => saveStack(stackFor, setting)}
+          onClose={() => setStackFor(null)}
+        />
+      )}
+      {celebrate && (
+        <RankSafe key={celebrate.at}>
+          <RankUpCelebration up={celebrate} onDone={() => setCelebrate(null)} />
+        </RankSafe>
+      )}
+
       {/* Dokončení se změněným složením dne — uložit do splitu? */}
       {askUpdate && (
         <ConfirmSheet
@@ -1235,6 +1339,37 @@ export default function ActiveWorkout() {
                   </button>
                 </div>
               </div>
+
+              {/* Rank cviku — postup k dalšímu ranku. Ťuk rozbalí žebříček,
+                  u stroje bez zásobníku otevře jeho nastavení. */}
+              {(() => {
+                const info = rankFor(ex)
+                if (!info || info.kind === 'none') return null
+                const open = ladderOpen === ex.name && info.ladder
+                return (
+                  <RankSafe>
+                    <RankStrip
+                      info={info}
+                      onSetup={() => setStackFor(libEx(ex))}
+                      onOpen={() => setLadderOpen((n) => (n === ex.name ? null : ex.name))}
+                    />
+                    {open && (
+                      <div className="mt-1 rounded-xl border border-line px-1 pb-2 animate-fade-up">
+                        <RankLadder ladder={info.ladder} best={Math.max(Number(bestLifts[ex.name]) || 0, todayBest(ex))} />
+                        {info.kind === 'stack' || canEditStack(libEx(ex)) ? (
+                          <button
+                            type="button"
+                            onClick={() => setStackFor(libEx(ex))}
+                            className="mt-1 w-full py-1.5 text-center text-[11px] font-semibold text-gray-400"
+                          >
+                            {info.kind === 'stack' ? `Full stack ${fmtKg(info.fullStack)} kg · edit` : 'Machine setup'}
+                          </button>
+                        ) : null}
+                      </div>
+                    )}
+                  </RankSafe>
+                )
+              })()}
 
               {/* Návrh progresivního přetížení — tapem předvyplní prázdné série */}
               {suggestion && (
