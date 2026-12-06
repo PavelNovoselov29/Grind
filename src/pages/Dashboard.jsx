@@ -8,11 +8,19 @@ import {
   listSplits,
   pendingWorkouts,
   OUTBOX_SYNCED,
+  deleteSplit,
+  getSplitPrefs,
+  setSplitPrefs,
+  setActiveSplit,
+  allSplits,
+  pickActiveSplit,
 } from '../lib/backend'
 import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
 import { isOwner } from '../lib/owner'
-import { nextSplitDay } from '../lib/splits'
+import { nextSplitDay, dayRoutine } from '../lib/splits'
+import { routineTint } from '../lib/routines'
+import ConfirmSheet from '../components/ConfirmSheet'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
 import { useCountUp } from '../lib/useCountUp'
@@ -26,6 +34,9 @@ import {
   TrophyIcon,
   ChartIcon,
   PlusIcon,
+  PencilIcon,
+  TrashIcon,
+  CheckIcon,
 } from '../components/icons'
 
 export default function Dashboard() {
@@ -40,6 +51,10 @@ export default function Dashboard() {
   const [error, setError] = useState('')
   // Zvedne se, když fronta odeslala trénink → načíst znovu (XP, historie).
   const [synced, setSynced] = useState(0)
+  // Volba aktivního splitu (a skrytý Upper/Lower) — jen v telefonu.
+  const [prefs, setPrefs] = useState(() => getSplitPrefs(userId))
+  const [askDelete, setAskDelete] = useState(null) // split, který se má smazat
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     const onSynced = () => setSynced((n) => n + 1)
@@ -83,17 +98,46 @@ export default function Dashboard() {
   const thisWeek = workouts.filter((w) => new Date(w.finished_at) >= weekAgo).length
   const recent = workouts.slice(0, 3)
 
-  // Upper / Lower je Pavlův osobní plán (série do selhání v rozsahu 4–8),
-  // ne obecný program — ostatní si skládají vlastní split níž.
-  const split = isOwner(user) ? routines.defaults || [] : []
+  // Všechny splity na výběr: Upper/Lower (Pavlův plán, jen majitel, dokud
+  // ho nesmaže) + vlastní. Na obrazovce je vždy jen jeden AKTIVNÍ — jeho dny
+  // jdou nahoru, ostatní splity jsou v přehledu níž, odkud se dají přepnout.
+  const owner = isOwner(user)
+  const everySplit = allSplits({ owner, builtinRoutines: routines.defaults || [], splits, prefs })
+  const active = pickActiveSplit(everySplit, prefs)
+  const activeDays = (active?.days || []).filter((d) => d.exercises?.length)
+  const nextDayId = active ? nextSplitDay({ ...active, days: activeDays }, workouts) : null
   const custom = routines.custom || []
 
-  // Který den je na řadě: podíváme se, co bylo naposledy odcvičené, a
-  // nabídneme ten druhý. Bez historie navrhneme první den splitu.
-  const lastSplitName = workouts.find((w) => split.some((r) => r.name === w.name))?.name
-  const nextUp = lastSplitName
-    ? split.find((r) => r.name !== lastSplitName)?.name || split[0]?.name
-    : split[0]?.name
+  function chooseSplit(s) {
+    setActiveSplit(userId, s.id)
+    setPrefs(getSplitPrefs(userId))
+  }
+  function editSplit(s) {
+    navigate(s.builtin ? '/split/builtin' : `/split/${s.id}`)
+  }
+  async function confirmDelete() {
+    const s = askDelete
+    setAskDelete(null)
+    const { error } = await deleteSplit(userId, s.id)
+    if (error) {
+      setNotice(`Couldn’t delete ${s.name}: ${error.message || 'try again'}`)
+      return
+    }
+    setNotice('')
+    if (!s.builtin) setSplits((list) => list.filter((x) => String(x.id) !== String(s.id)))
+    setPrefs(getSplitPrefs(userId))
+  }
+  function restoreBuiltin() {
+    // Vrácený Upper/Lower se zařadí na začátek seznamu — bez uložené volby
+    // by se z něj tiše stal aktivní split. Současný aktivní proto zapíšeme.
+    setSplitPrefs(userId, { builtinHidden: false, activeId: prefs.activeId ?? active?.id ?? null })
+    setPrefs(getSplitPrefs(userId))
+  }
+  // „Bring back" jen když Upper/Lower opravdu chybí — ne vedle jeho převedené
+  // kopie (dvě stejné řádky „Upper / Lower" by nešly rozlišit).
+  const canRestore =
+    owner && prefs.builtinHidden && !splits.some((x) => String(x.id) === String(prefs.convertedId))
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
   function startRoutine(routine) {
     navigate('/workout/active', { state: { routine } })
@@ -153,65 +197,67 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* SPLIT — hlavní obsah obrazovky. Dva dny, nic víc; appka má vést
-          uživatele k tréninku, ne ho nechat vybírat z deseti plánů. */}
-      {split.length > 0 && (
-        <section className="space-y-3 animate-fade-up" style={delay(2)}>
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-lg font-extrabold tracking-tight text-white">Your split</h2>
-            <span className="text-xs text-gray-500">alternate every session</span>
-          </div>
-
-          {split.map((r, i) => (
-            <SplitCard
-              key={r.id}
-              routine={r}
-              isNext={r.name === nextUp}
-              onStart={() => startRoutine(r)}
-              style={delay(3 + i)}
-            />
-          ))}
-        </section>
+      {notice && (
+        <p className="-mt-2 rounded-xl border border-line bg-card px-4 py-2.5 text-xs text-danger animate-fade-up">
+          {notice}
+        </p>
       )}
 
-      {/* Vlastní splity — každý má svou barvu a dny jdou dokola. */}
-      {splits.map((s) => {
-        const next = nextSplitDay(s, workouts)
-        return (
-          <section key={s.id} className="space-y-3 animate-fade-up" style={delay(2)}>
-            <div className="flex items-center gap-2.5">
-              <Gl name={s.icon} size={24} />
-              <h2 className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight text-white">
-                {s.name}
-              </h2>
-              <button
-                onClick={() => navigate(`/split/${s.id}`)}
-                className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-gray-300 active:scale-95"
+      {/* AKTIVNÍ SPLIT — hlavní obsah obrazovky. Jen jeden plán, jeho dny
+          a který je na řadě; appka má vést k tréninku, ne k vybírání. */}
+      {active ? (
+        <section className="space-y-3 animate-fade-up" style={delay(2)}>
+          <div className="flex items-center gap-3">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+              style={{ borderColor: routineTint(active.accent, 0.4), background: routineTint(active.accent, 0.12) }}
+            >
+              <Gl name={active.icon || 'barbell'} size={22} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p
+                className="text-[11px] font-bold uppercase tracking-widest"
+                style={{ color: routineTint(active.accent, 1) }}
               >
-                Edit
-              </button>
+                Your split
+              </p>
+              <h2 className="truncate text-lg font-extrabold leading-tight tracking-tight text-white">
+                {active.name}
+              </h2>
             </div>
-            {s.days
-              .filter((d) => d.exercises.length)
-              .map((d, i) => {
-                const routine = { ...d, id: `${s.id}-${d.id}`, splitId: s.id, dayId: d.id, splitName: s.name, accent: s.accent }
-                return (
-                  <SplitCard
-                    key={routine.id}
-                    routine={routine}
-                    isNext={s.days.length > 1 && d.id === next}
-                    onStart={() => startRoutine(routine)}
-                    style={delay(3 + i)}
-                  />
-                )
-              })}
-          </section>
-        )
-      })}
+            <button
+              onClick={() => editSplit(active)}
+              className="tap flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-gray-200"
+              aria-label="Change your split"
+            >
+              <PencilIcon size={13} /> Change<span className="hidden min-[400px]:inline"> your split</span>
+            </button>
+          </div>
 
-      {/* Vlastní split — bez žádného splitu je to hlavní výzva obrazovky,
-          jinak jen nenápadná cesta k dalšímu. */}
-      {split.length === 0 && splits.length === 0 ? (
+          {activeDays.length ? (
+            activeDays.map((d, i) => {
+              const routine = dayRoutine(active, d)
+              return (
+                <SplitCard
+                  key={routine.id}
+                  routine={routine}
+                  isNext={activeDays.length > 1 && d.id === nextDayId}
+                  onStart={() => startRoutine(routine)}
+                  style={delay(3 + i)}
+                />
+              )
+            })
+          ) : (
+            <button
+              onClick={() => editSplit(active)}
+              className="card tap tap-soft flex w-full flex-col items-center gap-1 py-6 text-center"
+            >
+              <span className="font-bold text-white">No exercises in this split yet</span>
+              <span className="text-xs text-gray-400">Tap to add exercises to its days.</span>
+            </button>
+          )}
+        </section>
+      ) : (
         <button
           onClick={() => navigate('/split/new')}
           className="card tap tap-soft edge-light flex w-full flex-col items-center gap-2 py-8 text-center animate-fade-up"
@@ -226,20 +272,92 @@ export default function Dashboard() {
           >
             <PlusIcon size={28} />
           </span>
-          <span className="mt-1 text-xl font-extrabold text-white">Make my own split</span>
+          <span className="mt-1 text-xl font-extrabold text-white">Make new split</span>
           <span className="max-w-[16rem] text-xs text-gray-400">
             Your own days and exercises — name it, pick a color, make it yours.
           </span>
         </button>
-      ) : (
+      )}
+
+      {canRestore && everySplit.length === 0 && (
         <button
-          onClick={() => navigate('/split/new')}
-          className="tap flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-sm font-semibold text-gray-300 animate-fade-up"
-          style={delay(4)}
+          onClick={restoreBuiltin}
+          className="-mt-3 w-full py-2 text-center text-xs text-gray-500 underline-offset-2 hover:underline"
         >
-          <PlusIcon size={16} />
-          Make my own split
+          Bring back Upper / Lower
         </button>
+      )}
+
+      {/* SPRÁVA SPLITŮ — přehled všech, přepnutí aktivního, úprava, smazání
+          a založení nového. Jedna karta, ať nepřebíjí samotný trénink. */}
+      {everySplit.length > 0 && (
+        <section className="animate-fade-up" style={delay(4)}>
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-400">My splits</h2>
+          <div className="card divide-y divide-line p-0">
+            {everySplit.map((s) => {
+              const isActive = !!active && String(s.id) === String(active.id)
+              const dayCount = s.days.length
+              const exCount = s.days.reduce((n, d) => n + (d.exercises?.length || 0), 0)
+              return (
+                <div key={s.id} className="flex items-center gap-2 py-3 pl-4 pr-2">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ background: routineTint(s.accent, 1) }}
+                  />
+                  <div className="ml-1 min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-white">{s.name}</p>
+                    <p className="text-[11px] text-gray-500">
+                      {plural(dayCount, 'day')} · {plural(exCount, 'exercise')}
+                    </p>
+                  </div>
+                  {isActive ? (
+                    <span
+                      className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
+                      style={{ background: routineTint(s.accent, 0.15), color: routineTint(s.accent, 1) }}
+                    >
+                      <CheckIcon size={12} /> Active
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => chooseSplit(s)}
+                      className="tap min-h-[32px] rounded-full border border-line px-3.5 text-[11px] font-semibold text-gray-200"
+                    >
+                      Use
+                    </button>
+                  )}
+                  <button
+                    onClick={() => editSplit(s)}
+                    className="tap flex h-9 w-9 items-center justify-center rounded-lg text-gray-400"
+                    aria-label={`Edit ${s.name}`}
+                  >
+                    <PencilIcon size={15} />
+                  </button>
+                  <button
+                    onClick={() => setAskDelete(s)}
+                    className="tap flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:text-danger"
+                    aria-label={`Delete ${s.name}`}
+                  >
+                    <TrashIcon size={15} />
+                  </button>
+                </div>
+              )
+            })}
+            <button
+              onClick={() => navigate('/split/new')}
+              className="tap flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-gray-200"
+            >
+              <PlusIcon size={16} /> Make new split
+            </button>
+          </div>
+          {canRestore && (
+            <button
+              onClick={restoreBuiltin}
+              className="mt-1 w-full py-2 text-center text-xs text-gray-500 underline-offset-2 hover:underline"
+            >
+              Bring back Upper / Lower
+            </button>
+          )}
+        </section>
       )}
 
       {/* Sekundární cesta — prázdný trénink pro toho, kdo chce vlastní výběr. */}
@@ -318,6 +436,20 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+
+      {askDelete && (
+        <ConfirmSheet
+          title={`Delete ${askDelete.name}?`}
+          note={
+            askDelete.builtin
+              ? 'Upper / Lower disappears from this phone. Workouts you logged stay in your history, and you can bring it back from this screen.'
+              : `${plural(askDelete.days.length, 'day')} and their exercises go away for good. Workouts you logged stay in your history.`
+          }
+          confirmLabel="Delete split"
+          onConfirm={confirmDelete}
+          onCancel={() => setAskDelete(null)}
+        />
+      )}
     </div>
   )
 }
@@ -365,13 +497,13 @@ function SplitCard({ routine, isNext, onStart, style }) {
 
       <div className="relative flex items-center gap-4">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="text-2xl font-extrabold leading-none tracking-tight text-white">
+          <div className="flex min-w-0 items-center gap-2">
+            <h3 className="min-w-0 truncate text-2xl font-extrabold leading-tight tracking-tight text-white">
               {routine.name}
             </h3>
             {isNext && (
               <span
-                className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                 style={{ background: `${accent}26`, color: accent }}
               >
                 next up
@@ -379,8 +511,8 @@ function SplitCard({ routine, isNext, onStart, style }) {
             )}
           </div>
           <p className="mt-1.5 text-xs text-gray-400">
-            {routine.exercises.length} exercises
-            {sets ? ` · ${sets} sets` : ''}
+            {routine.exercises.length} {routine.exercises.length === 1 ? 'exercise' : 'exercises'}
+            {sets ? ` · ${sets} ${sets === 1 ? 'set' : 'sets'}` : ''}
             {reps ? ` · ${reps} reps` : ''}
           </p>
         </div>

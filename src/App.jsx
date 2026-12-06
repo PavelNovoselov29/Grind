@@ -50,7 +50,9 @@ function RequireAuth({ children }) {
 // tréninku a nepletl se „+" se „Start workout".
 function ProtectedLayout() {
   const { pathname } = useLocation()
-  const hideNav = pathname === '/workout/active'
+  // Editor splitu má vlastní lištu s uložením dole — spodní navigace by ji
+  // překryla a odvedla z rozdělané úpravy.
+  const hideNav = pathname === '/workout/active' || pathname.startsWith('/split/')
   return (
     <RequireAuth>
       {/* Odsazení musí počítat i se safe-area: lišta si ji přičítá ke své

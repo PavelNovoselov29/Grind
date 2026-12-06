@@ -30,15 +30,19 @@ export default function ConfirmSheet({
   danger = true,
   onConfirm,
   onCancel,
+  // Ťuknutí vedle / Escape. Výchozí = onCancel; jiné, když „Cancel" tlačítko
+  // něco dělá (třeba „Just finish") a zavření listu má jen nechat být.
+  onDismiss,
 }) {
+  const dismiss = onDismiss || onCancel
   // Escape zavírá — na desktopu i na klávesnici u tabletu.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') onCancel?.()
+      if (e.key === 'Escape') dismiss?.()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onCancel])
+  }, [dismiss])
 
   // Portál do <body>: .route-view má will-change: opacity, což z ní dělá
   // samostatnou vrstvu — z-index uvnitř ní nepřebije spodní lištu, která je
@@ -47,7 +51,7 @@ export default function ConfirmSheet({
   return createPortal(
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-up"
-      onClick={onCancel}
+      onClick={dismiss}
       role="presentation"
     >
       <div
@@ -57,8 +61,8 @@ export default function ConfirmSheet({
         aria-modal="true"
         aria-label={title}
       >
-        <p className="font-bold text-white">{title}</p>
-        {note && <p className="mt-1 text-sm text-gray-400">{note}</p>}
+        <p className="break-words font-bold text-white">{title}</p>
+        {note && <p className="mt-1 break-words text-sm text-gray-400">{note}</p>}
 
         <div className="mt-4 flex gap-2">
           <button

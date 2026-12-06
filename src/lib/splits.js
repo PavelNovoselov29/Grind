@@ -115,24 +115,36 @@ export const SPLIT_PRESETS = [
   },
 ]
 
-// Jeden trénink, který má úvodní obrazovka nabídnout jako „Next up".
-// Majitel má Upper/Lower (střídání: ten, který nebyl naposledy), ostatní
-// první vlastní split s cviky. Vrací rutinu ve tvaru, který bere
-// ActiveWorkout (state.routine), nebo null, když není co nabídnout.
-export function pickNextRoutine({ owner, defaults = [], splits = [], workouts = [] }) {
-  if (owner && defaults.length) {
-    const last = workouts.find((w) => defaults.some((r) => r.name === w.name))?.name
-    return (last && defaults.find((r) => r.name !== last)) || defaults[0]
+// Den splitu jako rutina pro ActiveWorkout (state.routine). Den vestavěného
+// Upper/Lower už rutinou je (nese builtin + id → trénink umí uložit rozložení);
+// den vlastního splitu dostane splitId + dayId, ať jde změna uložit zpátky.
+export function dayRoutine(split, day) {
+  if (day.builtinRoutine) {
+    const r = { ...day }
+    delete r.builtinRoutine
+    return r
   }
-  for (const s of splits) {
-    const days = (s.days || []).filter((d) => d.exercises?.length)
-    if (!days.length) continue
-    const nextId = nextSplitDay({ ...s, days }, workouts)
-    const day = days.find((d) => d.id === nextId) || days[0]
-    // splitId + dayId: trénink pak umí uložit změněné pořadí zpátky do splitu.
-    return { ...day, id: `${s.id}-${day.id}`, splitId: s.id, dayId: day.id, accent: s.accent, splitName: s.name, emoji: s.icon }
+  return {
+    ...day,
+    id: `${split.id}-${day.id}`,
+    splitId: split.id,
+    dayId: day.id,
+    accent: split.accent,
+    splitName: split.name,
+    emoji: split.icon,
   }
-  return null
+}
+
+// Jeden trénink, který má úvodní obrazovka nabídnout jako „Next up":
+// den aktivního splitu, který je na řadě. Vrací rutinu ve tvaru, který
+// bere ActiveWorkout (state.routine), nebo null, když není co nabídnout.
+export function pickNextRoutine({ split, workouts = [] }) {
+  if (!split) return null
+  const days = (split.days || []).filter((d) => d.exercises?.length)
+  if (!days.length) return null
+  const nextId = nextSplitDay({ ...split, days }, workouts)
+  const day = days.find((d) => d.id === nextId) || days[0]
+  return dayRoutine(split, day)
 }
 
 // Který den splitu je na řadě: ten po naposledy odcvičeném (dokola).

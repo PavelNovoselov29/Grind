@@ -7,7 +7,15 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getProfile, listWorkouts, listSplits, withRoutineLayout } from '../lib/backend'
+import {
+  getProfile,
+  listWorkouts,
+  listSplits,
+  withRoutineLayout,
+  getSplitPrefs,
+  allSplits,
+  pickActiveSplit,
+} from '../lib/backend'
 import { DEFAULT_ROUTINES, routineTint } from '../lib/routines'
 import { pickNextRoutine } from '../lib/splits'
 import { isOwner } from '../lib/owner'
@@ -97,9 +105,22 @@ export default function Home() {
   const thisWeekCount = data?.thisWeekCount ?? 0
   const last = workouts[0]
 
-  const next = data
-    ? pickNextRoutine({ owner, defaults: withRoutineLayout(user?.id, DEFAULT_ROUTINES), splits: data.splits, workouts })
+  // „Next up" jde z aktivního splitu (volí se v Tréninku). Bez volby je
+  // aktivní první split — u majitele Upper/Lower, dokud ho nesmaže.
+  const active = data
+    ? pickActiveSplit(
+        allSplits({
+          owner,
+          builtinRoutines: withRoutineLayout(user?.id, DEFAULT_ROUTINES),
+          splits: data.splits,
+          prefs: getSplitPrefs(user?.id),
+        }),
+        getSplitPrefs(user?.id)
+      )
     : null
+  const next = active ? pickNextRoutine({ split: active, workouts }) : null
+  // Aktivní split bez cviků se má doplnit, ne zakládat vedle něj další.
+  const fillActive = active && !next ? (active.builtin ? '/split/builtin' : `/split/${active.id}`) : null
 
   // Postupný nástup bloků — krátký, ať se dá hned ťuknout.
   const rise = (i) => ({ animation: `fadeUp 0.38s ${i * 60}ms both` })
@@ -168,7 +189,7 @@ export default function Home() {
       </section>
 
       {/* 3) HRDINA — další trénink jedním ťuknutím */}
-      {data && <NextUpCard routine={next} onStart={(r) => navigate('/workout/active', { state: { routine: r } })} onCreate={() => navigate('/split/new')} style={rise(2)} />}
+      {data && <NextUpCard routine={next} onStart={(r) => navigate('/workout/active', { state: { routine: r } })} onCreate={() => navigate(fillActive || '/split/new')} fillName={fillActive ? active.name : null} style={rise(2)} />}
       {data && (
         <button
           onClick={() => navigate('/workout/new')}
@@ -243,7 +264,8 @@ export default function Home() {
 
 // Velká karta „Next up". Jediná plná barevná plocha na obrazovce: tlačítko
 // Start v barvě dne. Bez splitu nabídne jeho založení.
-function NextUpCard({ routine, onStart, onCreate, style }) {
+// fillName: aktivní split existuje, jen nemá cviky → výzva ho doplnit.
+function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
   const { launching, launch } = useTapLaunch()
   const accent = routine?.accent || null
   const groups = routine ? [...new Set(routine.exercises.map((e) => e.muscle_group))] : []
@@ -275,12 +297,14 @@ function NextUpCard({ routine, onStart, onCreate, style }) {
           <h2
             className={`mt-1 text-4xl font-black tracking-tight text-white ${routine ? 'truncate' : 'leading-tight'}`}
           >
-            {routine ? routine.name : 'Build your split'}
+            {routine ? routine.name : fillName || 'Build your split'}
           </h2>
           <p className="mt-1 truncate text-sm text-gray-400">
             {routine
-              ? `${routine.exercises.length} exercises · ${groups.slice(0, 3).map((g) => g[0].toUpperCase() + g.slice(1)).join(', ')}`
-              : 'Name it, pick your days and exercises'}
+              ? `${routine.exercises.length} ${routine.exercises.length === 1 ? 'exercise' : 'exercises'} · ${groups.slice(0, 3).map((g) => g[0].toUpperCase() + g.slice(1)).join(', ')}`
+              : fillName
+                ? 'This split has no exercises yet'
+                : 'Name it, pick your days and exercises'}
           </p>
         </div>
         {/* Ikona dne (ruka u Upper, noha u Lower, ikona vlastního splitu).
@@ -323,7 +347,7 @@ function NextUpCard({ routine, onStart, onCreate, style }) {
         style={{ background: routineTint(accent, 1) }}
       >
         {routine ? <PlayIcon size={18} /> : <PlusIcon size={18} />}
-        {routine ? 'Start workout' : 'Make my own split'}
+        {routine ? 'Start workout' : fillName ? 'Add exercises' : 'Make new split'}
       </span>
     </button>
   )

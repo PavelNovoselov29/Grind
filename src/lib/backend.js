@@ -37,6 +37,7 @@ const K_GOALS_PREFIX = 'gymrat_liftgoals_' // osobní milníky (cíle) u cviků
 const K_E1RM_PREFIX = 'gymrat_e1rm_' // nejlepší odhad 1RM na cvik (pro PR)
 const K_FORMRESET_PREFIX = 'gymrat_formreset_' // kdy se u cviku resetovala technika
 const K_LAYOUT_PREFIX = 'gymrat_routine_layout_' // pořadí a jednoruční cviky u vestavěných rutin
+const K_SPLITPREF_PREFIX = 'gymrat_split_prefs_' // aktivní split + skrytý Upper/Lower
 
 // Cviky s vlastní vahou (klik, shyby…) — k objemu se u nich přičítá tělesná váha.
 const BW_EXERCISE_NAMES = new Set(
@@ -369,7 +370,7 @@ export async function deleteAccount(userId) {
     const { error } = await api('/auth/me', { method: 'DELETE' })
     if (error) return { error }
     // Kopie v telefonu: splity, rozdělaný trénink, fronta neodeslaných.
-    for (const k of [K_SPLITS_PREFIX, K_DRAFT_PREFIX, 'gymrat_outbox_']) {
+    for (const k of [K_SPLITS_PREFIX, K_DRAFT_PREFIX, K_SPLITPREF_PREFIX, K_LAYOUT_PREFIX, 'gymrat_outbox_']) {
       localStorage.removeItem(k + userId)
     }
     setToken(null)
@@ -382,6 +383,8 @@ export async function deleteAccount(userId) {
     K_LIFTS_PREFIX,
     K_ROUTINES_PREFIX,
     K_SPLITS_PREFIX,
+    K_SPLITPREF_PREFIX,
+    K_LAYOUT_PREFIX,
     K_DRAFT_PREFIX,
     K_BODYWEIGHT_PREFIX,
     K_MEASURE_PREFIX,
@@ -1110,11 +1113,72 @@ export async function saveSplit(userId, split) {
 }
 
 export async function deleteSplit(userId, splitId) {
-  if (LOCAL_MODE) {
-    save(K_SPLITS_PREFIX + userId, load(K_SPLITS_PREFIX + userId, []).filter((s) => s.id !== splitId))
+  // Mazání vestavěného Upper/Lower = jen ho schovat (žije v kódu).
+  if (splitId === BUILTIN_SPLIT_ID) {
+    const prefs = getSplitPrefs(userId)
+    // Byl aktivní → volba padá, jinak by ho „Bring back" tiše vrátil jako aktivní.
+    setSplitPrefs(userId, { builtinHidden: true, ...(prefs.activeId === BUILTIN_SPLIT_ID ? { activeId: null } : {}) })
     return { error: null }
   }
-  return api(`/splits/${splitId}`, { method: 'DELETE' })
+  let res = { error: null }
+  if (LOCAL_MODE) {
+    save(K_SPLITS_PREFIX + userId, load(K_SPLITS_PREFIX + userId, []).filter((s) => s.id !== splitId))
+  } else {
+    res = await api(`/splits/${splitId}`, { method: 'DELETE' })
+    // Kopie v telefonu musí zmizet hned, ne až po dalším načtení — jinak
+    // by se smazaný split ještě objevil, kdyby server zrovna neodpověděl.
+    if (!res.error) {
+      save(K_SPLITS_PREFIX + userId, load(K_SPLITS_PREFIX + userId, []).filter((s) => String(s.id) !== String(splitId)))
+    }
+  }
+  // Smazaný split nesmí zůstat „aktivní" — aktivní se pak dopočítá znovu.
+  if (!res.error && String(getSplitPrefs(userId).activeId) === String(splitId)) {
+    setSplitPrefs(userId, { activeId: null })
+  }
+  return { error: res.error || null }
+}
+
+// =============================================================
+//  AKTIVNÍ SPLIT — který split appka nabízí na úvodu a v Dashboardu
+// =============================================================
+// Vestavěný Upper/Lower (jen majitel) má pevné id, ať se dá vybrat stejně
+// jako vlastní split. Volba je jen v telefonu, stejně jako rozložení
+// vestavěných rutin — server o vestavěném splitu neví.
+export const BUILTIN_SPLIT_ID = 'builtin'
+
+export function getSplitPrefs(userId) {
+  const p = load(K_SPLITPREF_PREFIX + userId, {}) || {}
+  return { activeId: p.activeId ?? null, builtinHidden: !!p.builtinHidden, convertedId: p.convertedId ?? null }
+}
+export function setSplitPrefs(userId, fields) {
+  save(K_SPLITPREF_PREFIX + userId, { ...getSplitPrefs(userId), ...fields })
+}
+export function setActiveSplit(userId, splitId) {
+  setSplitPrefs(userId, { activeId: splitId == null ? null : String(splitId) })
+}
+
+// Seznam splitů k výběru: vestavěný Upper/Lower (když ho majitel nesmazal)
+// + vlastní. Vestavěný má stejný tvar jako vlastní split, takže s ním
+// obrazovky zacházejí jednotně ({ id, name, accent, icon, days, builtin }).
+export function allSplits({ owner, builtinRoutines = [], splits = [], prefs }) {
+  const list = []
+  if (owner && builtinRoutines.length && !prefs?.builtinHidden) {
+    list.push({
+      id: BUILTIN_SPLIT_ID,
+      builtin: true,
+      name: 'Upper / Lower',
+      accent: builtinRoutines[0].accent,
+      icon: 'barbell',
+      days: builtinRoutines.map((r) => ({ ...r, id: r.id, builtinRoutine: true })),
+    })
+  }
+  return [...list, ...splits]
+}
+
+// Aktivní split: uložená volba, pokud pořád existuje; jinak první v seznamu.
+export function pickActiveSplit(list, prefs) {
+  if (!list.length) return null
+  return list.find((s) => String(s.id) === String(prefs?.activeId)) || list[0]
 }
 
 // =============================================================

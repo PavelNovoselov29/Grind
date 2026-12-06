@@ -94,3 +94,16 @@ export function routineTint(accent, alpha) {
   const b = parseInt(accent.slice(5, 7), 16)
   return `rgb(${r} ${g} ${b} / ${alpha})`
 }
+
+// Barva písma na ploše v barvě splitu: na světlých barvách (jantar, zelená,
+// tyrkys, ocel) by bílé písmo mělo kontrast pod 3 : 1 — tam tmavé.
+export function onAccentText(accent) {
+  if (!accent || accent[0] !== '#' || accent.length !== 7) return 'rgb(var(--color-bg))'
+  const lin = (i) => {
+    const c = parseInt(accent.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  const L = 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5)
+  // Kontrast s bílou vs. s téměř černou — vyhraje ta lepší.
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.05) ? '#ffffff' : '#0b0b0f'
+}

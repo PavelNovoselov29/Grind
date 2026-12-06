@@ -67,7 +67,8 @@ function setLabel(sets, j) {
 function sourceOf(routine) {
   if (!routine) return null
   if (routine.splitId && routine.dayId) {
-    return { kind: 'split', splitId: routine.splitId, dayId: routine.dayId, label: routine.splitName || routine.name }
+    // Popisek = název dne: ukládá se do dne („…to Push"), ne do celého splitu.
+    return { kind: 'split', splitId: routine.splitId, dayId: routine.dayId, label: routine.name }
   }
   if (routine.builtin && routine.id) return { kind: 'builtin', routineId: routine.id, label: routine.name }
   return null
@@ -89,6 +90,16 @@ function workSetCount(ex) {
 // měl příště zase ten starý seznam (hlášeno u Loweru, prosinec 2026).
 function planFromWorkout(exercises, planDays) {
   const byName = new Map((planDays || []).map((e) => [e.name, e]))
+  // Cvik přidaný v tréninku nemá cíl opáček — dostane ten, který v dni
+  // převládá (u Loweru 5–7), ať příště neukazuje prázdné pole.
+  const counts = new Map()
+  for (const r of [
+    ...(planDays || []).map((e) => e.reps),
+    ...exercises.map((ex) => ex.sets.find((s) => s.target)?.target),
+  ]) {
+    if (r) counts.set(r, (counts.get(r) || 0) + 1)
+  }
+  const dayReps = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
   return exercises.map((ex) => {
     const base = byName.get(ex.name)
     const entry = base
@@ -98,7 +109,9 @@ function planFromWorkout(exercises, planDays) {
           name: ex.name,
           muscle_group: ex.muscle_group,
           sets: workSetCount(ex),
-          ...(ex.sets.find((s) => s.target)?.target ? { reps: ex.sets.find((s) => s.target).target } : {}),
+          ...((ex.sets.find((s) => s.target)?.target || dayReps)
+            ? { reps: ex.sets.find((s) => s.target)?.target || dayReps }
+            : {}),
         }
     if (ex.unilateral) entry.unilateral = true
     else delete entry.unilateral
@@ -108,6 +121,21 @@ function planFromWorkout(exercises, planDays) {
 
 // Otisk rozložení — které cviky, v jakém pořadí a které jsou jednoruční.
 const layoutKey = (list) => list.map((e) => `${e.name}${e.unilateral ? '|u' : ''}`).join('\n')
+
+// Lidský popis, čím se dnešní trénink liší od plánu dne (pro dotaz při
+// dokončení): přidané, vyhozené, jinak jen pořadí / jednoruční.
+function layoutDiffText(exercises, baseline) {
+  const now = exercises.map((e) => e.name)
+  const before = (baseline || []).map((e) => e.name)
+  const added = now.filter((n) => !before.includes(n))
+  const removed = before.filter((n) => !now.includes(n))
+  const parts = []
+  if (added.length) parts.push(`Added: ${added.join(', ')}.`)
+  if (removed.length) parts.push(`Removed: ${removed.join(', ')}.`)
+  if (!parts.length) parts.push('You changed the order or which exercises are one side at a time.')
+  parts.push('Update the plan so your next session starts like this?')
+  return parts.join(' ')
+}
 
 const XP_LABELS = {
   workout_completed: 'Workout completed',
@@ -256,6 +284,9 @@ export default function ActiveWorkout() {
     if (location.state?.routine) navigate(location.pathname, { replace: true, state: null })
   }, [location.state, location.pathname, navigate])
   const [askDiscard, setAskDiscard] = useState(false)
+  // Dotaz při dokončení: dnešní složení se liší od plánu dne a nikdo ho
+  // neuložil → uložit do splitu, nebo jen dokončit?
+  const [askUpdate, setAskUpdate] = useState(false)
   // Série ke smazání ({ i, j }) — vyplněná se maže až po potvrzení.
   const [askDeleteSet, setAskDeleteSet] = useState(null)
   // Odznaky za milníky odemčené tímhle tréninkem (ukáže souhrn).
@@ -382,8 +413,8 @@ export default function ActiveWorkout() {
   // Uloží dnešní složení tréninku zpátky tam, odkud přišel: pořadí,
   // jednoruční cviky, přidané i vyhozené cviky. Příště se den otevře takhle.
   async function saveLayout() {
-    if (!source) return
-    if (exercises.length === 0) return
+    if (!source) return false
+    if (exercises.length === 0) return false
     setSavingLayout(true)
     try {
       if (source.kind === 'split') {
@@ -407,8 +438,10 @@ export default function ActiveWorkout() {
       setLayoutSaved(true)
       haptic('success')
       setTimeout(() => setLayoutSaved(false), 1800)
+      return true
     } catch (e) {
-      setNotice(`Couldn't save the order: ${e.message || 'try again'}`)
+      setNotice(`Couldn't update ${source.label}: ${e.message || 'try again'}`)
+      return false
     } finally {
       setSavingLayout(false)
     }
@@ -555,7 +588,8 @@ export default function ActiveWorkout() {
     setTimeout(() => setSavedRoutine(false), 1800)
   }
 
-  async function finish() {
+  // layoutDecided: dotaz na uložení dne už padl (nebo se uložil) — neptat znovu.
+  async function finish({ layoutDecided = false } = {}) {
     const payload = exercises
       .map((ex) => ({
         exercise_id: ex.exercise_id,
@@ -578,6 +612,14 @@ export default function ActiveWorkout() {
 
     if (payload.length === 0) {
       setNotice('Add at least one set with reps before you finish.')
+      return
+    }
+
+    // Přidal/vyhodil/přeskládal cviky a neuložil to do splitu → zeptat se.
+    // Dřív se změna bez ručního ťuknutí na „Save…" tiše zahodila a příští
+    // trénink začal se starým seznamem.
+    if (!layoutDecided && layoutChanged) {
+      setAskUpdate(true)
       return
     }
 
@@ -957,7 +999,7 @@ export default function ActiveWorkout() {
           </span>
           {exercises.length > 0 ? (
             <button
-              onClick={finish}
+              onClick={() => finish()}
               disabled={saving}
               className="tap justify-self-end rounded-full px-4 py-2 text-sm font-bold text-bg disabled:opacity-60"
               style={{ background: 'rgb(var(--color-success))' }}
@@ -1016,6 +1058,28 @@ export default function ActiveWorkout() {
           kliknutí a po uložení se draft maže — série dopsané mezitím (uložení
           může při cold startu serveru trvat i minutu) by tiše zmizely. */}
       {saving && <div className="fixed inset-0 z-40" aria-hidden="true" />}
+
+      {/* Dokončení se změněným složením dne — uložit do splitu? */}
+      {askUpdate && (
+        <ConfirmSheet
+          title={`Update ${name} for next time?`}
+          note={layoutDiffText(exercises, baseline)}
+          confirmLabel={savingLayout ? 'Saving…' : 'Update & finish'}
+          cancelLabel="Just finish"
+          danger={false}
+          onConfirm={async () => {
+            if (savingLayout) return
+            const ok = await saveLayout()
+            setAskUpdate(false)
+            if (ok) finish({ layoutDecided: true })
+          }}
+          onCancel={() => {
+            setAskUpdate(false)
+            finish({ layoutDecided: true })
+          }}
+          onDismiss={() => setAskUpdate(false)}
+        />
+      )}
 
       {/* Potvrzení zahození — vlastní list místo confirm() */}
       {askDiscard && (
@@ -1354,7 +1418,7 @@ export default function ActiveWorkout() {
         {exercises.length > 0 && (
           <div className="space-y-2">
             <button
-              onClick={finish}
+              onClick={() => finish()}
               disabled={saving}
               className="btn-primary flex w-full items-center justify-center gap-2 text-lg"
             >
