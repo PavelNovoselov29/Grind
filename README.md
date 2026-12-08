@@ -2,7 +2,9 @@
 
 Mobilní aplikace na zapisování tréninků v posilovně. Za každý trénink dostaneš XP a postupuješ po rancích od Bronze až po Mr. Olympia.
 
-Aplikaci jsem vymyslel a postavil sám s pomocí AI (Claude Code). Aktuální verze **1.0.22** běží na iPhonu přes **TestFlight**, kde ji testuji s dalšími lidmi a podle jejich připomínek ji upravuji.
+**App Store:** https://apps.apple.com/cz/app/grindfit/id6809174242
+
+Aplikaci jsem vymyslel a postavil sám s pomocí AI (Claude Code). Je vydaná v App Storu pod názvem GrindFit. Nejnovější verzi **1.0.22** testuji přes **TestFlight** s dalšími lidmi a podle jejich připomínek ji upravuji.
 
 > Screenshoty: sem vlož 3–4 obrázky z aplikace (domovská obrazovka, trénink, ranky, statistiky).
 
