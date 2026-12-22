@@ -5,6 +5,7 @@ import { HashRouter } from 'react-router-dom'
 import '@fontsource-variable/sofia-sans-extra-condensed'
 import './index.css'
 import App from './App.jsx'
+import ErrorBoundary from './components/ErrorBoundary'
 import { AuthProvider } from './context/AuthContext'
 import { initTheme } from './lib/theme'
 import { initTypeScale } from './lib/typeScale'
@@ -35,7 +36,9 @@ createRoot(document.getElementById('root')).render(
     <HashRouter>
       <I18nProvider>
         <AuthProvider>
-          <App />
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
         </AuthProvider>
       </I18nProvider>
     </HashRouter>

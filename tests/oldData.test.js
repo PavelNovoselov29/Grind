@@ -1,0 +1,120 @@
+// Stará data v nové verzi: otisk localStorage, který zapsala verze před
+// redesignem (fixtures/old-version-local.json — vyrobily ho skutečné funkce
+// staré verze), se otevře novým kódem a nesmí z něj nic zmizet ani se
+// přepsat. Hlídá to, co nové obrazovky čtou: tréninky, rozdělaný trénink,
+// rutiny, splity, rekordy, nastavení strojů, míry a jídlo.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { loadBackend, makeStorage, snapshot } from './helpers/loadBackend.mjs'
+import { effectiveSet, canLog, firstOpenSet } from '../src/lib/setPrefill.js'
+import { loadRest, saveRest } from '../src/lib/rest.js'
+
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/old-version-local.json', import.meta.url), 'utf8'))
+const A = fixture.meta.users.a
+const B = fixture.meta.users.b
+
+const store = makeStorage(fixture.storage)
+const OLD = snapshot(store)
+const be = await loadBackend({
+  env: {},
+  storage: store,
+  fetch: () => {
+    throw new Error('síť se v lokálním režimu nesmí použít')
+  },
+})
+function reset() {
+  for (const k of Object.keys(store)) delete store[k]
+  for (const [k, v] of Object.entries(fixture.storage)) store[k] = v
+}
+const oldWorkouts = JSON.parse(fixture.storage.gymrat_workouts)
+
+test('všechny tréninky obou účtů jsou na místě, žádný navíc ani méně', async () => {
+  reset()
+  for (const id of [A, B]) {
+    const mine = oldWorkouts.filter((w) => w.user_id === id)
+    const { data, error } = await be.listWorkouts(id)
+    assert.equal(error, null)
+    assert.equal(data.length, mine.length)
+    assert.deepEqual(data.map((w) => w.id).sort(), mine.map((w) => w.id).sort())
+    // Každý se dá otevřít i jednotlivě a má všechny své série.
+    for (const w of mine) {
+      const one = await be.getWorkout(id, w.id)
+      assert.equal(one.error, null)
+      const sets = (x) => (x.exercises || []).reduce((n, e) => n + (e.sets || []).length, 0)
+      assert.equal(sets(one.data), sets(w))
+      assert.equal(one.data.name, w.name)
+      assert.equal(one.data.finished_at, w.finished_at)
+    }
+  }
+  assert.equal(snapshot(store), OLD)
+})
+
+test('čtení všeho, co čtou nové obrazovky, úložiště nezmění ani o bajt', async () => {
+  reset()
+  await be.getProfile(A)
+  await be.listWorkouts(A)
+  await be.listRoutines(A)
+  await be.listSplits(A)
+  be.getSplitPrefs(A)
+  be.loadDraft(A)
+  await be.getLastPerformance(A)
+  await be.getBestLifts(A)
+  await be.getBestE1rms(A)
+  await be.getSetHistory(A, 'Bench Press')
+  await be.getFormResets(A)
+  await be.getExerciseSettings(A)
+  await be.getBodyweightLog(A)
+  await be.getMeasurements(A)
+  await be.getNutritionGoal(A)
+  await be.getFoodLog(A)
+  await be.listExercises()
+  be.pendingWorkouts(A)
+  assert.equal(snapshot(store), OLD)
+})
+
+test('rozdělaný trénink ze staré verze se načte a nová obrazovka s ním umí pracovat', () => {
+  reset()
+  const old = JSON.parse(fixture.storage['gymrat_draft_' + A])
+  const draft = be.loadDraft(A)
+  assert.deepEqual(draft, old)
+  // Staré série nemají pole `done`. Nová obrazovka je bere jako nezapsané
+  // s vyplněnými čísly: tlačítko „Log set" je hned použitelné a nic se neztratí.
+  const sets = draft.exercises[0].sets
+  assert.deepEqual(firstOpenSet(draft.exercises), { i: 0, j: 0 })
+  const eff = effectiveSet(sets, 0, [])
+  assert.equal(Number(eff.weight), 80)
+  assert.equal(Number(eff.reps), 5)
+  assert.equal(canLog(eff), true)
+  assert.equal(snapshot(store), OLD)
+})
+
+test('rutiny, rekordy a nastavení strojů ze staré verze zůstaly', async () => {
+  reset()
+  const routines = await be.listRoutines(A)
+  assert.deepEqual(routines.data.custom, JSON.parse(fixture.storage['gymrat_routines_' + A]))
+  const lifts = await be.getBestLifts(A)
+  assert.deepEqual(lifts.data ?? lifts, JSON.parse(fixture.storage['gymrat_lifts_' + A]))
+  const settings = await be.getExerciseSettings(A)
+  assert.deepEqual(settings.data ?? settings, JSON.parse(fixture.storage['gymrat_exercise_settings_' + A]))
+  assert.equal(snapshot(store), OLD)
+})
+
+test('uložené staré téma platí dál — nikomu se po aktualizaci nezmění vzhled', async () => {
+  const { THEMES, resolveTheme } = await import('../src/lib/theme.js')
+  const saved = fixture.storage['gymrat-theme']
+  assert.ok(THEMES.some((t) => t.id === saved), `téma ${saved} v nové verzi chybí`)
+  assert.equal(resolveTheme(saved), saved)
+})
+
+test('nový klíč časovače odpočinku se s daty nikoho nesráží', () => {
+  reset()
+  const before = Object.keys(store).sort()
+  globalThis.localStorage = store
+  saveRest({ endAt: Date.now() + 90000, total: 90 })
+  assert.ok(loadRest())
+  const added = Object.keys(store).filter((k) => !before.includes(k))
+  assert.deepEqual(added, ['grind.rest'])
+  saveRest(null)
+  assert.equal(snapshot(store), OLD)
+})

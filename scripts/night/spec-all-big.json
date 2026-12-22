@@ -1,0 +1,54 @@
+{
+ "base": "http://localhost:5174",
+ "shots": [
+  {
+   "name": "01-home-big",
+   "path": "/",
+   "fontScale": 1.35
+  },
+  {
+   "name": "03-active-workout-big",
+   "path": "/workout/active",
+   "seed": "mid",
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "name": "03b-active-workout-fold-big",
+   "path": "/workout/active",
+   "seed": "mid",
+   "fontScale": 1.35
+  },
+  {
+   "name": "05-history-big",
+   "path": "/history",
+   "full": true,
+   "maxH": 2600,
+   "fontScale": 1.35
+  },
+  {
+   "name": "07-stats-big",
+   "path": "/stats",
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "name": "10-profile-big",
+   "path": "/profile",
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "name": "11-settings-big",
+   "path": "/settings",
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "name": "13-weight-big",
+   "path": "/weight",
+   "full": true,
+   "fontScale": 1.35
+  }
+ ]
+}
