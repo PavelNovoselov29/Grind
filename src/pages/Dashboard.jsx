@@ -461,7 +461,7 @@ function SplitCard({ routine, isNext, onStart, style }) {
   // Tap → karta se stlačí, z play buttonu vyjede vlna, teprve pak trénink.
   const { launching, launch } = useTapLaunch()
   // Partie v pořadí, jak se objevují v tréninku (bez duplicit).
-  const groups = [...new Set(routine.exercises.map((e) => e.muscle_group))]
+  const groups = [...new Set(routine.exercises.map((e) => e.muscle_group).filter(Boolean))]
   // Série a cílové opakování bereme z první položky — v rámci dne jsou stejné.
   const sets = routine.exercises[0]?.sets
   const reps = routine.exercises[0]?.reps

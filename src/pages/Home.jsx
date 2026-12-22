@@ -281,7 +281,7 @@ export default function Home() {
 function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
   const { launching, launch } = useTapLaunch()
   const accent = routine?.accent || null
-  const groups = routine ? [...new Set(routine.exercises.map((e) => e.muscle_group))] : []
+  const groups = routine ? [...new Set(routine.exercises.map((e) => e.muscle_group).filter(Boolean))] : []
   // Barva dne (modrá, červená…) nese bílé písmo; akcent tématu bývá
   // světlý, tam patří tmavé.
   const onAccent = accent ? 'text-white' : 'text-bg'

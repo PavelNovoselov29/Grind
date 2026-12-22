@@ -1,0 +1,25 @@
+{
+  "base": "http://localhost:5174",
+  "shots": [
+    { "name": "01-home", "path": "/" },
+    { "name": "02-dashboard", "path": "/dashboard", "full": true },
+    { "name": "03-active-workout", "path": "/workout/active", "seed": "mid", "full": true },
+    { "name": "03b-active-workout-fold", "path": "/workout/active", "seed": "mid" },
+    { "name": "04-build-workout", "path": "/workout/new", "full": true },
+    { "name": "05-history", "path": "/history", "full": true, "maxH": 2600 },
+    { "name": "06-workout-detail", "path": "/history/w_seed0000", "full": true },
+    { "name": "07-stats", "path": "/stats", "full": true },
+    { "name": "08-exercise-detail", "path": "/exercise/Bench%20Press", "full": true },
+    { "name": "09-ranks", "path": "/ranks", "full": true, "maxH": 2600 },
+    { "name": "10-profile", "path": "/profile", "full": true },
+    { "name": "11-settings", "path": "/settings", "full": true },
+    { "name": "12-nutrition", "path": "/nutrition", "full": true },
+    { "name": "13-weight", "path": "/weight", "full": true },
+    { "name": "14-split-editor", "path": "/split/new", "full": true },
+    { "name": "15-first-launch", "path": "/", "seed": "fresh" },
+    { "name": "16-home-empty", "path": "/", "seed": "empty" },
+    { "name": "17-history-empty", "path": "/history", "seed": "empty" },
+    { "name": "18-home-small", "path": "/", "w": 375, "h": 667 },
+    { "name": "19-active-small", "path": "/workout/active", "seed": "mid", "w": 375, "h": 667 }
+  ]
+}
