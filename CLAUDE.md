@@ -11,13 +11,18 @@ npm run dev            # vývoj, http://localhost:5173
 npm run build          # web/PWA build
 npm run build:mobile   # build pro Capacitor (relativní cesty, bez service workeru)
 npm run lint           # eslint
+npm test               # testy trackeru váhy (vestavěný node --test, bez závislostí)
 
 cd server && npm run dev      # backend s --watch
 cd server && npm run schema   # ručně aplikuje server/schema.sql
 ```
 
-**Testy v projektu nejsou** — žádný test runner, žádné `*.test.js`. Změna je
-ověřená, až když projde `npm run lint`, `npm run build:mobile` **a uvidíš ji
+**Testy má jen tracker váhy** (`tests/*.test.js`, spouští je `npm test`): výpočet,
+texty, graf a to, že zápis váhy nesáhne na tréninky ani jiná data. Matematiku
+trackeru určuje skill `.claude/skills/weight-trend` — čísla se mění tam i
+v `src/lib/weightTrend.js` zároveň, test hlídá, že se nerozešly. Zbytek appky
+testy nemá. Změna je ověřená, až když projde `npm run lint`,
+`npm run build:mobile` (u trackeru váhy i `npm test`) **a uvidíš ji
 běžet v appce**. Vizuální věci (animace, ikony, barvy) se nedají posoudit z
 kódu; spusť appku a podívej se, než na tom postavíš další krok.
 

@@ -23,7 +23,7 @@ import { getRank } from '../lib/ranks'
 import { useTapLaunch } from '../lib/useTapLaunch'
 import { useCountUp } from '../lib/useCountUp'
 import RankBadge from '../components/RankBadge'
-import { RoutineGlyph } from '../components/glyphs'
+import { Gl, RoutineGlyph } from '../components/glyphs'
 import { haptic } from '../lib/native'
 import {
   ChevronRight,
@@ -199,6 +199,19 @@ export default function Home() {
           or start an empty workout
         </button>
       )}
+
+      {/* Vstup do trackeru váhy. Tenký řádek jako „All training" dole, aby
+          nepřebíjel hlavní akci (Start) nad sebou. Data váhy se tu nenačítají —
+          rozcestník se kvůli tomu nezpomalí. */}
+      <button
+        onClick={() => navigate('/weight')}
+        className="tap flex h-12 w-full shrink-0 items-center gap-3 rounded-2xl border border-line bg-card/60 px-4 text-sm font-semibold text-gray-300"
+        style={rise(3)}
+      >
+        <Gl name="scale" size={18} />
+        <span className="flex-1 text-left">Weight</span>
+        <ChevronRight size={18} className="text-gray-500" />
+      </button>
 
       {/* 4) Dvě čísla */}
       <section className="grid grid-cols-2 gap-3" style={rise(3)}>

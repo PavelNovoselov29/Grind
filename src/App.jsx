@@ -17,6 +17,7 @@ import Stats from './pages/Stats'
 import Profile from './pages/Profile'
 import Settings from './pages/Settings'
 import Nutrition from './pages/Nutrition'
+import Weight from './pages/Weight'
 import WorkoutDetail from './pages/WorkoutDetail'
 import ExerciseDetail from './pages/ExerciseDetail'
 import RankGallery from './pages/RankGallery'
@@ -83,9 +84,10 @@ export default function App() {
       {/* Veřejný náhled designu ranků (bez přihlášení) */}
       <Route path="/rank-preview" element={<RankPreview />} />
 
-      {/* Rozcestník + Výživa — bez spodní lišty (lišta patří jen do Tréninku) */}
+      {/* Rozcestník + Výživa + Váha — bez spodní lišty (lišta patří jen do Tréninku) */}
       <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
       <Route path="/nutrition" element={<RequireAuth><Nutrition /></RequireAuth>} />
+      <Route path="/weight" element={<RequireAuth><Weight /></RequireAuth>} />
 
       {/* Chráněné sekce (jen po přihlášení) — se spodní lištou */}
       <Route element={<ProtectedLayout />}>

@@ -1,0 +1,35 @@
+{
+  "meta": {
+    "what": "localStorage of the app as written by the version before the weight tracker",
+    "generatedBy": "real functions of src/lib/backend.js in local mode (no hand-written values except the three keys set directly)",
+    "commit": "2fa4a8a",
+    "generatedOn": "2026-12-22",
+    "users": {
+      "a": "u_mxz4ine43ns0k3",
+      "b": "u_mxz4inehib7x94"
+    }
+  },
+  "storage": {
+    "grind_onboarded_u_mxz4ine43ns0k3": "1",
+    "gymrat-theme": "midnight",
+    "gymrat_bodyweight_u_mxz4ine43ns0k3": "[{\"date\":\"2026-11-28\",\"weight\":82.4},{\"date\":\"2026-12-03\",\"weight\":82.1},{\"date\":\"2026-12-10\",\"weight\":81.9},{\"date\":\"2026-12-12\",\"weight\":5},{\"date\":\"2026-12-17\",\"weight\":81.6}]",
+    "gymrat_bodyweight_u_mxz4inehib7x94": "[{\"date\":\"2026-12-01\",\"weight\":95.2},{\"date\":\"2026-12-15\",\"weight\":94.8}]",
+    "gymrat_draft_u_mxz4ine43ns0k3": "{\"name\":\"Unfinished\",\"started_at\":\"2026-12-22T19:55:31.952Z\",\"exercises\":[{\"exercise_id\":\"squat\",\"name\":\"Squat\",\"sets\":[{\"weight\":80,\"reps\":5,\"rir\":2,\"is_warmup\":false}]}]}",
+    "gymrat_e1rm_u_mxz4ine43ns0k3": "{\"Bench Press\":90,\"Overhead Press\":51,\"Deadlift\":128,\"Squat\":120}",
+    "gymrat_e1rm_u_mxz4inehib7x94": "{\"Squat\":143}",
+    "gymrat_exercise_settings_u_mxz4ine43ns0k3": "{\"Lat Pulldown\":{\"kind\":\"stack\",\"fullStack\":100,\"step\":5}}",
+    "gymrat_foodlog_u_mxz4ine43ns0k3": "[{\"id\":\"u_mxz4ineh8opsqv\",\"date\":\"2026-12-17\",\"name\":\"Oats\",\"grams\":60,\"kcal\":228,\"protein\":9.4,\"carbs\":24,\"fat\":2.5}]",
+    "gymrat_liftgoals_u_mxz4ine43ns0k3": "{\"Bench Press\":100}",
+    "gymrat_lifts_u_mxz4ine43ns0k3": "{\"Bench Press\":75,\"Overhead Press\":40,\"Deadlift\":110,\"Squat\":100}",
+    "gymrat_lifts_u_mxz4inehib7x94": "{\"Squat\":130}",
+    "gymrat_measurements_u_mxz4ine43ns0k3": "[{\"waist\":84,\"chest\":102,\"date\":\"2026-12-10\"}]",
+    "gymrat_nutrition_goal_u_mxz4ine43ns0k3": "{\"calories\":2600,\"protein\":180,\"carbs\":260,\"fat\":80}",
+    "gymrat_profiles": "{\"u_mxz4ine43ns0k3\":{\"id\":\"u_mxz4ine43ns0k3\",\"username\":\"Anna\",\"total_xp\":186,\"current_streak\":1,\"longest_streak\":1,\"bodyweight\":81.6},\"u_mxz4inehib7x94\":{\"id\":\"u_mxz4inehib7x94\",\"username\":\"Boris\",\"total_xp\":64,\"current_streak\":1,\"longest_streak\":1,\"bodyweight\":94.8}}",
+    "gymrat_routines_u_mxz4ine43ns0k3": "[{\"id\":\"r_mxz4ine8\",\"name\":\"Old routine\",\"emoji\":\"💪\",\"exercises\":[{\"exercise_id\":\"squat\",\"name\":\"Squat\",\"sets\":3}]}]",
+    "gymrat_session": "\"u_mxz4ine43ns0k3\"",
+    "gymrat_split_prefs_u_mxz4ine43ns0k3": "{\"activeId\":\"s_mxz4ine8\",\"builtinHidden\":false,\"convertedId\":null}",
+    "gymrat_splits_u_mxz4ine43ns0k3": "[{\"id\":\"s_mxz4ine8\",\"name\":\"My PPL\",\"accent\":\"blue\",\"icon\":\"barbell\",\"days\":[{\"id\":\"d1\",\"name\":\"Push\",\"exercises\":[{\"exercise_id\":\"bench-press\",\"name\":\"Bench Press\"}]}]}]",
+    "gymrat_users": "[{\"id\":\"u_mxz4ine43ns0k3\",\"email\":\"anna@example.test\",\"password\":\"pw-a\",\"username\":\"Anna\"},{\"id\":\"u_mxz4inehib7x94\",\"email\":\"boris@example.test\",\"password\":\"pw-b\",\"username\":\"Boris\"}]",
+    "gymrat_workouts": "[{\"id\":\"u_mxz4ine79lltlo\",\"user_id\":\"u_mxz4ine43ns0k3\",\"name\":\"Push\",\"started_at\":\"2026-12-22T18:55:31.949Z\",\"finished_at\":\"2026-12-22T19:55:31.951Z\",\"total_volume\":2280,\"xp_earned\":62,\"exercises\":[{\"exercise_id\":\"bench-press\",\"name\":\"Bench Press\",\"sets\":[{\"weight\":60,\"reps\":10,\"rir\":2,\"is_warmup\":false},{\"weight\":70,\"reps\":8,\"rir\":2,\"is_warmup\":false},{\"weight\":75,\"reps\":6,\"rir\":1,\"is_warmup\":false}]},{\"exercise_id\":\"overhead-press\",\"name\":\"Overhead Press\",\"sets\":[{\"weight\":35,\"reps\":10,\"rir\":2,\"is_warmup\":false},{\"weight\":40,\"reps\":8,\"rir\":2,\"is_warmup\":false}]}]},{\"id\":\"u_mxz4ine7y4psdu\",\"user_id\":\"u_mxz4ine43ns0k3\",\"name\":\"Pull + bodyweight\",\"started_at\":\"2026-12-22T18:55:31.951Z\",\"finished_at\":\"2026-12-22T19:55:31.951Z\",\"total_volume\":3495,\"xp_earned\":63,\"exercises\":[{\"exercise_id\":\"pull-up\",\"name\":\"Pull-up\",\"sets\":[{\"weight\":0,\"reps\":12,\"rir\":2,\"is_warmup\":false},{\"weight\":0,\"reps\":10,\"rir\":2,\"is_warmup\":false},{\"weight\":0,\"reps\":8,\"rir\":0,\"is_warmup\":false}]},{\"exercise_id\":\"deadlift\",\"name\":\"Deadlift\",\"sets\":[{\"weight\":100,\"reps\":5,\"rir\":2,\"is_warmup\":false},{\"weight\":110,\"reps\":5,\"rir\":1,\"is_warmup\":false}]}]},{\"id\":\"u_mxz4ine8zhsa17\",\"user_id\":\"u_mxz4ine43ns0k3\",\"name\":\"Legs\",\"started_at\":\"2026-12-22T18:55:31.951Z\",\"finished_at\":\"2026-12-22T19:55:31.951Z\",\"total_volume\":1320,\"xp_earned\":61,\"exercises\":[{\"exercise_id\":\"squat\",\"name\":\"Squat\",\"sets\":[{\"weight\":40,\"reps\":8,\"rir\":5,\"is_warmup\":true},{\"weight\":90,\"reps\":8,\"rir\":2,\"is_warmup\":false},{\"weight\":100,\"reps\":6,\"rir\":1,\"is_warmup\":false}]}]},{\"id\":\"u_mxz4ineh2w1v12\",\"user_id\":\"u_mxz4inehib7x94\",\"name\":\"Full body\",\"started_at\":\"2026-12-22T18:55:31.961Z\",\"finished_at\":\"2026-12-22T19:55:31.961Z\",\"total_volume\":4600,\"xp_earned\":64,\"exercises\":[{\"exercise_id\":\"push-up\",\"name\":\"Push-up\",\"sets\":[{\"weight\":0,\"reps\":20,\"rir\":2,\"is_warmup\":false},{\"weight\":0,\"reps\":18,\"rir\":2,\"is_warmup\":false}]},{\"exercise_id\":\"squat\",\"name\":\"Squat\",\"sets\":[{\"weight\":120,\"reps\":5,\"rir\":2,\"is_warmup\":false},{\"weight\":130,\"reps\":3,\"rir\":0,\"is_warmup\":false}]}]}]"
+  }
+}

@@ -39,6 +39,7 @@ const K_FORMRESET_PREFIX = 'gymrat_formreset_' // kdy se u cviku resetovala tech
 const K_LAYOUT_PREFIX = 'gymrat_routine_layout_' // pořadí a jednoruční cviky u vestavěných rutin
 const K_SPLITPREF_PREFIX = 'gymrat_split_prefs_' // aktivní split + skrytý Upper/Lower
 const K_EXSET_PREFIX = 'gymrat_exercise_settings_' // stroj se závažím: plný zásobník, krok
+const K_WEIGHTGOAL_PREFIX = 'gymrat_weight_goal_' // cíl u trackeru váhy: cut / maintain / bulk
 
 // Cviky s vlastní vahou (klik, shyby…) — k objemu se u nich přičítá tělesná váha.
 const BW_EXERCISE_NAMES = new Set(
@@ -371,7 +372,7 @@ export async function deleteAccount(userId) {
     const { error } = await api('/auth/me', { method: 'DELETE' })
     if (error) return { error }
     // Kopie v telefonu: splity, rozdělaný trénink, fronta neodeslaných.
-    for (const k of [K_SPLITS_PREFIX, K_DRAFT_PREFIX, K_SPLITPREF_PREFIX, K_LAYOUT_PREFIX, K_EXSET_PREFIX, 'gymrat_outbox_']) {
+    for (const k of [K_SPLITS_PREFIX, K_DRAFT_PREFIX, K_SPLITPREF_PREFIX, K_LAYOUT_PREFIX, K_EXSET_PREFIX, K_WEIGHTGOAL_PREFIX, 'gymrat_outbox_']) {
       localStorage.removeItem(k + userId)
     }
     setToken(null)
@@ -387,6 +388,7 @@ export async function deleteAccount(userId) {
     K_SPLITPREF_PREFIX,
     K_LAYOUT_PREFIX,
     K_EXSET_PREFIX,
+    K_WEIGHTGOAL_PREFIX,
     K_DRAFT_PREFIX,
     K_BODYWEIGHT_PREFIX,
     K_MEASURE_PREFIX,
@@ -1273,6 +1275,31 @@ export async function deleteBodyweight(userId, date) {
   }
   // API: smazání dne + srovnání profilu řeší server.
   return api(`/bodyweight/${date}`, { method: 'DELETE' })
+}
+
+// ---------- Cíl trackeru váhy (obrazovka Weight) ----------
+// Volba je jen v telefonu, stejně jako aktivní split: server o ní neví
+// a kvůli jedné hodnotě se nepřidává sloupec ani endpoint. Po přeinstalaci
+// nebo na jiném zařízení si ji člověk vybere znovu. Historie váhy se
+// změnou cíle nemění — cíl jen říká, s čím se tempo porovnává.
+export const WEIGHT_GOALS = ['cut', 'maintain', 'bulk']
+
+// Vrací 'cut' | 'maintain' | 'bulk', nebo null, dokud si člověk nevybral.
+// Cokoli jiného v úložišti (poškozená hodnota) se bere jako nevybráno.
+export function getWeightGoal(userId) {
+  const goal = load(K_WEIGHTGOAL_PREFIX + userId, null)
+  return WEIGHT_GOALS.includes(goal) ? goal : null
+}
+// Vrací true, když se volba opravdu uložila. Plné úložiště umí zápis
+// odmítnout — obrazovka pak nesmí ukazovat cíl, který po restartu zmizí.
+export function setWeightGoal(userId, goal) {
+  if (!WEIGHT_GOALS.includes(goal)) return false
+  try {
+    save(K_WEIGHTGOAL_PREFIX + userId, goal)
+    return true
+  } catch {
+    return false
+  }
 }
 
 // =============================================================
