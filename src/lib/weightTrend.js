@@ -46,7 +46,7 @@ export const BOUNDARY_EPSILON = 1e-9 // tolerance plovoucí čárky na hranicíc
 export const CHART_PERIOD_1M_DAYS = 30
 export const CHART_PERIOD_3M_DAYS = 90
 export const CHART_PERIOD_1Y_DAYS = 365
-export const HISTORY_PAGE_SIZE = 30 // kolik záznamů historie se ukáže najednou
+export const HISTORY_PAGE_SIZE = 14 // kolik záznamů historie se ukáže po otevření (dva týdny)
 export const WEIGHT_STEP_KG = 0.1 // o kolik mění váhu tlačítka − a + u vstupu
 
 // Normy tempa podle cíle [od, do], obě hranice patří do normy.

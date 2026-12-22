@@ -1,0 +1,31 @@
+{
+ "base": "http://localhost:5174",
+ "shots": [
+  {
+   "name": "finish-dark",
+   "path": "/workout/active",
+   "seed": "mid",
+   "full": true,
+   "wait": 1500,
+   "actionWait": 1200,
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Finish').click()",
+    "(()=>{const b=[...document.querySelectorAll('.sheet button')].pop(); if(b) b.click()})()",
+    "1"
+   ]
+  },
+  {
+   "name": "finish-light",
+   "path": "/workout/active",
+   "seed": "mid",
+   "theme": "chalk",
+   "wait": 1500,
+   "actionWait": 1200,
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Finish').click()",
+    "(()=>{const b=[...document.querySelectorAll('.sheet button')].pop(); if(b) b.click()})()",
+    "1"
+   ]
+  }
+ ]
+}

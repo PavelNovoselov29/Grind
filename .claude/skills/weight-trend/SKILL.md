@@ -53,7 +53,7 @@ aby všechna čísla trackeru byla pohromadě:
 | `CHART_PERIOD_1M_DAYS` | 30 | dní | období grafu „1M" |
 | `CHART_PERIOD_3M_DAYS` | 90 | dní | období grafu „3M" |
 | `CHART_PERIOD_1Y_DAYS` | 365 | dní | období grafu „1Y" |
-| `HISTORY_PAGE_SIZE` | 30 | záznamů | kolik záznamů historie se ukáže najednou |
+| `HISTORY_PAGE_SIZE` | 14 | záznamů | kolik záznamů historie se ukáže po otevření; „Show more" počet zdvojnásobí |
 | `WEIGHT_STEP_KG` | 0.1 | kg | o kolik mění váhu tlačítka − a + u vstupu |
 
 ## Pojmy

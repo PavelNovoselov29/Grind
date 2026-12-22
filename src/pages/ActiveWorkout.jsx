@@ -49,7 +49,7 @@ import { haptic } from '../lib/native'
 import { startRest, loadRest, saveRest } from '../lib/rest'
 import { Gl } from '../components/glyphs'
 import { buildReview } from '../lib/sessionReview'
-import { ClockIcon, PlusIcon, CheckIcon } from '../components/icons'
+import { ClockIcon, PlusIcon, CheckIcon, TrophyIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
 const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
@@ -165,9 +165,6 @@ const XP_LABELS = {
 
 // Souhrn po tréninku má čtyři kroky. Barvy sedí se štítky v rozboru:
 // opakování světle modře, váha červeně.
-const SUMMARY_STAGES = 4
-const REPS_COLOR = '#60a5fa'
-const WEIGHT_COLOR = '#ef4444'
 
 // "mm:ss" z počtu sekund.
 // Stopky tréninku jako samostatná komponenta. Dřív žil jejich stav v celé
@@ -279,6 +276,8 @@ export default function ActiveWorkout() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(null)
+  // Čas a počet sérií právě dokončeného tréninku (pro souhrn).
+  const [done, setDone] = useState(null)
   const [review, setReview] = useState(null) // rozbor tréninku (počítá se po uložení)
   const [profile, setProfile] = useState(null)
   const [prev, setPrev] = useState({}) // mapa název cviku -> minulý výkon
@@ -358,8 +357,6 @@ export default function ActiveWorkout() {
     })
     return () => cancelAnimationFrame(id)
   }, [scrollTick])
-  // Kolikátá obrazovka souhrnu je na řadě (odměna → opáčky → váha → rozbor).
-  const [stage, setStage] = useState(0)
   // Oslava nového ranku už proběhla → pokračuj souhrnem.
   const [rankSeen, setRankSeen] = useState(false)
 
@@ -766,6 +763,11 @@ export default function ActiveWorkout() {
       return
     }
     clearDraft(user.id)
+    setRest(null)
+    setDone({
+      minutes: Math.max(1, Math.round((Date.now() - new Date(startedAt.current).getTime()) / 60000)),
+      sets: payload.reduce((n, ex) => n + ex.sets.length, 0),
+    })
     setResult(data)
 
     // Rozbor: porovná právě odcvičený trénink se starší historií.
@@ -792,7 +794,8 @@ export default function ActiveWorkout() {
 
   function discard() {
     clearDraft(user.id)
-    navigate('/dashboard')
+    setRest(null)
+    navigate('/')
   }
 
   // Narolování získaného XP na odměnové obrazovce (hook volán vždy).
@@ -820,195 +823,156 @@ export default function ActiveWorkout() {
   }
 
   // ---- Souhrn po dokončení ----
-  // Ne jedna dlouhá stránka, ale čtyři obrazovky za sebou, každá o jedné věci:
-  // odměna → opakování → váha → rozbor. Ťuknutím se jde dál. Všechno je to
-  // na jedné hromadě nečitelné a to hlavní (kolik jsi přidal) zapadne.
+  // Jedna obrazovka. Dřív to byly čtyři za sebou a každou bylo nutné
+  // odťukat (pět až sedm ťuknutí od „Finish" k normální obrazovce); kdo
+  // spěchal ze šatny, proklikal je naslepo. Teď je nahoře to hlavní — čas,
+  // objem, série a srovnání s minulem — a zbytek je pod tím k dočtení.
+  // Nic se nevymýšlí: bez rekordu se o rekordu nemluví.
   if (result) {
     const xpTotal = result.xp?.total ?? 0
     const rankAfterInfo = profile ? getRank((profile.total_xp ?? 0) + xpTotal) : null
-    const last = SUMMARY_STAGES - 1
-    const next = () => setStage((n) => Math.min(last, n + 1))
+    const volume = Math.round(result.workout?.total_volume ?? review?.volumeNow ?? 0)
+    const gainsWeight = review?.added?.weight || []
+    const gainsReps = review?.added?.reps || []
+    const ups = latestRankUps(rankUps)
+    const divisionUp = result.rankedUp && result.rankBefore && result.rankAfter.tier === result.rankBefore.tier
+    let compare = null
+    if (review?.volumePrev > 0) {
+      const d = review.volumeDeltaPct
+      compare =
+        Math.abs(d) < 1
+          ? `Same volume as your last ${name}.`
+          : `${Math.abs(Math.round(d))}% ${d > 0 ? 'more' : 'less'} volume than your last ${name}.`
+    } else if (review) {
+      compare = `First ${name} on record. These are the numbers to beat.`
+    }
 
     return (
-      <div
-        onClick={stage < last ? next : undefined}
-        /* min-h-full je jen výška rodiče — krátké kroky (samotný nadpis
-           a dva řádky) by se tím lepily nahoru. Výška displeje je to,
-           proti čemu se má centrovat. */
-        className={`relative mx-auto flex min-h-[85vh] max-w-md flex-col justify-center p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center ${
-          stage < last ? 'cursor-pointer' : ''
-        }`}
-      >
-        {/* Barva dne drží i na souhrnu — trénink končí tam, kde začal. */}
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[60vh]"
-          style={{
-            background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.3)}, transparent 72%)`,
-          }}
-        />
+      <div className="mx-auto max-w-md px-4 pt-8" style={{ paddingBottom: 'calc(160px + env(safe-area-inset-bottom))' }}>
+        <p className="text-sm font-semibold text-ink2">{result.queued ? 'Saved on your phone' : 'Workout saved'}</p>
+        <h1 className="mt-1 break-words text-5xl uppercase text-ink">{name}</h1>
 
-        {/* key = při každém kroku se obsah přehraje znovu (jinak by jen skočil) */}
-        <div key={stage} className="animate-fade-up">
-          {stage === 0 && (
-            <>
-              <div className="flex justify-center">
-                <Gl name="celebrate" size={72} motion="burst" />
-              </div>
-              {rankAfterInfo && (
-                /* Název ranku si RankBadge ve velikosti "lg" vypisuje sám. */
-                <div className="mt-4 flex flex-col items-center animate-rise" style={{ animationDelay: '0.1s' }}>
-                  <RankBadge rank={rankAfterInfo.current} size="lg" />
-                </div>
-              )}
+        <dl className="mt-6 grid grid-cols-[auto_1fr_auto] gap-6 border-y border-line py-4">
+          {[
+            [done?.minutes != null ? String(done.minutes) : '–', 'minutes'],
+            [volume.toLocaleString('en'), 'kg lifted'],
+            [done?.sets != null ? String(done.sets) : '–', done?.sets === 1 ? 'set' : 'sets'],
+          ].map(([value, label]) => (
+            <div key={label}>
+              <dd className="t-num text-4xl text-ink">{value}</dd>
+              <dt className="mt-1 text-xs text-ink2">{label}</dt>
+            </div>
+          ))}
+        </dl>
+        {compare && <p className="mt-4 text-base text-ink">{compare}</p>}
 
-              <p
-                className="mt-4 text-5xl font-black text-gold tabular-nums animate-rise"
-                style={{ animationDelay: '0.2s' }}
-              >
-                +{xpShown} XP
-              </p>
+        {result.queued && (
+          /* Server nejel — trénink čeká v telefonu. XP je zatím odhad,
+             skutečné spočítá server po odeslání (série, rekordy). */
+          <p className="mt-4 rounded-xl border border-line bg-card p-3 text-sm text-ink2">
+            The server is offline right now. This workout uploads by itself once it is back, and XP gets confirmed then.
+          </p>
+        )}
 
-              {/* Nová divize v rámci tieru — krátké oznámení, ne ceremonie */}
-              {result.rankedUp && result.rankBefore && result.rankAfter.tier === result.rankBefore.tier && (
-                <p
-                  className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold animate-rise"
-                  style={{
-                    animationDelay: '0.35s',
-                    color: result.rankAfter.color,
-                    borderColor: `${result.rankAfter.color}66`,
-                    background: `${result.rankAfter.color}14`,
-                  }}
-                >
-                  <RankBadge rank={result.rankAfter} size={22} emblemOnly glow={false} />
-                  Division up · {result.rankBefore.name} → {result.rankAfter.name}
-                </p>
-              )}
-
-              {/* Povýšení ranků u cviků v tomhle tréninku (nejvýš tři řádky). */}
-              {rankUps.length > 0 && (
-                <div className="mt-4 space-y-2 text-left animate-rise" style={{ animationDelay: '0.45s' }}>
-                  {latestRankUps(rankUps)
-                    .slice(0, 3)
-                    .map((u) => (
-                      <div
-                        key={u.exercise}
-                        className="flex items-center gap-3 rounded-xl border px-3 py-2"
-                        style={{ borderColor: `${u.to.color}44`, background: `${u.to.color}10` }}
-                      >
-                        <ExRankBadge rank={u.to} size={34} />
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-ink2">Rank up</p>
-                          <p className="truncate text-sm font-bold text-ink">
-                            {u.exercise} · <span style={{ color: u.to.color }}>{u.to.name}</span>
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  {latestRankUps(rankUps).length > 3 && (
-                    <p className="text-center text-xs text-ink2">
-                      +{latestRankUps(rankUps).length - 3} more rank ups
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {rankAfterInfo && (
-                <div className="mt-4 animate-fade-up" style={{ animationDelay: '0.3s' }}>
-                  <XpProgressBar rankInfo={rankAfterInfo} />
-                </div>
-              )}
-
-              <ul className="stagger mt-4 space-y-2 text-left">
-                {result.xp.breakdown.map((e) => (
-                  <li key={e.reason} className="flex justify-between text-sm">
-                    <span className="text-ink2">{XP_LABELS[e.reason] || e.reason}</span>
-                    <span className="font-semibold text-ink tabular-nums">+{e.amount}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {result.queued && (
-                /* Server nejel — trénink čeká v telefonu. XP je zatím odhad,
-                   skutečné spočítá server po odeslání (série, rekordy). */
-                <p className="mt-4 rounded-xl border border-line bg-card px-3 py-2 text-left text-xs text-ink2">
-                  Saved on your phone. The server is offline right now — this
-                  workout uploads by itself once it's back, and XP gets confirmed then.
-                </p>
-              )}
-
+        {/* Rekordy a povýšení — jen když opravdu jsou. */}
+        {(result.prCount > 0 || ups.length > 0) && (
+          <section className="mt-8">
+            <h2 className="sec-title">Records</h2>
+            <div className="mt-2">
               {result.prCount > 0 && (
-                <p className="mt-4 text-sm text-pr animate-pop" style={{ animationDelay: '0.6s' }}>
-                  <Gl name="trophy" size={16} /> Personal record: {result.prCount}×
+                <p className="row font-semibold text-pr">
+                  <TrophyIcon size={20} />
+                  <span>
+                    {result.prCount} personal {result.prCount === 1 ? 'record' : 'records'} today
+                  </span>
                 </p>
               )}
-            </>
+              {ups.map((u) => (
+                <div key={u.exercise} className="row">
+                  <ExRankBadge rank={u.to} size={34} />
+                  <p className="min-w-0 flex-1 break-words text-ink">
+                    <span className="font-semibold">{u.exercise}</span> reached {u.to.name}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="mt-8">
+          <h2 className="sec-title">What went up</h2>
+          {gainsWeight.length + gainsReps.length === 0 ? (
+            <p className="mt-2 text-base text-ink2">
+              {review?.volumePrev > 0
+                ? 'Nothing went up compared with last time. Holding the same numbers counts too.'
+                : 'Nothing to compare against yet.'}
+            </p>
+          ) : (
+            <ul className="mt-2">
+              {gainsWeight.map((g) => (
+                <li key={`w-${g.name}`} className="row">
+                  <span className="min-w-0 flex-1 break-words text-ink">{g.name}</span>
+                  <span className="shrink-0 font-semibold text-ink tabular-nums">+{g.delta} kg</span>
+                </li>
+              ))}
+              {gainsReps.map((g) => (
+                <li key={`r-${g.name}`} className="row">
+                  <span className="min-w-0 flex-1 break-words text-ink">{g.name}</span>
+                  <span className="shrink-0 font-semibold text-ink tabular-nums">
+                    +{g.delta} {g.delta === 1 ? 'rep' : 'reps'}
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
+        </section>
 
-          {stage === 1 && (
-            <GainStage
-              title="Reps"
-              subtitle="Where you got more out of the same weight"
-              color={REPS_COLOR}
-              items={review?.added?.reps || []}
-              unit=""
-              empty="No extra reps this time — the weights held."
-            />
-          )}
+        {review && (
+          <section className="mt-8">
+            {/* Přírůstky jsou vypsané výš — tady by se jen opakovaly. */}
+            <SessionReview review={review} showAdded={false} />
+          </section>
+        )}
 
-          {stage === 2 && (
-            <GainStage
-              title="Weight"
-              subtitle="Where the bar got heavier"
-              color={WEIGHT_COLOR}
-              items={review?.added?.weight || []}
-              unit=" kg"
-              empty="No heavier lifts this time — reps first, load later."
-            />
-          )}
-
-          {stage === 3 && (
-            <>
-              {review ? (
-                /* Přírůstky už proběhly na svých obrazovkách — tady by se
-                   jen opakovaly, proto showAdded={false}. */
-                <SessionReview review={review} showAdded={false} />
-              ) : (
-                <p className="text-ink2">
-                  No analysis this time — there is nothing to compare against yet.
-                </p>
-              )}
-
-              <div className="mt-6 space-y-3">
-                <button onClick={() => navigate('/dashboard')} className="btn-primary w-full">
-                  Back to overview
-                </button>
-                <button
-                  onClick={() => navigate('/history')}
-                  className="tap w-full rounded-xl border border-line py-3 text-ink transition-colors hover:border-accent/40 hover:text-ink"
-                >
-                  View history
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Kolikátá obrazovka ze čtyř + pobídka ťuknout dál. */}
-        <div className="mt-8 flex flex-col items-center gap-3">
-          <div className="flex gap-2">
-            {Array.from({ length: SUMMARY_STAGES }, (_, i) => (
-              <span
-                key={i}
-                className="h-1.5 rounded-full transition-all duration-300"
-                style={{
-                  width: i === stage ? 18 : 6,
-                  background: i === stage ? routineTint(accent, 0.95) : 'rgb(255 255 255 / 0.2)',
-                }}
-              />
-            ))}
+        {/* XP a rank až dole: je to odměna za trénink, ne jeho výsledek. */}
+        <section className="mt-8">
+          <h2 className="sec-title">XP</h2>
+          <div className="mt-2 flex items-center gap-3">
+            {rankAfterInfo && <RankBadge rank={rankAfterInfo.current} size={40} emblemOnly glow={false} />}
+            <p className="min-w-0 flex-1">
+              <span className="t-num text-3xl text-gold">+{xpShown} XP</span>
+              {rankAfterInfo && <span className="block text-sm text-ink2">{rankAfterInfo.current.name}</span>}
+            </p>
           </div>
-          {stage < last && <p className="text-xs text-ink2">tap to continue</p>}
+          {divisionUp && (
+            <p className="mt-2 text-sm font-semibold text-ink">
+              Division up: {result.rankBefore.name} → {result.rankAfter.name}
+            </p>
+          )}
+          {rankAfterInfo && (
+            <div className="mt-3">
+              <XpProgressBar rankInfo={rankAfterInfo} />
+            </div>
+          )}
+          <ul className="mt-3">
+            {(result.xp?.breakdown || []).map((e) => (
+              <li key={e.reason} className="flex justify-between py-1 text-sm">
+                <span className="text-ink2">{XP_LABELS[e.reason] || e.reason}</span>
+                <span className="font-semibold text-ink tabular-nums">+{e.amount}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="dock">
+          <div className="mx-auto max-w-md">
+            <button onClick={() => navigate('/')} className="btn-primary w-full">
+              Done
+            </button>
+            <button onClick={() => navigate('/history')} className="btn-text mt-1 w-full">
+              Open history
+            </button>
+          </div>
         </div>
       </div>
     )
@@ -1415,35 +1379,3 @@ export default function ActiveWorkout() {
   )
 }
 
-// Jedna obrazovka přírůstku (opakování / váha). Když se nepřidalo nic,
-// neschováváme to — prázdný krok je taky odpověď.
-function GainStage({ title, subtitle, color, items, unit, empty }) {
-  return (
-    <>
-      <p className="text-5xl font-black tracking-tight" style={{ color }}>
-        {title}
-      </p>
-      <p className="mt-2 text-sm text-ink2">{subtitle}</p>
-
-      {items.length === 0 ? (
-        <p className="mt-8 text-sm text-ink2">{empty}</p>
-      ) : (
-        <ul className="stagger mt-6 space-y-2 text-left">
-          {items.map((a) => (
-            <li
-              key={a.name}
-              className="flex items-center justify-between gap-3 rounded-xl border p-3"
-              style={{ borderColor: `${color}40`, background: `${color}12` }}
-            >
-              <span className="min-w-0 flex-1 truncate font-semibold text-ink">{a.name}</span>
-              <span className="shrink-0 text-lg font-black tabular-nums" style={{ color }}>
-                +{a.delta}
-                {unit}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  )
-}

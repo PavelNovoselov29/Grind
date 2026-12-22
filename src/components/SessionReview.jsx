@@ -1,154 +1,87 @@
 // =============================================================
-//  Rozbor tréninku — karta se známkou, cvikem po cviku, varováními
-//  a přehledem stagnace. Data počítá src/lib/sessionReview.js.
+//  Rozbor tréninku — verdikt slovy, cvik po cviku, varování a
+//  přehled stagnace. Data počítá src/lib/sessionReview.js.
+//
+//  Bez vlastního rámečku: stojí uvnitř souhrnu i detailu tréninku a
+//  karta v kartě by jen přidala čáry. Směr změny říká slovo („up",
+//  „down"), barva ho jen podtrhuje — sama o sobě by nestačila.
 // =============================================================
-import { ChartIcon, TrophyIcon } from './icons'
-import { Gl } from './glyphs'
-
-const UP = '#22c55e'
-const DOWN = '#ef4444'
-const FLAT = '#9ca3af'
-
-// Přírůstky mají vlastní, stálé barvy, ať se dají číst i jen podle nich:
-// VÁHA = červená, OPAKOVÁNÍ = světle modrá. Barva tady neznamená
-// „dobře/špatně", ale KTERÁ věc se změnila.
-const W_COLOR = '#ef4444' // kila
-const R_COLOR = '#60a5fa' // opakování
 
 const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
 
-const COLORS = { up: UP, down: DOWN, same: FLAT, new: 'rgb(var(--color-accent))' }
-// 'new' tu chybí schválně — nový cvik se kreslí glyfem hvězdy níž.
-const ARROWS = { up: '▲', down: '▼', same: '=' }
+const VERDICT = {
+  up: { label: 'Up', cls: 'text-success' },
+  down: { label: 'Down', cls: 'text-danger' },
+  same: { label: 'Same', cls: 'text-ink2' },
+  new: { label: 'New', cls: 'text-ink2' },
+}
+
+// „+2.5 kg, +1 rep" — o kolik se nejlepší série pohnula.
+function change(i) {
+  const parts = []
+  if (i.dWeight) parts.push(`${i.dWeight > 0 ? '+' : '−'}${kg(Math.abs(i.dWeight))} kg`)
+  if (i.dReps) parts.push(`${i.dReps > 0 ? '+' : '−'}${Math.abs(i.dReps)} ${Math.abs(i.dReps) === 1 ? 'rep' : 'reps'}`)
+  return parts.join(', ')
+}
 
 // showAdded=false pro souhrn hned po tréninku — přírůstky tam mají vlastní
-// obrazovky a tady by se jen zopakovaly. V historii (WorkoutDetail) je ale
-// rozbor jediné místo, kde se člověk o přírůstcích dozví, tak tam zůstávají.
+// oddíl a tady by se jen zopakovaly. V historii (WorkoutDetail) je ale
+// rozbor jediné místo, kde se o nich člověk dozví, tak tam zůstávají.
 export default function SessionReview({ review, showAdded = true }) {
   if (!review) return null
 
   const dv = Math.round(review.volumeDeltaPct)
+  const added = showAdded ? [...(review.added?.weight || []).map((a) => `${a.name} +${kg(a.delta)} kg`), ...(review.added?.reps || []).map((a) => `${a.name} +${a.delta} ${a.delta === 1 ? 'rep' : 'reps'}`)] : []
 
   return (
-    <section className="card space-y-4 text-left">
-      {/* Hlavička: známka + jednořádkový verdikt */}
-      <div className="flex items-center gap-4">
-        <div
-          className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl border"
-          style={{
-            borderColor: `${scoreColor(review.score)}55`,
-            background: `${scoreColor(review.score)}14`,
-          }}
-        >
-          <span
-            className="text-2xl font-black leading-none tabular-nums"
-            style={{ color: scoreColor(review.score) }}
-          >
-            {review.score}
-          </span>
-          <span className="mt-1 text-xs text-ink2">score</span>
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs text-ink2">Session review</p>
-          <p className="font-bold leading-tight text-ink">{review.headline}</p>
-          <p className="mt-1 text-xs text-ink2">
-            Total load {Math.round(review.volumeNow).toLocaleString('en')} kg
-            {review.volumePrev > 0 && (
-              <span style={{ color: dv > 0 ? UP : dv < 0 ? DOWN : FLAT }}>
-                {' '}
-                ({dv > 0 ? '+' : ''}
-                {dv}% vs last)
-              </span>
-            )}
-          </p>
-        </div>
-      </div>
+    <div className="text-left">
+      <h2 className="sec-title">Session review</h2>
+      <p className="mt-2 text-base text-ink">{review.headline}</p>
+      <p className="mt-1 text-sm text-ink2 tabular-nums">
+        Score {review.score} of 100 · total load {Math.round(review.volumeNow).toLocaleString('en')} kg
+        {review.volumePrev > 0 && `, ${dv > 0 ? '+' : dv < 0 ? '−' : ''}${Math.abs(dv)}% vs last time`}
+      </p>
 
-      {/* KDE JSI DNES PŘIDAL — první věc, kterou chce člověk po tréninku vidět. */}
-      {showAdded && (review.added?.weight.length > 0 || review.added?.reps.length > 0) && (
-        <div className="space-y-2 rounded-xl border border-line bg-bg/40 p-3">
-          <p className="text-xs font-semibold text-ink2">
-            Where you added
-          </p>
-
-          {review.added.weight.length > 0 && (
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
-              <span className="font-semibold" style={{ color: W_COLOR }}>
-                Weight
-              </span>
-              {review.added.weight.map((a) => (
-                <span key={a.name} className="text-ink">
-                  {a.name}{' '}
-                  <span className="font-bold tabular-nums" style={{ color: W_COLOR }}>
-                    +{kg(a.delta)} kg
-                  </span>
-                </span>
-              ))}
-            </div>
-          )}
-
-          {review.added.reps.length > 0 && (
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
-              <span className="font-semibold" style={{ color: R_COLOR }}>
-                Reps
-              </span>
-              {review.added.reps.map((a) => (
-                <span key={a.name} className="text-ink">
-                  {a.name}{' '}
-                  <span className="font-bold tabular-nums" style={{ color: R_COLOR }}>
-                    +{a.delta}
-                  </span>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
+      {added.length > 0 && (
+        <p className="mt-3 text-sm text-ink">
+          <span className="font-semibold">Added:</span> {added.join(' · ')}
+        </p>
       )}
 
       {/* Cvik po cviku — co se stalo s nejlepší sérií */}
-      <ul className="space-y-2">
-        {review.items.map((i) => (
-          <li key={i.name} className="flex items-start gap-2 text-sm">
-            <span
-              className="mt-1 flex w-4 shrink-0 justify-center text-center text-xs font-bold"
-              style={{ color: COLORS[i.verdict] }}
-            >
-              {i.verdict === 'new' ? <Gl name="star" size={12} /> : ARROWS[i.verdict]}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="font-semibold text-ink">{i.name}</span>
-              <span className="block text-xs text-ink2">
-                <Delta d={i.dWeight} color={W_COLOR} unit=" kg" fmt={kg} />
-                <Delta d={i.dReps} color={R_COLOR} unit="" />
-                {/* Štítky říkají „o kolik", tohle „na kolik". Když se nic
-                    nezměnilo (nebo je cvik poprvé), promluví celá věta. */}
-                {i.dWeight || i.dReps
-                  ? `→ ${kg(i.now.weight)} kg × ${i.now.reps}`
-                  : i.note}
+      <ul className="mt-3">
+        {review.items.map((i) => {
+          const v = VERDICT[i.verdict] || VERDICT.same
+          return (
+            <li key={i.name} className="flex items-start gap-3 border-t border-line py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block break-words font-semibold text-ink">{i.name}</span>
+                <span className="block text-sm text-ink2 tabular-nums">
+                  {/* Když se nic nezměnilo (nebo je cvik poprvé), promluví celá věta. */}
+                  {i.dWeight || i.dReps ? `${change(i)} → ${kg(i.now.weight)} kg × ${i.now.reps}` : i.note}
+                </span>
               </span>
-            </span>
-            {i.verdict !== 'new' && (
-              <span
-                className="shrink-0 text-xs font-semibold tabular-nums"
-                style={{ color: COLORS[i.verdict] }}
-              >
-                {i.deltaPct > 0 ? '+' : ''}
-                {i.deltaPct.toFixed(1)}%
+              <span className={`shrink-0 text-right text-sm font-semibold tabular-nums ${v.cls}`}>
+                {v.label}
+                {i.verdict !== 'new' && i.deltaPct !== 0 && (
+                  <span className="block font-normal">
+                    {i.deltaPct > 0 ? '+' : '−'}
+                    {Math.abs(i.deltaPct).toFixed(1)}%
+                  </span>
+                )}
               </span>
-            )}
-          </li>
-        ))}
+            </li>
+          )
+        })}
       </ul>
 
       {/* Na co si dát pozor */}
       {review.watch.length > 0 && (
-        <div className="rounded-xl border border-line bg-bg/40 p-3">
-          <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink2">
-            <ChartIcon size={13} /> Watch out
-          </p>
-          <ul className="space-y-2">
+        <div className="mt-6">
+          <h3 className="text-base font-bold text-ink">Worth a look</h3>
+          <ul className="mt-2 space-y-2">
             {review.watch.map((w, idx) => (
-              <li key={`${w.name}-${idx}`} className="text-xs leading-snug text-ink">
+              <li key={`${w.name}-${idx}`} className="text-sm text-ink2">
                 <span className="font-semibold text-ink">{w.name}:</span> {w.text}
               </li>
             ))}
@@ -158,50 +91,19 @@ export default function SessionReview({ review, showAdded = true }) {
 
       {/* Stagnace — kde rekord drží moc dlouho */}
       {review.plateaus.length > 0 && (
-        <div className="rounded-xl border border-line bg-bg/40 p-3">
-          <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink2">
-            <TrophyIcon size={13} /> Plateau
-          </p>
-          <ul className="space-y-1">
+        <div className="mt-6">
+          <h3 className="text-base font-bold text-ink">Plateau</h3>
+          <ul className="mt-2 space-y-2">
             {review.plateaus.map((p) => (
-              <li key={p.name} className="text-xs leading-snug text-ink">
-                <span className="font-semibold text-ink">{p.name}</span> — no new best for{' '}
-                {p.sessions} session{p.sessions > 1 ? 's' : ''}
-                {p.weeks > 0 && ` (${p.weeks} week${p.weeks > 1 ? 's' : ''})`}. Change something:
-                rep range, machine, or rest.
+              <li key={p.name} className="text-sm text-ink2">
+                <span className="font-semibold text-ink">{p.name}:</span> no new best for {p.sessions} session
+                {p.sessions > 1 ? 's' : ''}
+                {p.weeks > 0 && ` (${p.weeks} week${p.weeks > 1 ? 's' : ''})`}. Change something: rep range, machine, or rest.
               </li>
             ))}
           </ul>
         </div>
       )}
-    </section>
+    </div>
   )
-}
-
-// Štítek jedné změny (kila / opáčky). Přírůstek svítí plnou barvou,
-// propad je jen obtažený — ať se úbytek nedá splést s přidáním.
-function Delta({ d, color, unit, fmt = (n) => n }) {
-  if (d === null || d === undefined || d === 0) return null
-  const up = d > 0
-  return (
-    <span
-      className="mr-2 inline-block rounded px-1 py-px text-xs font-bold tabular-nums"
-      style={{
-        color,
-        background: up ? `${color}26` : 'transparent',
-        boxShadow: up ? 'none' : `inset 0 0 0 1px ${color}59`,
-        opacity: up ? 1 : 0.75,
-      }}
-    >
-      {up ? '+' : '−'}
-      {fmt(Math.abs(d))}
-      {unit}
-    </span>
-  )
-}
-
-function scoreColor(score) {
-  if (score >= 80) return UP
-  if (score >= 60) return '#f59e0b'
-  return DOWN
 }

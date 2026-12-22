@@ -1,6 +1,6 @@
 // =============================================================
 //  RANKY CVIKŮ — UI: odznak, proužek do karty cviku, celý žebříček,
-//  list s nastavením zásobníku stroje a oslava „RANK UP!" v tréninku.
+//  list s nastavením zásobníku stroje a oslava nového ranku v tréninku.
 //  Výpočty žijí v lib/exerciseRanks.js.
 // =============================================================
 import { Component, useEffect, useId, useMemo, useState } from 'react'
@@ -16,14 +16,17 @@ import {
   MAX_STACK,
 } from '../lib/exerciseRanks'
 import { haptic } from '../lib/native'
-import Confetti from './Confetti'
+import { ChevronRight, CheckIcon } from './icons'
 
 // ---------- Odznak ----------
 // Šestihran z kovu v barvě ranku. Skupiny ranků se liší kresbou, ne jen
 // barvou: kovy (Bronze–Gold) mají 1–3 krokve, drahokamy (Platinum,
 // Diamond) broušený kámen, legendy (Gymbro–Elite) křídla a hvězdy,
 // 1 % korunu. Rank se pozná od pohledu i bez barvy.
-export function RankBadge({ rank, size = 40, locked = false, glow = false }) {
+// `decorative` = název ranku stojí hned vedle, čtečka by ho četla dvakrát.
+// Prop `glow` volající ještě posílají, ale nic nedělá: záře kolem odznaku
+// byla ozdoba a na světlém tématu dělala jen špinavý flek.
+export function RankBadge({ rank, size = 40, locked = false, decorative = false }) {
   const uid = useId().replace(/:/g, '')
   const r = rank || RANKS[0]
   const c = locked ? '#3a3f47' : r.color
@@ -37,9 +40,10 @@ export function RankBadge({ rank, size = 40, locked = false, glow = false }) {
       width={size}
       height={size}
       viewBox="0 0 64 64"
-      aria-label={locked ? 'Unranked' : `${r.name} rank`}
-      role="img"
-      style={glow && !locked ? { filter: `drop-shadow(0 0 ${size / 5}px ${r.color}88)` } : undefined}
+      aria-label={decorative ? undefined : locked ? 'Unranked' : `${r.name} rank`}
+      aria-hidden={decorative || undefined}
+      role={decorative ? undefined : 'img'}
+      className="shrink-0"
     >
       <defs>
         <linearGradient id={`m${uid}`} x1="0" y1="0" x2="1" y2="1">
@@ -130,95 +134,126 @@ function star(cx, cy, r) {
   return `M${pts.join(' L')} Z`
 }
 
-// Název ranku stylem nápisu na odznaku.
+// Název ranku. Barvu ranku nese odznak, ne písmo: stříbrná a zlatá na bílé
+// kartě světlého tématu nebyly k přečtení (kontrast pod 2:1).
 export function RankName({ rank, className = '' }) {
-  if (!rank) return <span className={`font-black text-ink2 ${className}`}>Unranked</span>
-  return (
-    <span className={`font-black ${className}`} style={{ color: rank.color }}>
-      {rank.name}
-    </span>
-  )
+  if (!rank) return <span className={`font-bold text-ink2 ${className}`}>Unranked</span>
+  return <span className={`font-bold text-ink ${className}`}>{rank.name}</span>
+}
+
+function reducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
 
 // ---------- Proužek v kartě cviku (trénink) ----------
-// Rank, postup k dalšímu a kolik kg chybí. Stroj bez zásobníku → výzva.
+// Jeden řádek: odznak, rank, „62.5 kg → Gold at 80 kg" a tenký pruh.
+// Stroj bez zásobníku → výzva k nastavení.
 export function RankStrip({ info, onSetup, onOpen }) {
   if (!info || info.kind === 'none') return null
+  const rowCls = 'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left'
   if (info.needsStack) {
     return (
-      <button
-        type="button"
-        onClick={onSetup}
-        className="tap flex w-full items-center gap-3 rounded-xl border border-dashed border-line px-3 py-2 text-left"
-      >
-        <RankBadge locked size={28} />
+      <button type="button" onClick={onSetup} className={`${rowCls} border border-dashed border-line active:bg-raised`}>
+        <RankBadge locked size={28} decorative />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold text-ink">Unlock ranks for this machine</span>
-          <span className="block text-xs text-ink2">Tell us how heavy the full stack is</span>
+          <span className="block text-sm font-semibold text-ink">Set up this machine to see ranks</span>
+          <span className="block text-xs text-ink2">Enter the weight of its full stack</span>
         </span>
-        <span className="text-xs font-bold text-accent">Set</span>
+        <ChevronRight size={18} className="shrink-0 text-ink2" aria-hidden="true" />
       </button>
     )
   }
   const { progress } = info
-  const color = progress.rank?.color || '#6b7280'
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="tap flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left"
-      style={{ background: `${color}14`, border: `1px solid ${color}33` }}
-      aria-label={`Rank: ${progress.rank?.name || 'Unranked'}`}
-    >
-      <RankBadge rank={progress.rank} locked={!progress.rank} size={30} />
+  // Nejlepší váhu proužek nedostává; dá se dopočítat z toho, kolik chybí.
+  const best = progress.next ? Math.max(0, progress.next.weight - progress.toNext) : null
+  const noLift = !progress.rank && !(best > 0)
+  const body = (
+    <>
+      <RankBadge rank={progress.rank} locked={!progress.rank} size={28} decorative />
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline justify-between gap-2">
-          <RankName rank={progress.rank} className="truncate text-xs" />
-          <span className="shrink-0 text-xs tabular-nums text-ink2">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <RankName rank={progress.rank} className="text-sm" />
+          <span className="text-xs tabular-nums text-ink2">
             {progress.maxed ? (
-              'Max rank'
+              'Top rank reached'
+            ) : noLift ? (
+              // Prázdný pruh bez vysvětlení vypadal jako chyba.
+              <>
+                No lift logged yet · {progress.next.name} at {fmtKg(progress.next.weight)} kg
+              </>
             ) : (
               <>
-                <span className="font-bold text-ink">{fmtKg(progress.next.weight)} kg</span> → {progress.next.name}
+                <span className="font-semibold text-ink">{fmtKg(best)} kg</span>
+                <span aria-hidden="true"> → </span>
+                <span className="sr-only"> now, </span>
+                {progress.next.name} at {fmtKg(progress.next.weight)} kg
               </>
             )}
           </span>
         </span>
-        <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-ink/[0.07]">
-          <span
-            className="block h-full rounded-full transition-[width] duration-700 ease-out"
-            style={{
-              width: `${progress.pct}%`,
-              background: `linear-gradient(90deg, ${color}, ${progress.next?.color || color})`,
-            }}
-          />
-        </span>
+        {!noLift && !progress.maxed && (
+          <span className="mt-1 block h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <span
+              className="block h-full rounded-full bg-ink transition-[width] duration-300 ease-out"
+              style={{ width: `${progress.pct}%` }}
+            />
+          </span>
+        )}
       </span>
+    </>
+  )
+  // Bez onOpen není co rozbalit — pak to nesmí vypadat ani se hlásit jako tlačítko.
+  if (!onOpen) return <div className={rowCls}>{body}</div>
+  return (
+    <button type="button" onClick={onOpen} className={`${rowCls} bg-raised active:bg-line`}>
+      {body}
+      <ChevronRight size={18} className="shrink-0 rotate-90 text-ink2" role="img" aria-label="Show all ranks" />
     </button>
   )
 }
 
 // ---------- Celý žebříček (detail cviku) ----------
+// Řádky oddělené linkou, ne barevné dlaždice. Dosažený rank má fajfku
+// (barva není jediný znak), ten nejvyšší dosažený je zvednutý a popsaný.
 export function RankLadder({ ladder, best }) {
   const w = Number(best) || 0
+  let top = -1
+  ladder.forEach((r, k) => {
+    if (w + 0.001 >= r.weight) top = k
+  })
   return (
-    <ol className="mt-3 space-y-2">
-      {[...ladder].reverse().map((r) => {
-        const got = w + 0.001 >= r.weight
-        return (
-          <li
-            key={r.key}
-            className="flex items-center gap-3 rounded-xl px-3 py-2"
-            style={got ? { background: `${r.color}12` } : undefined}
-          >
-            <RankBadge rank={r} locked={!got} size={28} />
-            <span className={`flex-1 text-sm font-bold ${got ? 'text-ink' : 'text-ink2'}`}>{r.name}</span>
-            <span className={`text-sm tabular-nums ${got ? 'font-bold' : 'text-ink2'}`} style={got ? { color: r.color } : undefined}>
-              {fmtKg(r.weight)} kg
-            </span>
-          </li>
-        )
-      })}
+    <ol className="mt-3">
+      {[...ladder]
+        .map((r, k) => ({ r, k }))
+        .reverse()
+        .map(({ r, k }) => {
+          const got = k <= top
+          const mine = k === top
+          return (
+            <li
+              key={r.key}
+              className={`flex min-h-[44px] items-center gap-3 border-t border-line px-2 py-2 first:border-t-0 ${
+                mine ? 'rounded-lg bg-raised' : ''
+              }`}
+            >
+              <RankBadge rank={r} locked={!got} size={28} decorative />
+              <span className={`min-w-0 flex-1 break-words text-sm ${got ? 'font-semibold text-ink' : 'text-ink2'}`}>
+                {r.name}
+                {mine && <span className="font-normal text-ink2"> · your rank</span>}
+              </span>
+              <span className={`text-sm tabular-nums ${got ? 'font-semibold text-ink' : 'text-ink2'}`}>
+                {fmtKg(r.weight)} kg
+              </span>
+              <span className="flex w-5 shrink-0 justify-center">
+                {got ? (
+                  <CheckIcon size={16} className="text-success" role="img" aria-label="Reached" />
+                ) : (
+                  <span className="sr-only">Not reached</span>
+                )}
+              </span>
+            </li>
+          )
+        })}
     </ol>
   )
 }
@@ -238,6 +273,7 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
     [kind, fs, fsValid, effStep]
   )
   const valid = kind === 'free' || fsValid
+  const showError = kind === 'stack' && full !== '' && !fsValid
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -245,27 +281,29 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  // Portál do <body> ze stejného důvodu jako ConfirmSheet: uvnitř .route-view
+  // by list ležel pod spodní lištou a tlačítko Uložit by nešlo zmáčknout.
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-up"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 animate-fade-up"
       onClick={onClose}
       role="presentation"
     >
       <div
-        className="card max-h-[85vh] w-full max-w-md overflow-y-auto bg-card p-4"
+        className="sheet max-h-[90vh] w-full max-w-md overflow-y-auto px-4 pt-6"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Machine setup"
+        aria-label={`Machine setup: ${exercise.name}`}
       >
-        <p className="text-xs font-bold text-ink2">Machine setup</p>
-        <p className="mt-1 break-words text-lg font-extrabold text-ink">{exercise.name}</p>
+        <h2 className="sec-title">Machine setup</h2>
+        <p className="mt-1 break-words text-sm text-ink2">{exercise.name}</p>
 
         {canBeStack(exercise) && (
-          <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-line p-1" role="radiogroup" aria-label="How it is loaded">
+          <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="How it is loaded">
             {[
               ['stack', 'Weight stack'],
-              ['free', 'Plates / free'],
+              ['free', 'Plates'],
             ].map(([k, label]) => (
               <button
                 key={k}
@@ -273,7 +311,7 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
                 role="radio"
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
-                className={`rounded-lg py-2 text-sm font-semibold transition ${kind === k ? 'bg-ink/10 text-ink' : 'text-ink2'}`}
+                className={`chip ${kind === k ? 'chip-on' : ''}`}
               >
                 {label}
               </button>
@@ -283,69 +321,75 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
 
         {kind === 'stack' ? (
           <>
-            <label htmlFor="full-stack" className="mt-4 block text-xs font-semibold text-ink">
-              Full stack — the number on the last plate
+            <label htmlFor="full-stack" className="mt-6 block text-sm font-semibold text-ink">
+              Full stack, kg
             </label>
-            <div className="mt-2 flex items-center gap-2 rounded-xl border border-line px-3 focus-within:border-accent">
-              <input
-                id="full-stack"
-                inputMode="decimal"
-                autoFocus
-                value={full}
-                onChange={(e) => setFull(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 6))}
-                placeholder="e.g. 100"
-                className="min-w-0 flex-1 bg-transparent py-3 text-2xl font-black tabular-nums text-ink outline-none placeholder:text-ink3"
-              />
-              <span className="text-sm font-bold text-ink2">kg</span>
-            </div>
-
-            <p className="mt-3 text-xs font-semibold text-ink">Plate step on the stack</p>
-            {full !== '' && !fsValid && (
-              <p className="mt-2 text-xs text-amber-400/90" role="alert">
-                Enter the full stack between {MIN_STACK} and {MAX_STACK} kg.
+            <p id="full-stack-hint" className="mt-1 text-xs text-ink2">
+              The number on the last plate of the stack.
+            </p>
+            <input
+              id="full-stack"
+              inputMode="decimal"
+              autoFocus
+              value={full}
+              onChange={(e) => setFull(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 6))}
+              placeholder="100"
+              aria-describedby="full-stack-hint"
+              aria-invalid={showError}
+              className="input mt-2 text-xl font-bold tabular-nums"
+            />
+            {/* Chyba hned pod polem, kterého se týká (dřív visela až pod
+                nadpisem kroku a vypadala, že patří k němu). */}
+            {showError && (
+              <p className="mt-2 text-sm text-danger" role="alert">
+                Enter a full stack between {MIN_STACK} and {MAX_STACK} kg.
               </p>
             )}
-            <div className="mt-2 flex gap-2">
-              {STEPS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setStep(s)}
-                  className={`flex-1 rounded-lg border py-2 text-sm font-semibold tabular-nums ${
-                    effStep === s ? 'border-accent bg-accent/10 text-ink' : 'border-line text-ink2'
-                  }`}
-                  aria-pressed={effStep === s}
-                >
-                  {s} kg
-                </button>
-              ))}
-            </div>
+
+            <fieldset className="mt-6">
+              <legend className="text-sm font-semibold text-ink">Plate step, kg</legend>
+              {/* Jednotka je v nadpisu: pět čipů s „kg" se při velkém písmu
+                  na šířku 375 nevešlo. */}
+              <div className="mt-2 grid grid-cols-5 gap-1">
+                {STEPS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setStep(s)}
+                    className={`chip px-1 tabular-nums ${effStep === s ? 'chip-on' : ''}`}
+                    aria-pressed={effStep === s}
+                    aria-label={`${s} kg`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
 
             {preview && (
-              <div className="mt-4 rounded-xl border border-line p-3">
-                <p className="text-xs font-bold text-ink2">Your ranks on this machine</p>
-                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 min-[400px]:grid-cols-3">
+              <div className="mt-6 border-t border-line pt-4">
+                <p className="text-sm font-semibold text-ink">Ranks on this machine</p>
+                <ul className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1">
                   {RANKS.map((r, k) => (
-                    <span key={r.key} className="flex items-center gap-2 text-xs">
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.color }} />
-                      <span className="truncate text-ink2">{r.name}</span>
-                      <span className="ml-auto font-bold tabular-nums text-ink">{fmtKg(preview[k])}</span>
-                    </span>
+                    <li key={r.key} className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="min-w-0 break-words text-ink2">{r.name}</span>
+                      <span className="shrink-0 font-semibold tabular-nums text-ink">{fmtKg(preview[k])} kg</span>
+                    </li>
                   ))}
-                </div>
-                <p className="mt-2 text-xs leading-snug text-ink2">
-                  Ranks past {fmtKg(fs)} kg mean going over the stack — a Gym Pin or a plate on top.
+                </ul>
+                <p className="mt-2 text-xs text-ink2">
+                  Ranks past {fmtKg(fs)} kg mean going over the stack: a Gym Pin or a plate on top.
                 </p>
               </div>
             )}
           </>
         ) : (
-          <p className="mt-4 text-sm leading-relaxed text-ink2">
-            Ranked by the plates you load, like a barbell lift — no stack size needed.
+          <p className="mt-4 text-sm text-ink2">
+            Ranked by the plates you load, like a barbell lift. No stack size needed.
           </p>
         )}
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-6 flex flex-col gap-2">
           <button
             type="button"
             disabled={!valid}
@@ -357,17 +401,12 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
                 step: step || null,
               })
             }
-            className="flex-1 rounded-2xl py-3 font-bold text-onAccent transition active:scale-[0.97] disabled:opacity-40"
-            style={{ background: 'rgb(var(--color-accent))' }}
+            className="btn-primary w-full"
           >
-            Save
+            Save machine setup
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-2xl border border-line py-3 font-semibold text-ink active:scale-[0.97]"
-          >
-            Not now
+          <button type="button" onClick={onClose} className="btn-text w-full">
+            Cancel
           </button>
         </div>
       </div>
@@ -376,79 +415,91 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
   )
 }
 
-// ---------- Oslava „RANK UP!" uprostřed tréninku ----------
-// Neblokuje: zmizí sama (~3,6 s) nebo ťuknutím, pauza mezi sériemi běží dál.
-// Starý rank → nový, váha, kterou to padlo, a co je další.
+// ---------- Oslava nového ranku cviku uprostřed tréninku ----------
+// Neblokuje: zmizí sama (~3,6 s), tlačítkem nebo ťuknutím vedle; pauza mezi
+// sériemi běží dál. Starý rank → nový, váha, kterou to padlo, a co je další.
+// Je to list zdola, ne karta uprostřed: tlačítko je v zóně palce a ruka
+// zrovna drží telefon po sérii.
 export function RankUpCelebration({ up, onDone }) {
   const { exercise, from, to, weight, next } = up
-  const [phase, setPhase] = useState(0) // 0 starý odznak, 1 přechod, 2 nový
+  // 0 starý odznak, 1 přechod, 2 nový. Bez pohybu rovnou konečný stav.
+  const [phase, setPhase] = useState(() => (reducedMotion() ? 2 : 0))
 
   useEffect(() => {
     haptic('heavy')
-    const t1 = setTimeout(() => setPhase(1), 380)
-    const t2 = setTimeout(() => {
-      setPhase(2)
-      haptic('success')
-    }, 760)
+    const still = reducedMotion()
+    const t1 = still ? null : setTimeout(() => setPhase(1), 380)
+    const t2 = setTimeout(
+      () => {
+        setPhase(2)
+        haptic('success')
+      },
+      still ? 0 : 760
+    )
     const t3 = setTimeout(onDone, 3600)
     return () => [t1, t2, t3].forEach(clearTimeout)
     // Choreografie běží jednou pro každé povýšení (klíč = povýšení).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onDone()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onDone])
+
+  // Jen opacity a scale na obalech odznaků — uvnitř nich žádné fixed okno není.
+  const move = 'transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none'
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 px-6-[2px] animate-fade-up"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 animate-fade-up"
       onClick={onDone}
-      role="alertdialog"
-      aria-label={`Rank up: ${to.name} on ${exercise}`}
+      role="presentation"
     >
-      {phase === 2 && <Confetti count={36} colors={[to.color, '#ffffff', to.deep, from?.color || to.color]} />}
       <div
-        className="relative w-full max-w-sm overflow-hidden rounded-3xl border p-6 text-center"
-        style={{
-          borderColor: `${to.color}66`,
-          background: `radial-gradient(120% 90% at 50% 0%, ${to.color}33, rgb(var(--color-card)) 70%)`,
-          boxShadow: `0 30px 80px -30px ${to.color}`,
-        }}
+        className="sheet w-full max-w-md px-4 pt-6 text-center"
+        onClick={(e) => e.stopPropagation()}
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={`Rank up: ${to.name} on ${exercise}`}
       >
-        <p className="text-xs font-black" style={{ color: to.color }}>
-          Congratulations!
-        </p>
-        <p className="rank-up-title mt-1 text-4xl font-black italic tracking-tight text-ink">RANK UP!</p>
+        <p className="text-sm font-semibold text-ink2">Rank up</p>
 
         <div className="mt-4 flex items-center justify-center gap-4">
           {from && (
-            <span className={`transition-all duration-300 ${phase >= 1 ? 'scale-75 opacity-40' : ''}`}>
-              <RankBadge rank={from} size={52} />
+            <span className={`${move} ${phase >= 1 ? 'scale-75 opacity-45' : ''}`}>
+              <RankBadge rank={from} size={48} />
             </span>
           )}
           {from && (
-            <span className={`text-xl font-black text-ink2 transition-opacity duration-300 ${phase >= 1 ? 'opacity-100' : 'opacity-0'}`}>
-              →
-            </span>
+            <ChevronRight
+              size={24}
+              aria-hidden="true"
+              className={`text-ink2 transition-opacity duration-300 motion-reduce:transition-none ${phase >= 1 ? 'opacity-100' : 'opacity-0'}`}
+            />
           )}
-          <span className={`rank-up-badge ${phase >= 2 ? 'is-in' : ''}`}>
-            <RankBadge rank={to} size={96} glow />
+          <span className={`${move} ${phase >= 2 ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}>
+            <RankBadge rank={to} size={96} decorative />
           </span>
         </div>
 
-        <p className="mt-4 text-2xl font-black" style={{ color: to.color }}>
-          {to.name}
+        <h2 className="mt-4 break-words font-num text-5xl font-extrabold uppercase text-ink">{to.name}</h2>
+        <p className="mt-2 break-words text-base text-ink">
+          {exercise} · <span className="font-bold tabular-nums">{fmtKg(weight)} kg</span>
         </p>
-        <p className="mt-1 break-words text-sm text-ink">
-          {exercise} · <span className="font-bold text-ink tabular-nums">{fmtKg(weight)} kg</span>
-        </p>
-        <p className="mt-3 text-xs text-ink2">
+        <p className="mt-1 text-sm text-ink2">
           {next ? (
             <>
-              Next: <span className="font-bold" style={{ color: next.color }}>{next.name}</span> at {fmtKg(next.weight)} kg
+              Next: <span className="font-semibold text-ink">{next.name}</span> at {fmtKg(next.weight)} kg
             </>
           ) : (
-            'Top 1%. There is no rank above this.'
+            'This is the highest rank for this lift.'
           )}
         </p>
-        <p className="mt-4 text-xs text-ink2">Tap to keep lifting</p>
+        <button type="button" onClick={onDone} className="btn-primary mt-6 w-full">
+          Keep lifting
+        </button>
       </div>
     </div>,
     document.body

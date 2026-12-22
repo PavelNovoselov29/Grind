@@ -1,21 +1,35 @@
-// Nastavení — přepínání barevného tématu (vzhledu) + export dat.
+// Nastavení — vzhled (téma), nápověda a export dat.
+// Vypadá jako systémové nastavení: oddíly s nadpisem a řádky. Dřív zabíralo
+// osm velkých karet témat dvě obrazovky a export s průvodcem ležely až pod
+// nimi; teď jsou tři hlavní témata řádky a starší barevná jsou v kompaktní
+// skupině, takže se všechno vejde skoro na jednu obrazovku.
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { THEMES, applyTheme, getSavedTheme } from '../lib/theme'
 import { useAuth } from '../context/AuthContext'
 import { listWorkouts, getBodyweightLog, getMeasurements } from '../lib/backend'
 import { downloadFile, workoutsToCSV, stamp } from '../lib/exportData'
-import { ChevronRight, CheckIcon } from '../components/icons'
-import { useI18n } from '../lib/i18n'
-import { Gl } from '../components/glyphs'
+import { ChevronLeft, ChevronRight, CheckIcon } from '../components/icons'
 import { replayTutorial } from '../lib/tutorial'
+
+// Tři témata systému „Iron" jdou první; zbytek jsou barevná témata
+// z dřívějška, která zůstávají kvůli lidem, co si je vybrali.
+const MAIN_IDS = ['auto', 'black', 'chalk']
+const MAIN_NOTES = {
+  auto: 'Dark or light, follows your phone',
+  black: 'Dark',
+  chalk: 'Light',
+}
 
 export default function Settings() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { t } = useI18n()
   const [theme, setTheme] = useState(getSavedTheme())
-  const [exporting, setExporting] = useState(false)
+  const [exporting, setExporting] = useState('') // '' | 'json' | 'csv'
+  const [exportMsg, setExportMsg] = useState(null) // { ok, text }
+
+  const main = MAIN_IDS.map((id) => THEMES.find((t) => t.id === id)).filter(Boolean)
+  const classic = THEMES.filter((t) => !MAIN_IDS.includes(t.id))
 
   function choose(id) {
     applyTheme(id) // hned se projeví v celé appce
@@ -24,131 +38,167 @@ export default function Settings() {
 
   // Export všech dat jako JSON (tréninky + váha + míry).
   async function exportJSON() {
-    setExporting(true)
-    const [w, bw, m] = await Promise.all([
-      listWorkouts(user.id),
-      getBodyweightLog(user.id),
-      getMeasurements(user.id),
-    ])
-    const data = {
-      exported_at: new Date().toISOString(),
-      workouts: w.data || [],
-      bodyweight: bw.data || [],
-      measurements: m.data || [],
+    setExporting('json')
+    setExportMsg(null)
+    try {
+      const [w, bw, m] = await Promise.all([
+        listWorkouts(user.id),
+        getBodyweightLog(user.id),
+        getMeasurements(user.id),
+      ])
+      const data = {
+        exported_at: new Date().toISOString(),
+        workouts: w.data || [],
+        bodyweight: bw.data || [],
+        measurements: m.data || [],
+      }
+      const name = stamp('grind-export', 'json')
+      downloadFile(name, JSON.stringify(data, null, 2), 'application/json')
+      setExportMsg({ ok: true, text: `Download started: ${name} · ${data.workouts.length} workouts.` })
+    } catch {
+      // Dřív pád exportu nechal tlačítka navždy vypnutá a nic neřekl.
+      setExportMsg({ ok: false, text: 'The export failed and no file was saved. Try again.' })
     }
-    downloadFile(stamp('grind-export', 'json'), JSON.stringify(data, null, 2), 'application/json')
-    setExporting(false)
+    setExporting('')
   }
 
   // Export tréninků jako CSV (řádek na sérii).
   async function exportCSV() {
-    setExporting(true)
-    const { data } = await listWorkouts(user.id)
-    downloadFile(stamp('grind-workouts', 'csv'), workoutsToCSV(data || []), 'text/csv')
-    setExporting(false)
+    setExporting('csv')
+    setExportMsg(null)
+    try {
+      const { data } = await listWorkouts(user.id)
+      const name = stamp('grind-workouts', 'csv')
+      downloadFile(name, workoutsToCSV(data || []), 'text/csv')
+      setExportMsg({ ok: true, text: `Download started: ${name} · ${(data || []).length} workouts.` })
+    } catch {
+      setExportMsg({ ok: false, text: 'The export failed and no file was saved. Try again.' })
+    }
+    setExporting('')
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-6 p-4 pt-6">
-      <header className="animate-fade-up">
-        <button
-          onClick={() => navigate(-1)}
-          className="mb-3 flex items-center gap-1 text-sm text-ink2 active:scale-95"
-        >
-          <ChevronRight size={16} className="rotate-180" /> {t('common.back')}
+    <div className="mx-auto max-w-md px-4 pt-2">
+      <header>
+        <button onClick={() => navigate(-1)} className="btn-icon -ml-3" aria-label="Back">
+          <ChevronLeft size={24} />
         </button>
-        <h1 className="text-3xl font-extrabold tracking-tight">
-          <span className="text-gradient">{t('settings.title')}</span>
-        </h1>
+        <h1 className="screen-title mt-2">Settings</h1>
       </header>
 
-      <section className="space-y-3 animate-fade-up" style={{ animationDelay: '60ms' }}>
-        <h2 className="text-sm font-semibold text-ink2">
-          {t('settings.appearance')}
+      <section className="mt-6" aria-labelledby="set-appearance">
+        <h2 id="set-appearance" className="sec-title">
+          Appearance
         </h2>
-        <div className="grid grid-cols-2 gap-3">
-          {THEMES.map((t) => {
+        <div className="mt-2">
+          {main.map((t) => {
+            const active = t.id === theme
+            return (
+              <button key={t.id} onClick={() => choose(t.id)} aria-pressed={active} className="row">
+                <Swatch theme={t} />
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-ink ${active ? 'font-bold' : 'font-semibold'}`}>{t.name}</span>
+                  <span className="block text-sm text-ink2">{MAIN_NOTES[t.id]}</span>
+                </span>
+                {/* Výběr se pozná fajfkou a tučným názvem, ne barvou rámečku. */}
+                {active && <CheckIcon size={20} className="shrink-0 text-ink" />}
+              </button>
+            )
+          })}
+        </div>
+
+        <h3 className="mt-4 text-sm font-semibold text-ink2">Classic colours</h3>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {classic.map((t) => {
             const active = t.id === theme
             return (
               <button
                 key={t.id}
                 onClick={() => choose(t.id)}
-                className="card relative flex flex-col gap-3 text-left transition active:scale-[0.97]"
-                style={
-                  active
-                    ? { borderColor: t.accent, boxShadow: `0 0 0 1px ${t.accent}, 0 10px 30px -12px ${t.accent}80` }
-                    : { opacity: 0.92 }
-                }
+                aria-pressed={active}
+                className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-2 py-1 text-left text-sm ${
+                  active ? 'border-ink bg-raised font-bold text-ink' : 'border-line font-semibold text-ink2'
+                }`}
               >
-                {/* Náhled barev tématu */}
-                <div
-                  className="flex h-16 items-center gap-2 overflow-hidden rounded-xl border border-line p-2"
-                  style={{ backgroundColor: t.bg }}
-                >
-                  <span
-                    className="h-9 w-9 rounded-lg border border-ink/10"
-                    style={{ backgroundColor: t.card }}
-                  />
-                  <span
-                    className="h-6 w-6 rounded-full"
-                    style={{ backgroundColor: t.accent, boxShadow: `0 0 12px ${t.accent}` }}
-                  />
-                  <span className="h-2 flex-1 rounded-full" style={{ backgroundColor: t.accent, opacity: 0.4 }} />
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-ink">{t.name}</span>
-                  {active && (
-                    <span
-                      className="flex h-5 w-5 items-center justify-center rounded-full text-onAccent"
-                      style={{ backgroundColor: t.accent }}
-                    >
-                      <CheckIcon size={13} />
-                    </span>
-                  )}
-                </div>
+                <Swatch theme={t} small />
+                <span className="min-w-0 flex-1 break-words">{t.name}</span>
+                {active && <CheckIcon size={16} className="shrink-0" />}
               </button>
             )
           })}
         </div>
-        <p className="text-xs text-ink2">{t('settings.theme.note')}</p>
+        <p className="mt-3 text-sm text-ink2">Rank colours stay the same in every theme.</p>
       </section>
 
-      {/* Průvodce appkou — kdo ho přeskočil, najde ho tady */}
-      <section className="space-y-3 animate-fade-up" style={{ animationDelay: '90ms' }}>
-        <h2 className="text-sm font-semibold text-ink2">Help</h2>
-        <button
-          onClick={() => user && replayTutorial(user.id)}
-          className="card flex w-full items-center gap-3 text-left active:scale-[0.97]"
-        >
-          <Gl name="doc" size={20} />
-          <span className="flex-1 text-sm font-semibold text-ink">Show how Grind works</span>
-          <ChevronRight size={16} className="text-ink2" />
-        </button>
-      </section>
-
-      {/* Export dat */}
-      <section className="space-y-3 animate-fade-up" style={{ animationDelay: '120ms' }}>
-        <h2 className="text-sm font-semibold text-ink2">
-          {t('settings.export')}
+      {/* Průvodce appkou — kdo ho přeskočil, najde ho tady. */}
+      <section className="mt-8" aria-labelledby="set-help">
+        <h2 id="set-help" className="sec-title">
+          Help
         </h2>
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            onClick={exportJSON}
-            disabled={exporting}
-            className="card text-center text-sm font-semibold text-ink active:scale-[0.97] disabled:opacity-60"
-          >
-            <Gl name="doc" size={16} /> {t('settings.export.all')}
-          </button>
-          <button
-            onClick={exportCSV}
-            disabled={exporting}
-            className="card text-center text-sm font-semibold text-ink active:scale-[0.97] disabled:opacity-60"
-          >
-            <Gl name="chart" size={16} /> {t('settings.export.workouts')}
+        <div className="mt-2">
+          <button onClick={() => user && replayTutorial(user.id)} className="row">
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">Show how Grind works</span>
+              <span className="block text-sm text-ink2">A short guide to the main screens</span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-ink3" />
           </button>
         </div>
-        <p className="text-xs text-ink2">{t('settings.export.note')}</p>
+      </section>
+
+      <section className="mt-8" aria-labelledby="set-data">
+        <h2 id="set-data" className="sec-title">
+          Your data
+        </h2>
+        <div className="mt-2">
+          <button onClick={exportJSON} disabled={!!exporting} className="row disabled:opacity-45">
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">
+                {exporting === 'json' ? 'Exporting…' : 'Export all data (JSON)'}
+              </span>
+              <span className="block text-sm text-ink2">Full backup: workouts, body weight, measurements</span>
+            </span>
+          </button>
+          <button onClick={exportCSV} disabled={!!exporting} className="row disabled:opacity-45">
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">
+                {exporting === 'csv' ? 'Exporting…' : 'Export workouts (CSV)'}
+              </span>
+              <span className="block text-sm text-ink2">One row per set, opens in Excel or Numbers</span>
+            </span>
+          </button>
+        </div>
+        {exportMsg && (
+          <p className={`mt-2 text-sm ${exportMsg.ok ? 'text-ink2' : 'text-danger'}`} role={exportMsg.ok ? 'status' : 'alert'}>
+            {exportMsg.text}
+          </p>
+        )}
+        {/* Nebezpečné akce tu nejsou schválně: odhlášení a zrušení účtu patří
+            k účtu a jsou na konci Profilu. */}
+        <p className="mt-3 text-sm text-ink2">
+          Exports are saved to a file on this device. Nothing is sent anywhere.
+        </p>
       </section>
     </div>
+  )
+}
+
+// Vzorek tématu: podklad a tečka akcentu. Barvy jsou náhledové hodnoty
+// z lib/theme.js (data o tématu), ne styl téhle obrazovky. „Match phone"
+// nemá vlastní barvy, proto je vzorek půlený: tmavá a světlá polovina.
+function Swatch({ theme, small }) {
+  const box = small ? 'h-8 w-8' : 'h-10 w-10'
+  const dot = small ? 'h-3 w-3' : 'h-4 w-4'
+  return (
+    <span
+      className={`relative flex ${box} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line`}
+      style={{ backgroundColor: theme.bg }}
+      aria-hidden="true"
+    >
+      {theme.id === 'auto' && (
+        <span className="absolute inset-y-0 right-0 w-1/2" style={{ backgroundColor: theme.card }} />
+      )}
+      <span className={`relative ${dot} rounded-full`} style={{ backgroundColor: theme.accent }} />
+    </span>
   )
 }

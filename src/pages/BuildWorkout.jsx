@@ -1,16 +1,19 @@
 // Sestavení tréninku PŘED startem — vyber si cviky, uprav pořadí a počet
-// sérií, a teprve pak tréninkem "Start" spusť aktivní logování.
+// sérií, a teprve pak tréninkem "Start workout" spusť aktivní logování.
 // Seznam se dá libovolně měnit (přidat / odebrat / přesunout).
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import ExercisePicker from '../components/ExercisePicker'
 import { MUSCLE_LABELS } from '../lib/exercises'
-import { PlayIcon, PlusIcon, TrashIcon, DumbbellIcon } from '../components/icons'
+import { useKeyboardInset } from '../lib/useKeyboardInset'
+import { haptic } from '../lib/native'
+import { PlusIcon, XIcon, MinusIcon, ChevronLeft, ChevronRight } from '../components/icons'
 
 export default function BuildWorkout() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const keyboard = useKeyboardInset()
   const [name, setName] = useState('Workout')
   const [exercises, setExercises] = useState([]) // { exercise_id, name, muscle_group, sets }
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -30,6 +33,7 @@ export default function BuildWorkout() {
     setExercises((list) => list.filter((_, idx) => idx !== i))
   }
   function setSets(i, delta) {
+    haptic('tap')
     setExercises((list) =>
       list.map((e, idx) =>
         idx === i ? { ...e, sets: Math.min(10, Math.max(1, e.sets + delta)) } : e
@@ -48,118 +52,160 @@ export default function BuildWorkout() {
 
   function start() {
     if (exercises.length === 0) return
+    haptic('medium')
     // Předáme jako "rutinu" — ActiveWorkout z ní udělá předvyplněný trénink.
     navigate('/workout/active', {
       state: { routine: { name: name.trim() || 'Workout', exercises } },
     })
   }
 
+  // Zpět tam, odkud člověk přišel (úvod i Plány sem vedou). Bez historie —
+  // třeba po obnovení stránky — na úvod.
+  function back() {
+    if (window.history.state?.idx > 0) navigate(-1)
+    else navigate('/')
+  }
+
+  const empty = exercises.length === 0
+  const totalSets = exercises.reduce((n, e) => n + e.sets, 0)
+
   return (
-    <div className="mx-auto max-w-md p-4 pt-6">
-      <header className="mb-4">
+    // Spodní odsazení = výška přilepené lišty s hlavním tlačítkem; pod ní je
+    // ještě navigace, se kterou počítá layout.
+    <div className="mx-auto max-w-md px-4 pt-4 pb-[96px]">
+      <div className="-ml-3 flex items-center">
+        <button onClick={back} className="btn-icon" aria-label="Back">
+          <ChevronLeft size={22} />
+        </button>
         <p className="text-sm text-ink2">New workout</p>
+      </div>
+
+      <header className="mt-2">
         <input
-          className="w-full bg-transparent text-2xl font-extrabold text-ink outline-none"
+          className="screen-title w-full min-w-0 bg-transparent outline-none placeholder:text-ink3"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Workout name"
+          aria-label="Workout name"
+          enterKeyHint="done"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.target.blur()
+          }}
         />
+        {!empty && (
+          <p className="mt-1 text-sm text-ink2 tabular-nums">
+            {exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'} · {totalSets} sets
+          </p>
+        )}
       </header>
 
-      {/* Seznam vybraných cviků */}
-      {exercises.length === 0 ? (
-        <div className="card flex flex-col items-center gap-2 py-8 text-center text-ink2">
-          <DumbbellIcon size={28} />
-          <p className="text-sm">No exercises yet.</p>
-          <p className="text-xs">Add some exercises, then hit Start.</p>
-        </div>
+      {empty ? (
+        <section className="mt-6">
+          <h2 className="sec-title">No exercises yet</h2>
+          <p className="mt-1 text-sm text-ink2">
+            Pick what you want to train today. You can change the order and add more once the workout is running.
+          </p>
+        </section>
       ) : (
-        <div className="space-y-2">
-          {exercises.map((ex, i) => (
-            <div key={ex.exercise_id} className="card flex items-center gap-3">
-              {/* Pořadí (přesun nahoru/dolů) */}
-              <div className="flex flex-col text-ink2">
-                <button
-                  onClick={() => move(i, -1)}
-                  disabled={i === 0}
-                  className="px-1 leading-none active:scale-90 disabled:opacity-25"
-                  aria-label="Move up"
-                >
-                  ▲
-                </button>
-                <button
-                  onClick={() => move(i, 1)}
-                  disabled={i === exercises.length - 1}
-                  className="px-1 leading-none active:scale-90 disabled:opacity-25"
-                  aria-label="Move down"
-                >
-                  ▼
-                </button>
-              </div>
+        <>
+          <ol className="mt-4">
+            {exercises.map((ex, i) => (
+              <li key={ex.exercise_id} className="border-t border-line py-3 first:border-t-0">
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-semibold text-ink">{ex.name}</p>
+                    <p className="text-sm text-ink2">{MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}</p>
+                  </div>
+                  <button
+                    onClick={() => removeExercise(i)}
+                    className="btn-icon -mr-2 -mt-2"
+                    aria-label={`Remove ${ex.name}`}
+                  >
+                    <XIcon size={20} />
+                  </button>
+                </div>
 
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-ink">{ex.name}</p>
-                <p className="text-xs text-ink2">
-                  {MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}
-                </p>
-              </div>
+                <div className="mt-2 flex items-center gap-2">
+                  {/* Počet sérií: tlačítka 44 pt, dřív 28 px a daly se minout. */}
+                  <div className="flex items-center gap-1" role="group" aria-label={`Sets for ${ex.name}`}>
+                    <button
+                      onClick={() => setSets(i, -1)}
+                      disabled={ex.sets <= 1}
+                      className="btn-secondary h-11 min-h-0 w-11 px-0 disabled:opacity-40"
+                      aria-label="One set fewer"
+                    >
+                      <MinusIcon size={18} />
+                    </button>
+                    <span className="min-w-[4.5rem] text-center text-ink tabular-nums" aria-live="polite">
+                      <span className="font-bold">{ex.sets}</span>{' '}
+                      <span className="text-sm text-ink2">{ex.sets === 1 ? 'set' : 'sets'}</span>
+                    </span>
+                    <button
+                      onClick={() => setSets(i, 1)}
+                      disabled={ex.sets >= 10}
+                      className="btn-secondary h-11 min-h-0 w-11 px-0 disabled:opacity-40"
+                      aria-label="One set more"
+                    >
+                      <PlusIcon size={18} />
+                    </button>
+                  </div>
 
-              {/* Počet sérií */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setSets(i, -1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink active:scale-90"
-                  aria-label="Fewer sets"
-                >
-                  −
-                </button>
-                <span className="w-10 text-center text-sm text-ink">
-                  {ex.sets}<span className="text-ink2"> sets</span>
-                </span>
-                <button
-                  onClick={() => setSets(i, 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink active:scale-90"
-                  aria-label="More sets"
-                >
-                  +
-                </button>
-              </div>
+                  {/* Pořadí: stranou od sérií, ať se šipka nezmáčkne místo plus. */}
+                  <div className="ml-auto flex items-center">
+                    <button
+                      onClick={() => move(i, -1)}
+                      disabled={i === 0}
+                      className="btn-icon disabled:opacity-30"
+                      aria-label={`Move ${ex.name} up`}
+                    >
+                      <ChevronRight size={20} className="-rotate-90" />
+                    </button>
+                    <button
+                      onClick={() => move(i, 1)}
+                      disabled={i === exercises.length - 1}
+                      className="btn-icon -mr-2 disabled:opacity-30"
+                      aria-label={`Move ${ex.name} down`}
+                    >
+                      <ChevronRight size={20} className="rotate-90" />
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
 
-              <button
-                onClick={() => removeExercise(i)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink2 active:scale-90 hover:text-red-400"
-                aria-label="Remove exercise"
-              >
-                <TrashIcon size={16} />
-              </button>
-            </div>
-          ))}
-        </div>
+          <button onClick={() => setPickerOpen(true)} className="btn-secondary mt-2 w-full">
+            <PlusIcon size={18} /> Add exercise
+          </button>
+        </>
       )}
 
-      {/* Přidat cvik */}
-      <button
-        onClick={() => setPickerOpen(true)}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-3 text-ink active:scale-95"
-      >
-        <PlusIcon size={18} /> Add exercise
-      </button>
-
-      {/* Start */}
-      <button
-        onClick={start}
-        disabled={exercises.length === 0}
-        className="btn-primary mt-4 flex w-full items-center justify-center gap-2 text-lg disabled:opacity-40"
-      >
-        <PlayIcon size={20} />
-        Start
-      </button>
-      <button
-        onClick={() => navigate('/dashboard')}
-        className="mt-2 w-full rounded-xl border border-line py-3 text-sm text-ink2 active:scale-95"
-      >
-        Back
-      </button>
+      {/* Hlavní tlačítko je vždy na stejném místě u palce a vždy něco dělá:
+          bez cviků přidává, s cviky startuje. Dřív tu svítil vypnutý „Start".
+          Lišta stojí nad spodní navigací (57 px + safe-area); nad klávesnicí
+          se zvedne, protože webview na iPhonu stránku nezmenší. */}
+      {!pickerOpen && (
+        <div
+          className="dock"
+          style={
+            keyboard
+              ? { bottom: keyboard, paddingBottom: 12 }
+              : { bottom: 'calc(57px + env(safe-area-inset-bottom))', paddingBottom: 12 }
+          }
+        >
+          <div className="mx-auto max-w-md">
+            {empty ? (
+              <button onClick={() => setPickerOpen(true)} className="btn-primary w-full">
+                Add exercise
+              </button>
+            ) : (
+              <button onClick={start} className="btn-primary w-full">
+                Start workout
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {pickerOpen && (
         <ExercisePicker userId={user.id} onPick={addExercise} onClose={() => setPickerOpen(false)} />

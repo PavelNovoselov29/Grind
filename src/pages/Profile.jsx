@@ -1,15 +1,16 @@
-// Profil — rank, celkové XP, nejdelší série, odhlášení a zrušení účtu.
+// Profil — kdo jsem (jméno, rank, XP), rozcestník na věci mimo trénink
+// (ranky, výživa, nastavení) a účet (odhlášení, zrušení).
+// Dřív tu byl rank třikrát (velký odznak, pruh, dlaždice „Total XP") a pod
+// ním stoh různě vypadajících tlačítek; teď je rank jednou a zbytek jsou
+// obyčejné řádky.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getProfile, deleteAccount, getNutritionGoal, getFoodLog } from '../lib/backend'
 import ConfirmSheet from '../components/ConfirmSheet'
-import { Gl } from '../components/glyphs'
 import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
-import XpProgressBar from '../components/XpProgressBar'
-import { ChevronRight, AppleIcon } from '../components/icons'
-import { useCountUp } from '../lib/useCountUp'
+import { ChevronRight } from '../components/icons'
 
 export default function Profile() {
   const { user, logout } = useAuth()
@@ -21,17 +22,20 @@ export default function Profile() {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true) // než data dorazí
   const [error, setError] = useState('') // kdyby dotaz selhal
+  const [attempt, setAttempt] = useState(0) // „Try again" spustí načtení znovu
   const [kcalToday, setKcalToday] = useState(null) // { kcal, goal } pro řádek Výživy
 
   useEffect(() => {
     if (!userId) return
     // Načti profil. Zpracujeme i error, aby appka nezůstala viset.
     getProfile(userId).then(({ data, error }) => {
-      if (error) setError('Couldn’t load your profile.')
-      else setProfile(data)
+      if (error || !data) setError('Couldn’t load your profile.')
+      else {
+        setError('')
+        setProfile(data)
+      }
       setLoading(false)
     })
-    // Historie pro odznaky za milníky (počítají se z ní, nic se neukládá).
     // Dnešní kalorie do řádku Výživy — jen doplněk, profil na ně nečeká.
     Promise.all([getNutritionGoal(userId), getFoodLog(userId)]).then(([g, f]) => {
       const d = new Date()
@@ -39,122 +43,151 @@ export default function Profile() {
       const kcal = (f.data || []).filter((x) => x.date === today).reduce((s, x) => s + (x.kcal || 0), 0)
       if (kcal || g.data?.calories) setKcalToday({ kcal, goal: g.data?.calories || 0 })
     })
-  }, [userId]) // závisíme na ID, ne na celém objektu user
-
-  // Narolování hlavních čísel (voláno vždy — hooky před early returnem).
-  const totalXp = useCountUp(profile?.total_xp ?? 0, 1100)
-  const longest = useCountUp(profile?.longest_streak ?? 0)
+  }, [userId, attempt]) // závisíme na ID, ne na celém objektu user
 
   if (loading) return <p className="p-6 text-ink2">Loading…</p>
   if (error || !profile)
-    return <p className="p-6 text-accent">{error || 'Profile not found.'}</p>
+    return (
+      <div className="mx-auto max-w-md px-4 pt-6">
+        <h1 className="screen-title">Profile</h1>
+        <p className="mt-4 text-base text-ink" role="alert">
+          {error || 'Couldn’t load your profile.'}
+        </p>
+        <p className="mt-1 text-sm text-ink2">Check your connection and try again. Your workouts are not affected.</p>
+        <button
+          onClick={() => {
+            setLoading(true)
+            setAttempt((n) => n + 1)
+          }}
+          className="btn-secondary mt-4 w-full"
+        >
+          Try again
+        </button>
+        {/* Odhlášení musí jít i tehdy, když se profil nenačte — jinak by
+            člověk s rozbitým účtem zůstal v appce zavřený. */}
+        <button onClick={logout} className="btn-text mt-2 w-full">
+          Log out
+        </button>
+      </div>
+    )
 
   // Bezpečné výchozí hodnoty, kdyby nějaký sloupec chyběl.
   const rankInfo = getRank(profile.total_xp ?? 0)
+  const { current, next, progress, xpToNext, totalXp } = rankInfo
+  const longest = profile.longest_streak ?? 0
+  const streak = profile.current_streak ?? 0
 
   return (
-    <div className="mx-auto max-w-md space-y-6 p-4 pt-6">
-      <h1 className="text-3xl font-extrabold tracking-tight animate-fade-up">
-        <span className="text-gradient">{profile.username}</span>
-      </h1>
+    <div className="mx-auto max-w-md px-4 pt-6">
+      <h1 className="screen-title break-words">{profile.username || 'Profile'}</h1>
 
-      <section
-        className="relative overflow-hidden rounded-3xl border p-6 animate-fade-up edge-light"
-        style={{
-          animationDelay: '60ms',
-          borderColor: `${rankInfo.current.color}44`,
-          background: `radial-gradient(130% 120% at 50% -10%, ${rankInfo.current.color}2e, rgb(var(--color-card)) 65%)`,
-        }}
-      >
-        <div className="aura" style={{ filter: 'blur(20px)' }} />
-        <RankBadge rank={rankInfo.current} size="lg" />
-        <div className="mt-4">
-          <XpProgressBar rankInfo={rankInfo} />
+      {/* Rank jednou a kompaktně: odznak, název, XP a kolik chybí do dalšího.
+          Na přehled ranků vede řádek „Ranks" níž, takže tady tlačítko není. */}
+      <section className="mt-6" aria-label="Rank">
+        <div className="flex items-center gap-4">
+          <RankBadge rank={current} size={64} glow={false} emblemOnly />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-ink2">Rank</p>
+            <p className="break-words text-xl font-bold text-ink">{current.name}</p>
+            <p className="text-sm text-ink2 tabular-nums">{totalXp.toLocaleString('en')} XP</p>
+          </div>
         </div>
-        <button
-          onClick={() => navigate('/ranks')}
-          className="relative mt-4 w-full rounded-xl border border-line py-3 text-sm text-ink active:scale-95"
+        {/* Pruh v jedné barvě (XP = zlatá). Kolik chybí, říká i text pod ním,
+            takže pruh není jediný nositel informace. */}
+        <div
+          className="mt-4 h-2 w-full overflow-hidden rounded-full bg-ink/10"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+          aria-label="Progress to the next rank"
         >
-          <Gl name="trophy" size={15} /> View all ranks
-        </button>
+          <div className="h-full rounded-full bg-gold" style={{ width: `${Math.min(100, Math.max(progress, 2))}%` }} />
+        </div>
+        <p className="mt-2 text-sm text-ink2 tabular-nums">
+          {next ? `${xpToNext.toLocaleString('en')} XP to ${next.name}` : 'Top rank reached'}
+        </p>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 animate-fade-up" style={{ animationDelay: '120ms' }}>
-        <Stat label="Total XP" value={totalXp.toLocaleString('en')} />
-        <Stat
-          label="Longest streak"
-          value={`${longest} ${(profile.longest_streak ?? 0) === 1 ? 'day' : 'days'}`}
-        />
+      {/* Série: dvě čísla vedle sebe, bez dlaždic. */}
+      <section className="mt-6 flex border-t border-line pt-4" aria-label="Streaks">
+        <div className="flex-1">
+          <p className="text-sm text-ink2">Current streak</p>
+          <p className="t-num mt-1 text-3xl text-ink">
+            {streak} <span className="text-lg">{streak === 1 ? 'day' : 'days'}</span>
+          </p>
+        </div>
+        <div className="flex-1">
+          <p className="text-sm text-ink2">Longest streak</p>
+          <p className="t-num mt-1 text-3xl text-ink">
+            {longest} <span className="text-lg">{longest === 1 ? 'day' : 'days'}</span>
+          </p>
+        </div>
       </section>
 
-      {/* Výživa — z úvodní obrazovky a Dashboardu odešla (ty slouží tréninku),
-          ale data i funkce zůstávají a jsou tady po ruce. */}
-      <button
-        onClick={() => navigate('/nutrition')}
-        className="card tap tap-soft flex w-full items-center gap-3 text-left animate-fade-up"
-        style={{ animationDelay: '150ms' }}
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-accent">
-          <AppleIcon size={20} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-ink">Nutrition</span>
-          <span className="block text-xs text-ink2">
-            {kcalToday
-              ? `${kcalToday.kcal}${kcalToday.goal ? ` / ${kcalToday.goal}` : ''} kcal today`
-              : 'Calories and macros'}
+      <nav className="mt-6 border-t border-line" aria-label="More">
+        <button onClick={() => navigate('/ranks')} className="row">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">Ranks</span>
+            <span className="block text-sm text-ink2">All tiers and how XP is earned</span>
           </span>
-        </span>
-        <ChevronRight size={18} className="text-ink2" />
-      </button>
+          <ChevronRight size={18} className="shrink-0 text-ink3" />
+        </button>
+        {/* Výživa — z úvodní obrazovky odešla (ta slouží tréninku), ale data
+            i funkce zůstávají a jsou tady po ruce. */}
+        <button onClick={() => navigate('/nutrition')} className="row">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">Nutrition</span>
+            <span className="block text-sm text-ink2 tabular-nums">
+              {kcalToday
+                ? `${kcalToday.kcal.toLocaleString('en')}${kcalToday.goal ? ` of ${Number(kcalToday.goal).toLocaleString('en')}` : ''} kcal today`
+                : 'Calories and macros'}
+            </span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-ink3" />
+        </button>
+        {/* „Settings", ne „Appearance settings": je tam i export a nápověda. */}
+        <button onClick={() => navigate('/settings')} className="row">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">Settings</span>
+            <span className="block text-sm text-ink2">Theme, data export, app guide</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-ink3" />
+        </button>
+        <button onClick={logout} className="row font-semibold text-ink">
+          Log out
+        </button>
+      </nav>
 
-      <button
-        onClick={() => navigate('/settings')}
-        className="w-full rounded-xl border border-line py-3 text-ink transition-colors hover:border-accent/40 hover:text-ink active:scale-95 animate-fade-up"
-        style={{ animationDelay: '180ms' }}
-      >
-        <Gl name="gear" size={16} className="glyph-spin" /> Appearance settings
-      </button>
-
-      <button
-        onClick={logout}
-        className="tap w-full rounded-xl border border-line py-3 text-ink transition-colors hover:border-danger/40 hover:text-ink animate-fade-up"
-        style={{ animationDelay: '220ms' }}
-      >
-        Log out
-      </button>
-
-      {/* Zrušení účtu. Tlumeně a za potvrzením, ale nad tiery, ne úplně dole —
-          tam ho na iPhonu zakrývala spodní lišta a nešlo na něj ťuknout.
-          Být tu musí: účet jde v appce založit, takže musí jít i zrušit. */}
-      <div className="animate-fade-up pt-2" style={{ animationDelay: '260ms' }}>
+      {/* Zrušení účtu: úplně dole a oddělené od běžných řádků, ať se nedá
+          trefit omylem. Být tu musí — účet jde v appce založit, takže musí
+          jít i zrušit. Pod spodní lištu nezaleze: odsazení stránky počítá
+          se safe-area (viz ProtectedLayout v App.jsx). */}
+      <section className="mt-12 border-t border-line pt-6" aria-label="Delete account">
+        <p className="text-sm text-ink2">
+          Deleting your account permanently removes every workout, set and record in it.
+        </p>
         <button
           onClick={() => {
             setDeleteError('')
             setAskDelete(true)
           }}
           disabled={deleting}
-          className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-ink2 transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
+          className="btn-danger mt-3 w-full"
         >
           {deleting ? 'Deleting…' : 'Delete account'}
         </button>
-        <p className="mt-2 text-center text-xs leading-snug text-ink3">
-          Permanently removes your account and every workout, set and record in it.
-        </p>
         {deleteError && (
-          <p className="mt-2 text-center text-xs text-danger">{deleteError}</p>
+          <p className="mt-2 text-sm text-danger" role="alert">
+            {deleteError}
+          </p>
         )}
-      </div>
-
+      </section>
 
       {askDelete && (
         <ConfirmSheet
           title="Delete your account?"
-          note={
-            profile
-              ? `${profile.username || 'Your account'}, ${(profile.total_xp ?? 0).toLocaleString('en')} XP and every workout you have logged will be erased. This cannot be undone and there is no backup.`
-              : 'Your account and every workout you have logged will be erased. This cannot be undone and there is no backup.'
-          }
+          note={`${profile.username || 'Your account'}, ${(profile.total_xp ?? 0).toLocaleString('en')} XP and every workout you have logged will be erased. This cannot be undone and there is no backup.`}
           confirmLabel="Delete for good"
           cancelLabel="Keep my account"
           onConfirm={async () => {
@@ -165,7 +198,11 @@ export default function Profile() {
             if (error) {
               // Účet zůstal — řekni to rovnou, ať uživatel neodejde
               // s dojmem, že je smazaný.
-              setDeleteError(error.message || 'Couldn’t delete the account. Try again.')
+              setDeleteError(
+                error.message
+                  ? `${error.message} Your account was not deleted.`
+                  : 'Couldn’t delete the account, so nothing was removed. Try again.'
+              )
               return
             }
             navigate('/login', { replace: true })
@@ -173,15 +210,6 @@ export default function Profile() {
           onCancel={() => setAskDelete(false)}
         />
       )}
-    </div>
-  )
-}
-
-function Stat({ label, value }) {
-  return (
-    <div className="card text-center">
-      <p className="text-xs text-ink2">{label}</p>
-      <p className="text-lg font-bold text-ink">{value}</p>
     </div>
   )
 }

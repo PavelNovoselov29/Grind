@@ -77,7 +77,7 @@ export function formatDayRelative(key, today) {
 
 // ---------- Cíl ----------
 export const GOAL_LABELS = { cut: 'Cut', maintain: 'Maintain', bulk: 'Bulk' }
-export const GOAL_TITLE = 'Goal'
+export const GOAL_TITLE = 'Your goal'
 export const GOAL_EMPTY = 'Pick a goal to compare your pace with it.'
 export const GOAL_SAVE_FAILED = "Couldn't save your goal on this device."
 
@@ -91,13 +91,20 @@ export function statusTitle({ status, zone }) {
   return zone === 'leaning' ? `Probably a ${word}` : word[0].toUpperCase() + word.slice(1)
 }
 
-// Rozsah kcal/den podle tvaru z kcalRange().
+// Rozsah kcal/den podle tvaru z kcalRange(), rozdělený na části: obrazovka
+// kreslí číslo velkým písmem a slova kolem něj malým.
+export const KCAL_UNIT = 'kcal/day'
+export function rangeParts(range) {
+  if (!range) return null
+  if (range.kind === 'within') return { prefix: 'within', figure: `\u00b1${range.hi}`, unit: KCAL_UNIT }
+  if (range.kind === 'upTo') return { prefix: 'up to', figure: String(range.hi), unit: KCAL_UNIT }
+  if (range.kind === 'range') return { prefix: 'about', figure: `${range.lo}\u2013${range.hi}`, unit: KCAL_UNIT }
+  return { prefix: 'about', figure: String(range.hi), unit: KCAL_UNIT }
+}
+// Totéž jednou větou (čtečka obrazovky, testy).
 export function rangeText(range) {
-  if (!range) return ''
-  if (range.kind === 'within') return `within \u00b1${range.hi} kcal/day`
-  if (range.kind === 'upTo') return `up to ${range.hi} kcal/day`
-  if (range.kind === 'range') return `about ${range.lo}\u2013${range.hi} kcal/day`
-  return `about ${range.hi} kcal/day`
+  const parts = rangeParts(range)
+  return parts ? `${parts.prefix} ${parts.figure} ${parts.unit}` : ''
 }
 
 // Tempo jako podíl váhy — stejná jednotka, ve které jsou normy cílů.
@@ -161,6 +168,7 @@ export function staleText(daysSinceLast) {
 
 // ---------- Graf ----------
 export const CHART_TITLE = 'Trend'
+export const CHART_NOW = 'now'
 export const PERIOD_LABELS = { '1m': '1M', '3m': '3M', '1y': '1Y', all: 'All' }
 export const PERIOD_NAMES = { '1m': 'Last month', '3m': 'Last 3 months', '1y': 'Last year', all: 'All time' }
 export const LEGEND_DAILY = 'Daily weight'
@@ -188,8 +196,8 @@ export const FIELD_WEIGHT = 'Weight'
 export const FIELD_DATE = 'Date'
 export const STEP_DOWN = `Decrease by ${WEIGHT_STEP_KG} kg`
 export const STEP_UP = `Increase by ${WEIGHT_STEP_KG} kg`
-export const SAVE = 'Save'
-export const UPDATE = 'Update'
+export const SAVE = 'Save weight'
+export const UPDATE = 'Update weight'
 export const SAVING = 'Saving\u2026'
 export const CANCEL = 'Cancel'
 export const DELETE = 'Delete'
@@ -260,7 +268,7 @@ export function trendLabel(trend) {
 
 // ---------- Obrazovka ----------
 export const SCREEN_TITLE = 'Weight'
-export const BACK = 'back'
+export const BACK = 'Back'
 export const CHART_PERIOD_GROUP = 'Chart period'
 export const COLLECTING_PROGRESS_LABEL = 'Progress to the first estimate'
 export const DELETING = 'Deleting\u2026'
