@@ -11,6 +11,7 @@ import {
   listRoutines,
   listSplits,
   pendingWorkouts,
+  rejectedWorkouts,
   OUTBOX_SYNCED,
   deleteSplit,
   getSplitPrefs,
@@ -98,6 +99,7 @@ export default function Dashboard() {
 
   // Tréninky uložené v telefonu, které ještě nedošly na server.
   const pending = pendingWorkouts(userId).length
+  const rejected = rejectedWorkouts(userId).length
 
   const rankInfo = getRank(profile?.total_xp ?? 0)
   const streak = profile?.current_streak ?? 0
@@ -167,6 +169,13 @@ export default function Dashboard() {
       {isGuest && (
         <p className="mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm text-ink2">
           Browsing as guest. Your data is stored on this device only.
+        </p>
+      )}
+
+      {rejected > 0 && (
+        <p className="mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm text-ink" role="status">
+          {rejected === 1 ? '1 workout was' : `${rejected} workouts were`} not accepted by the server and{' '}
+          {rejected === 1 ? 'is' : 'are'} kept on this phone. Export your data in Profile → Settings to save a copy.
         </p>
       )}
 

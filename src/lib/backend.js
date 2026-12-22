@@ -372,7 +372,7 @@ export async function deleteAccount(userId) {
     const { error } = await api('/auth/me', { method: 'DELETE' })
     if (error) return { error }
     // Kopie v telefonu: splity, rozdělaný trénink, fronta neodeslaných.
-    for (const k of [K_SPLITS_PREFIX, K_DRAFT_PREFIX, K_SPLITPREF_PREFIX, K_LAYOUT_PREFIX, K_EXSET_PREFIX, K_WEIGHTGOAL_PREFIX, 'gymrat_outbox_']) {
+    for (const k of [K_SPLITS_PREFIX, K_DRAFT_PREFIX, K_SPLITPREF_PREFIX, K_LAYOUT_PREFIX, K_EXSET_PREFIX, K_WEIGHTGOAL_PREFIX, 'gymrat_outbox_', 'gymrat_rejected_']) {
       localStorage.removeItem(k + userId)
     }
     setToken(null)
@@ -662,6 +662,13 @@ export function pendingWorkouts(userId) {
   return LOCAL_MODE ? [] : load(K_OUTBOX_PREFIX + userId, [])
 }
 
+// Tréninky, které server odmítl přijmout. Zůstávají v telefonu, dokud si je
+// člověk nevyexportuje — nic odcvičeného se nemaže potichu.
+const K_REJECTED_PREFIX = 'gymrat_rejected_'
+export function rejectedWorkouts(userId) {
+  return LOCAL_MODE ? [] : load(K_REJECTED_PREFIX + userId, [])
+}
+
 // Odešle frontu. Volá se po startu, po úspěšném ověření přihlášení a při
 // návratu signálu; souběžná volání se slijí do jednoho.
 let flushing = null
@@ -684,7 +691,19 @@ export function flushOutbox() {
       if (error?.offline) continue
       // 200 bez tréninku = přihlašovací stránka Wi-Fi, ne server.
       if (!error && !data?.workout) break
-      // Uloženo, nebo ho server odmítl jako vadný (4xx) — opakovat nemá smysl.
+      // Přetížení nebo časový limit (408, 429) nejsou verdikt o tréninku —
+      // zkusí se příště.
+      if (error?.status === 408 || error?.status === 429) continue
+      // Server ho odmítl jako vadný (jiné 4xx) — opakovat nemá smysl, ale
+      // zahodit se nesmí: dřív odcvičený trénink beze stopy zmizel. Přesune
+      // se stranou, kde ho najde export dat i hláška v Plans.
+      if (error) {
+        const kept = load(K_REJECTED_PREFIX + me.id, [])
+        if (!kept.some((w) => w.client_id === body.client_id)) {
+          kept.push({ ...body, rejected_at: new Date().toISOString(), reason: String(error.message || error.status || '') })
+          save(K_REJECTED_PREFIX + me.id, kept)
+        }
+      }
       const rest = load(K_OUTBOX_PREFIX + me.id, []).filter((w) => w.client_id !== body.client_id)
       save(K_OUTBOX_PREFIX + me.id, rest)
       if (!error) sent++

@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { THEMES, applyTheme, getSavedTheme } from '../lib/theme'
 import { useAuth } from '../context/AuthContext'
-import { listWorkouts, getBodyweightLog, getMeasurements, listSplits, listRoutines, loadDraft } from '../lib/backend'
+import { listWorkouts, getBodyweightLog, getMeasurements, listSplits, listRoutines, loadDraft, pendingWorkouts, rejectedWorkouts } from '../lib/backend'
 import { downloadFile, workoutsToCSV, stamp } from '../lib/exportData'
 import { ChevronLeft, ChevronRight, CheckIcon } from '../components/icons'
 import { replayTutorial } from '../lib/tutorial'
@@ -58,6 +58,8 @@ export default function Settings() {
         splits: sp.data || [],
         routines: ro.data?.custom || [],
         workout_in_progress: loadDraft(user.id),
+        waiting_to_upload: pendingWorkouts(user.id),
+        not_accepted_by_server: rejectedWorkouts(user.id),
       }
       const name = stamp('grind-export', 'json')
       downloadFile(name, JSON.stringify(data, null, 2), 'application/json')

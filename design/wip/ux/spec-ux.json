@@ -1,0 +1,790 @@
+{
+ "base": "http://localhost:5174",
+ "shots": [
+  {
+   "name": "s01-first-00-launch",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s01-first-01-guest",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s01-first-02-closeguide",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s01-first-03-plus",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"nav[aria-label=Main] button\");if(!b)throw new Error('NO SEL: '+\"nav[aria-label=Main] button\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s01-first-04-addfirst",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"nav[aria-label=Main] button\");if(!b)throw new Error('NO SEL: '+\"nav[aria-label=Main] button\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Add first exercise\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s01-first-05-pick",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"nav[aria-label=Main] button\");if(!b)throw new Error('NO SEL: '+\"nav[aria-label=Main] button\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Add first exercise\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"[role=dialog] .row button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Bench Press\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s01-first-06-reps",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"nav[aria-label=Main] button\");if(!b)throw new Error('NO SEL: '+\"nav[aria-label=Main] button\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Add first exercise\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"[role=dialog] .row button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Bench Press\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const i=document.querySelector(\"input[aria-label=Repetitions]\");if(!i)throw new Error('NO INPUT '+\"input[aria-label=Repetitions]\");i.focus();const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,\"8\");i.dispatchEvent(new Event('input',{bubbles:true}));})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s01-first-07-weight",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"nav[aria-label=Main] button\");if(!b)throw new Error('NO SEL: '+\"nav[aria-label=Main] button\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Add first exercise\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"[role=dialog] .row button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Bench Press\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const i=document.querySelector(\"input[aria-label=Repetitions]\");if(!i)throw new Error('NO INPUT '+\"input[aria-label=Repetitions]\");i.focus();const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,\"8\");i.dispatchEvent(new Event('input',{bubbles:true}));})()",
+    "(()=>{const i=document.querySelector(\"input[aria-label=\\\"Weight in kilograms\\\"]\");if(!i)throw new Error('NO INPUT '+\"input[aria-label=\\\"Weight in kilograms\\\"]\");i.focus();const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,\"40\");i.dispatchEvent(new Event('input',{bubbles:true}));})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s01-first-08-log",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"nav[aria-label=Main] button\");if(!b)throw new Error('NO SEL: '+\"nav[aria-label=Main] button\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Add first exercise\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"[role=dialog] .row button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Bench Press\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const i=document.querySelector(\"input[aria-label=Repetitions]\");if(!i)throw new Error('NO INPUT '+\"input[aria-label=Repetitions]\");i.focus();const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,\"8\");i.dispatchEvent(new Event('input',{bubbles:true}));})()",
+    "(()=>{const i=document.querySelector(\"input[aria-label=\\\"Weight in kilograms\\\"]\");if(!i)throw new Error('NO INPUT '+\"input[aria-label=\\\"Weight in kilograms\\\"]\");i.focus();const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,\"40\");i.dispatchEvent(new Event('input',{bubbles:true}));})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:localStorage.getItem('gymrat_draft_guest')}))"
+   ]
+  },
+  {
+   "name": "s01b-first-home-00-guest",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s01b-first-home-01-closeguide",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s01b-first-home-02-empty",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Start an empty workout instead\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s01b-first-home-03-add",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Start an empty workout instead\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s01b-first-home-04-pick",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Start an empty workout instead\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"[role=dialog] .row button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Bench Press\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s01b-first-home-05-start",
+   "actionWait": 700,
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Continue without an account\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Close guide\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Start an empty workout instead\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"[role=dialog] .row button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Bench Press\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s02-start-00-home",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s02-start-01-start",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s02-start-02-log1",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s02-start-03-plus",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label^=\\\"Weight in kilograms: plus\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label^=\\\"Weight in kilograms: plus\\\"]\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s02-start-04-log2",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label^=\\\"Weight in kilograms: plus\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label^=\\\"Weight in kilograms: plus\\\"]\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s02-start-05-log3-repeat",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label^=\\\"Weight in kilograms: plus\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label^=\\\"Weight in kilograms: plus\\\"]\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s02-start-06-skip",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label^=\\\"Weight in kilograms: plus\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label^=\\\"Weight in kilograms: plus\\\"]\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Skip\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s08-rest-00-log",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:localStorage.getItem('grind.rest')+' '+localStorage.getItem('grind.restSeconds')}))"
+   ]
+  },
+  {
+   "name": "s08-rest-01-plus15",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label=\\\"15 seconds more rest\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label=\\\"15 seconds more rest\\\"]\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:localStorage.getItem('grind.rest')+' '+localStorage.getItem('grind.restSeconds')}))"
+   ]
+  },
+  {
+   "name": "s08-rest-02-skip",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label=\\\"15 seconds more rest\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label=\\\"15 seconds more rest\\\"]\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Skip\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:String(localStorage.getItem('grind.rest'))}))"
+   ]
+  },
+  {
+   "name": "s06-correct-00-open",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s06-correct-01-taprow",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Set 2, 60 kg × 8\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s06-correct-02-minus",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Set 2, 60 kg × 8\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label^=\\\"Repetitions: minus\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label^=\\\"Repetitions: minus\\\"]\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s06-correct-03-save",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Set 2, 60 kg × 8\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label^=\\\"Repetitions: minus\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label^=\\\"Repetitions: minus\\\"]\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s06b-uncheck-finish-00-taprow",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Set 3, 60 kg × 7\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s06b-uncheck-finish-01-uncheck",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Set 3, 60 kg × 7\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Mark as not done\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s06b-uncheck-finish-02-finish",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Set 3, 60 kg × 7\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Mark as not done\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Finish\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const w=JSON.parse(localStorage.getItem('gymrat_workouts'));const x=w[0];return {n:w.length,name:x.name,ex:x.exercises.map(e=>e.name+': '+e.sets.map(s=>s.weight+'x'+s.reps).join(' '))}}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s07-addex-00-add",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Add exercise\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s07-addex-01-pick",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Add exercise\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"[role=dialog] .row button\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Squat\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s09-finish-00-finish",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Finish\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s09-finish-01-done",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Finish\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Done\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s09b-finish-plan-00-start",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s09b-finish-plan-01-log1",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s09b-finish-plan-02-finish",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Finish\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s09b-finish-plan-03-done",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\".dock .btn-primary\");if(!b)throw new Error('NO SEL: '+\".dock .btn-primary\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Finish\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Done\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s10-history-00-tab",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"History\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s10-history-01-prev",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"History\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label=\\\"Previous month\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label=\\\"Previous month\\\"]\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s10-history-02-day",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"History\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label=\\\"Previous month\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label=\\\"Previous month\\\"]\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"section[aria-label=\\\"Training calendar\\\"] button[aria-pressed]\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=\\\"Training calendar\\\"] button[aria-pressed]\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s10-history-03-open",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"History\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label=\\\"Previous month\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label=\\\"Previous month\\\"]\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"section[aria-label=\\\"Training calendar\\\"] button[aria-pressed]\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=\\\"Training calendar\\\"] button[aria-pressed]\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"button.row\");if(!b)throw new Error('NO SEL: '+\"button.row\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s11-lastresult-00-stats",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Stats\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s11-lastresult-01-strength",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Stats\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Strength\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s11-lastresult-02-exercise",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Stats\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Strength\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button.row\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Bench Press\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s11b-inworkout-00-lasttime",
+   "actionWait": 700,
+   "seed": "mid",
+   "path": "/workout/active",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Last time\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s12-weight-00-log",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Log weight\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const w=JSON.parse(localStorage.getItem('gymrat_bodyweight_u_nightseed0001'));return w.slice(-2)}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s12-weight-01-save",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Log weight\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"[role=dialog] button[type=submit]\");if(!b)throw new Error('NO SEL: '+\"[role=dialog] button[type=submit]\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const w=JSON.parse(localStorage.getItem('gymrat_bodyweight_u_nightseed0001'));return w.slice(-2)}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s13-theme-00-profile",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Profile\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s13-theme-01-settings",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Profile\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button.row\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Settings\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "s13-theme-02-chalk",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Profile\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button.row\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Settings\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Chalk\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:localStorage.getItem('gymrat-theme')+' '+document.documentElement.className+' '+document.documentElement.dataset.theme}))"
+   ]
+  },
+  {
+   "name": "s14-export-00-profile",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Profile\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s14-export-01-settings",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Profile\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button.row\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Settings\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "s14-export-02-export",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"nav[aria-label=Main] a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Profile\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button.row\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Settings\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Export all data (JSON)\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.querySelector('[role=status],[role=alert]')?.innerText}))"
+   ]
+  },
+  {
+   "name": "s15-range-00-start",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "storage": {
+    "gymrat_splits_u_nightseed0001": "[{\"id\":\"s_seed1\",\"name\":\"Push Pull Legs\",\"accent\":\"orange\",\"icon\":\"barbell\",\"days\":[{\"id\":\"d1\",\"name\":\"Push\",\"exercises\":[{\"exercise_id\":\"bench-press\",\"name\":\"Bench Press\",\"muscle_group\":\"chest\",\"sets\":3,\"reps\":\"8–12\"}]},{\"id\":\"d2\",\"name\":\"Pull\",\"exercises\":[{\"exercise_id\":\"deadlift\",\"name\":\"Deadlift\",\"muscle_group\":\"back\",\"sets\":3,\"reps\":\"5-7\"}]},{\"id\":\"d3\",\"name\":\"Legs\",\"exercises\":[{\"exercise_id\":\"squat\",\"name\":\"Squat\",\"muscle_group\":\"legs\",\"sets\":3,\"reps\":\"6–8\"}]}]}]"
+   },
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "s15-range-01-plusreps",
+   "actionWait": 700,
+   "seed": "year",
+   "path": "/",
+   "storage": {
+    "gymrat_splits_u_nightseed0001": "[{\"id\":\"s_seed1\",\"name\":\"Push Pull Legs\",\"accent\":\"orange\",\"icon\":\"barbell\",\"days\":[{\"id\":\"d1\",\"name\":\"Push\",\"exercises\":[{\"exercise_id\":\"bench-press\",\"name\":\"Bench Press\",\"muscle_group\":\"chest\",\"sets\":3,\"reps\":\"8–12\"}]},{\"id\":\"d2\",\"name\":\"Pull\",\"exercises\":[{\"exercise_id\":\"deadlift\",\"name\":\"Deadlift\",\"muscle_group\":\"back\",\"sets\":3,\"reps\":\"5-7\"}]},{\"id\":\"d3\",\"name\":\"Legs\",\"exercises\":[{\"exercise_id\":\"squat\",\"name\":\"Squat\",\"muscle_group\":\"legs\",\"sets\":3,\"reps\":\"6–8\"}]}]}]"
+   },
+   "actions": [
+    "(()=>{const b=document.querySelector(\"section[aria-label=Today] .btn-primary\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=Today] .btn-primary\");b.click()})()",
+    "(()=>{const b=document.querySelector(\"button[aria-label^=\\\"Repetitions: plus\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label^=\\\"Repetitions: plus\\\"]\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:(()=>{try{const d=JSON.parse(localStorage.getItem('gymrat_draft_u_nightseed0001'));return d?d.exercises.map(e=>e.name+': '+e.sets.map(s=>(s.weight||'_')+'x'+(s.reps||'_')+(s.done?'✓':'')).join(' ')):null}catch(e){return String(e)}})()}))"
+   ]
+  },
+  {
+   "name": "m-home-year",
+   "path": "/",
+   "seed": "year",
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "m-home-small",
+   "path": "/",
+   "seed": "year",
+   "w": 375,
+   "h": 667,
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "m-plus-with-plan",
+   "path": "/",
+   "seed": "year",
+   "actionWait": 700,
+   "actions": [
+    "(()=>{const b=document.querySelector(\"nav[aria-label=Main] button\");if(!b)throw new Error('NO SEL: '+\"nav[aria-label=Main] button\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "m-aw-menu",
+   "path": "/workout/active",
+   "seed": "mid",
+   "actionWait": 700,
+   "actions": [
+    "(()=>{const b=document.querySelector(\"button[aria-label^=\\\"More actions\\\"]\");if(!b)throw new Error('NO SEL: '+\"button[aria-label^=\\\"More actions\\\"]\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "m-aw-cancel",
+   "path": "/workout/active",
+   "seed": "mid",
+   "actionWait": 700,
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Cancel\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "m-register",
+   "path": "/register",
+   "seed": "fresh",
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:document.body.innerText.slice(0,700)}))"
+   ]
+  },
+  {
+   "name": "m-stats-body",
+   "path": "/stats",
+   "seed": "year",
+   "full": true,
+   "actionWait": 700,
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.offsetParent!==null||e.getClientRects().length);const t=\"Body\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "m-weight",
+   "path": "/weight",
+   "seed": "year",
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "m-settings-full",
+   "path": "/settings",
+   "seed": "year",
+   "full": true,
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "m-profile-full",
+   "path": "/profile",
+   "seed": "year",
+   "full": true,
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "m-nutrition",
+   "path": "/nutrition",
+   "seed": "year",
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  },
+  {
+   "name": "m-exercise-full",
+   "path": "/exercise/Bench%20Press",
+   "seed": "year",
+   "full": true,
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')),editor:(document.getElementById('set-editor')||{}).innerText,extra:''}))"
+   ]
+  }
+ ]
+}
