@@ -17,7 +17,7 @@ export default function Stats() {
   const [tab, setTab] = useState('progres')
 
   return (
-    <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
+    <div className="mx-auto max-w-md space-y-6 p-4 pt-6">
       <h1 className="text-3xl font-extrabold tracking-tight animate-fade-up">
         <span className="text-gradient">Stats</span>
       </h1>
@@ -33,8 +33,8 @@ export default function Stats() {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-semibold transition-all duration-300 active:scale-95 ${
-                active ? 'text-bg' : 'text-gray-400 hover:text-gray-200'
+              className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-all duration-300 active:scale-95 ${
+                active ? 'text-onAccent' : 'text-ink2 hover:text-ink'
               }`}
               style={
                 active

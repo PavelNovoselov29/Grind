@@ -45,7 +45,7 @@ export default function Profile() {
   const totalXp = useCountUp(profile?.total_xp ?? 0, 1100)
   const longest = useCountUp(profile?.longest_streak ?? 0)
 
-  if (loading) return <p className="p-6 text-gray-400">Loading…</p>
+  if (loading) return <p className="p-6 text-ink2">Loading…</p>
   if (error || !profile)
     return <p className="p-6 text-accent">{error || 'Profile not found.'}</p>
 
@@ -53,7 +53,7 @@ export default function Profile() {
   const rankInfo = getRank(profile.total_xp ?? 0)
 
   return (
-    <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
+    <div className="mx-auto max-w-md space-y-6 p-4 pt-6">
       <h1 className="text-3xl font-extrabold tracking-tight animate-fade-up">
         <span className="text-gradient">{profile.username}</span>
       </h1>
@@ -68,12 +68,12 @@ export default function Profile() {
       >
         <div className="aura" style={{ filter: 'blur(20px)' }} />
         <RankBadge rank={rankInfo.current} size="lg" />
-        <div className="mt-5">
+        <div className="mt-4">
           <XpProgressBar rankInfo={rankInfo} />
         </div>
         <button
           onClick={() => navigate('/ranks')}
-          className="relative mt-4 w-full rounded-xl border border-line py-2.5 text-sm text-gray-300 active:scale-95"
+          className="relative mt-4 w-full rounded-xl border border-line py-3 text-sm text-ink active:scale-95"
         >
           <Gl name="trophy" size={15} /> View all ranks
         </button>
@@ -98,19 +98,19 @@ export default function Profile() {
           <AppleIcon size={20} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-white">Nutrition</span>
-          <span className="block text-xs text-gray-500">
+          <span className="block font-semibold text-ink">Nutrition</span>
+          <span className="block text-xs text-ink2">
             {kcalToday
               ? `${kcalToday.kcal}${kcalToday.goal ? ` / ${kcalToday.goal}` : ''} kcal today`
               : 'Calories and macros'}
           </span>
         </span>
-        <ChevronRight size={18} className="text-gray-500" />
+        <ChevronRight size={18} className="text-ink2" />
       </button>
 
       <button
         onClick={() => navigate('/settings')}
-        className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white active:scale-95 animate-fade-up"
+        className="w-full rounded-xl border border-line py-3 text-ink transition-colors hover:border-accent/40 hover:text-ink active:scale-95 animate-fade-up"
         style={{ animationDelay: '180ms' }}
       >
         <Gl name="gear" size={16} className="glyph-spin" /> Appearance settings
@@ -118,7 +118,7 @@ export default function Profile() {
 
       <button
         onClick={logout}
-        className="tap w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-danger/40 hover:text-white animate-fade-up"
+        className="tap w-full rounded-xl border border-line py-3 text-ink transition-colors hover:border-danger/40 hover:text-ink animate-fade-up"
         style={{ animationDelay: '220ms' }}
       >
         Log out
@@ -134,11 +134,11 @@ export default function Profile() {
             setAskDelete(true)
           }}
           disabled={deleting}
-          className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-gray-500 transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
+          className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-ink2 transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
         >
           {deleting ? 'Deleting…' : 'Delete account'}
         </button>
-        <p className="mt-2 text-center text-[11px] leading-snug text-gray-600">
+        <p className="mt-2 text-center text-xs leading-snug text-ink3">
           Permanently removes your account and every workout, set and record in it.
         </p>
         {deleteError && (
@@ -180,8 +180,8 @@ export default function Profile() {
 function Stat({ label, value }) {
   return (
     <div className="card text-center">
-      <p className="text-xs text-gray-400">{label}</p>
-      <p className="text-lg font-bold text-white">{value}</p>
+      <p className="text-xs text-ink2">{label}</p>
+      <p className="text-lg font-bold text-ink">{value}</p>
     </div>
   )
 }

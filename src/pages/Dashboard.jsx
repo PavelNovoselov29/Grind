@@ -87,7 +87,7 @@ export default function Dashboard() {
 
   const streak = useCountUp(profile?.current_streak ?? 0)
 
-  if (loading) return <p className="p-6 text-gray-400">Loading…</p>
+  if (loading) return <p className="p-6 text-ink2">Loading…</p>
 
   // Tréninky uložené v telefonu, které ještě nedošly na server.
   const pending = pendingWorkouts(userId).length
@@ -147,28 +147,28 @@ export default function Dashboard() {
   const delay = (i) => ({ animationDelay: `${i * 60}ms` })
 
   return (
-    <div className="mx-auto max-w-md space-y-6 p-5 pt-7">
+    <div className="mx-auto max-w-md space-y-6 p-4 pt-6">
       <header className="flex items-center justify-between animate-fade-up">
         <div>
-          <p className="text-sm text-gray-500">Welcome back,</p>
+          <p className="text-sm text-ink2">Welcome back,</p>
           <h1 className="text-3xl font-extrabold tracking-tight">
             <span className="text-gradient">{profile?.username || 'lifter'}</span>
           </h1>
         </div>
-        <div className="flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-2 text-sm font-bold text-white tabular-nums">
+        <div className="flex items-center gap-2 rounded-full border border-line bg-card px-3 py-2 text-sm font-bold text-ink tabular-nums">
           <FlameIcon size={16} className="text-orange-400" />
           {streak}
         </div>
       </header>
 
       {isGuest && (
-        <div className="-mt-2 rounded-xl border border-line bg-card/60 px-4 py-2.5 text-xs text-gray-400 animate-fade-up">
+        <div className="-mt-2 rounded-xl border border-line bg-card/60 px-4 py-3 text-xs text-ink2 animate-fade-up">
           <Gl name="eye" size={14} /> Browsing as guest — your data is stored in this browser.
         </div>
       )}
 
       {(error || pending > 0) && (
-        <div className="-mt-2 rounded-xl border border-line bg-card px-4 py-2.5 text-xs text-gray-400 animate-fade-up">
+        <div className="-mt-2 rounded-xl border border-line bg-card px-4 py-3 text-xs text-ink2 animate-fade-up">
           {error && <p>{error}</p>}
           {pending > 0 && (
             <p className={error ? 'mt-1' : ''}>
@@ -181,7 +181,7 @@ export default function Dashboard() {
       {/* HERO — rank karta s rotující aurou (klik → galerie ranků) */}
       <section
         onClick={() => navigate('/ranks')}
-        className="tap tap-soft relative cursor-pointer overflow-hidden rounded-3xl border p-7 animate-fade-up edge-light"
+        className="tap tap-soft relative cursor-pointer overflow-hidden rounded-3xl border p-6 animate-fade-up edge-light"
         style={{
           ...delay(1),
           borderColor: `${rankInfo.current.color}44`,
@@ -198,7 +198,7 @@ export default function Dashboard() {
       </section>
 
       {notice && (
-        <p className="-mt-2 rounded-xl border border-line bg-card px-4 py-2.5 text-xs text-danger animate-fade-up">
+        <p className="-mt-2 rounded-xl border border-line bg-card px-4 py-3 text-xs text-danger animate-fade-up">
           {notice}
         </p>
       )}
@@ -216,18 +216,18 @@ export default function Dashboard() {
             </span>
             <div className="min-w-0 flex-1">
               <p
-                className="text-[11px] font-bold uppercase tracking-widest"
+                className="text-xs font-bold"
                 style={{ color: routineTint(active.accent, 1) }}
               >
                 Your split
               </p>
-              <h2 className="truncate text-lg font-extrabold leading-tight tracking-tight text-white">
+              <h2 className="truncate text-lg font-extrabold leading-tight tracking-tight text-ink">
                 {active.name}
               </h2>
             </div>
             <button
               onClick={() => editSplit(active)}
-              className="tap flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-gray-200"
+              className="tap flex min-h-[36px] shrink-0 items-center gap-2 rounded-full border border-line px-3 text-xs font-semibold text-ink"
               aria-label="Change your split"
             >
               <PencilIcon size={13} /> Change<span className="hidden min-[400px]:inline"> your split</span>
@@ -252,8 +252,8 @@ export default function Dashboard() {
               onClick={() => editSplit(active)}
               className="card tap tap-soft flex w-full flex-col items-center gap-1 py-6 text-center"
             >
-              <span className="font-bold text-white">No exercises in this split yet</span>
-              <span className="text-xs text-gray-400">Tap to add exercises to its days.</span>
+              <span className="font-bold text-ink">No exercises in this split yet</span>
+              <span className="text-xs text-ink2">Tap to add exercises to its days.</span>
             </button>
           )}
         </section>
@@ -264,7 +264,7 @@ export default function Dashboard() {
           style={delay(2)}
         >
           <span
-            className="flex h-14 w-14 items-center justify-center rounded-2xl text-bg"
+            className="flex h-14 w-14 items-center justify-center rounded-2xl text-onAccent"
             style={{
               backgroundImage:
                 'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
@@ -272,8 +272,8 @@ export default function Dashboard() {
           >
             <PlusIcon size={28} />
           </span>
-          <span className="mt-1 text-xl font-extrabold text-white">Make new split</span>
-          <span className="max-w-[16rem] text-xs text-gray-400">
+          <span className="mt-1 text-xl font-extrabold text-ink">Make new split</span>
+          <span className="max-w-[16rem] text-xs text-ink2">
             Your own days and exercises — name it, pick a color, make it yours.
           </span>
         </button>
@@ -282,7 +282,7 @@ export default function Dashboard() {
       {canRestore && everySplit.length === 0 && (
         <button
           onClick={restoreBuiltin}
-          className="-mt-3 w-full py-2 text-center text-xs text-gray-500 underline-offset-2 hover:underline"
+          className="-mt-3 w-full py-2 text-center text-xs text-ink2 underline-offset-2 hover:underline"
         >
           Bring back Upper / Lower
         </button>
@@ -292,7 +292,7 @@ export default function Dashboard() {
           a založení nového. Jedna karta, ať nepřebíjí samotný trénink. */}
       {everySplit.length > 0 && (
         <section className="animate-fade-up" style={delay(4)}>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-400">My splits</h2>
+          <h2 className="mb-2 text-sm font-semibold text-ink2">My splits</h2>
           <div className="card divide-y divide-line p-0">
             {everySplit.map((s) => {
               const isActive = !!active && String(s.id) === String(active.id)
@@ -305,14 +305,14 @@ export default function Dashboard() {
                     style={{ background: routineTint(s.accent, 1) }}
                   />
                   <div className="ml-1 min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-white">{s.name}</p>
-                    <p className="text-[11px] text-gray-500">
+                    <p className="truncate text-sm font-bold text-ink">{s.name}</p>
+                    <p className="text-xs text-ink2">
                       {plural(dayCount, 'day')} · {plural(exCount, 'exercise')}
                     </p>
                   </div>
                   {isActive ? (
                     <span
-                      className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
+                      className="flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold"
                       style={{ background: routineTint(s.accent, 0.15), color: routineTint(s.accent, 1) }}
                     >
                       <CheckIcon size={12} /> Active
@@ -320,21 +320,21 @@ export default function Dashboard() {
                   ) : (
                     <button
                       onClick={() => chooseSplit(s)}
-                      className="tap min-h-[32px] rounded-full border border-line px-3.5 text-[11px] font-semibold text-gray-200"
+                      className="tap min-h-[32px] rounded-full border border-line px-4 text-xs font-semibold text-ink"
                     >
                       Use
                     </button>
                   )}
                   <button
                     onClick={() => editSplit(s)}
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg text-gray-400"
+                    className="tap flex h-9 w-9 items-center justify-center rounded-lg text-ink2"
                     aria-label={`Edit ${s.name}`}
                   >
                     <PencilIcon size={15} />
                   </button>
                   <button
                     onClick={() => setAskDelete(s)}
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:text-danger"
+                    className="tap flex h-9 w-9 items-center justify-center rounded-lg text-ink2 hover:text-danger"
                     aria-label={`Delete ${s.name}`}
                   >
                     <TrashIcon size={15} />
@@ -344,7 +344,7 @@ export default function Dashboard() {
             })}
             <button
               onClick={() => navigate('/split/new')}
-              className="tap flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-gray-200"
+              className="tap flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-ink"
             >
               <PlusIcon size={16} /> Make new split
             </button>
@@ -352,7 +352,7 @@ export default function Dashboard() {
           {canRestore && (
             <button
               onClick={restoreBuiltin}
-              className="mt-1 w-full py-2 text-center text-xs text-gray-500 underline-offset-2 hover:underline"
+              className="mt-1 w-full py-2 text-center text-xs text-ink2 underline-offset-2 hover:underline"
             >
               Bring back Upper / Lower
             </button>
@@ -363,7 +363,7 @@ export default function Dashboard() {
       {/* Sekundární cesta — prázdný trénink pro toho, kdo chce vlastní výběr. */}
       <button
         onClick={() => navigate('/workout/new')}
-        className="tap flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-card/60 py-3 text-sm font-semibold text-gray-300 animate-fade-up"
+        className="tap flex w-full items-center justify-center gap-2 rounded-2xl border border-line bg-card/60 py-3 text-sm font-semibold text-ink animate-fade-up"
         style={delay(5)}
       >
         <PlayIcon size={16} />
@@ -379,7 +379,7 @@ export default function Dashboard() {
       {/* Vlastní rutiny — jen když si nějakou uživatel uložil. */}
       {custom.length > 0 && (
         <section className="space-y-3 animate-fade-up" style={delay(5)}>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+          <h2 className="text-sm font-semibold text-ink2">
             Your routines
           </h2>
           <div className="stagger grid grid-cols-2 gap-3">
@@ -392,8 +392,8 @@ export default function Dashboard() {
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-accent">
                   <DumbbellIcon size={18} />
                 </span>
-                <p className="mt-3 font-bold text-white">{r.name}</p>
-                <p className="text-xs text-gray-500">{r.exercises.length} exercises</p>
+                <p className="mt-3 font-bold text-ink">{r.name}</p>
+                <p className="text-xs text-ink2">{r.exercises.length} exercises</p>
               </button>
             ))}
           </div>
@@ -404,12 +404,12 @@ export default function Dashboard() {
       {recent.length > 0 && (
         <section className="space-y-3 animate-fade-up" style={delay(5)}>
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+            <h2 className="text-sm font-semibold text-ink2">
               Recent workouts
             </h2>
             <button
               onClick={() => navigate('/history')}
-              className="flex items-center gap-0.5 text-xs text-gray-400 active:scale-95"
+              className="flex items-center gap-1 text-xs text-ink2 active:scale-95"
             >
               all <ChevronRight size={14} />
             </button>
@@ -425,8 +425,8 @@ export default function Dashboard() {
                 <TrophyIcon size={18} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-white">{w.name}</p>
-                <p className="text-xs text-gray-500">
+                <p className="truncate font-semibold text-ink">{w.name}</p>
+                <p className="text-xs text-ink2">
                   {new Date(w.finished_at).toLocaleDateString('en')}
                 </p>
               </div>
@@ -477,7 +477,7 @@ function SplitCard({ routine, isNext, onStart, style }) {
         // i zážeh a stihl by se sotva rozjet, než obrazovka odskočí.
         ...(launching ? { animationDelay: '0ms' } : null),
       }}
-      className={`card tap tap-soft relative w-full overflow-hidden p-5 text-left animate-fade-up ${
+      className={`card tap tap-soft relative w-full overflow-hidden p-4 text-left animate-fade-up ${
         launching ? 'launching' : ''
       }`}
     >
@@ -498,19 +498,19 @@ function SplitCard({ routine, isNext, onStart, style }) {
       <div className="relative flex items-center gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <h3 className="min-w-0 truncate text-2xl font-extrabold leading-tight tracking-tight text-white">
+            <h3 className="min-w-0 truncate text-2xl font-extrabold leading-tight tracking-tight text-ink">
               {routine.name}
             </h3>
             {isNext && (
               <span
-                className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                className="shrink-0 rounded-full px-2 py-1 text-xs font-bold"
                 style={{ background: `${accent}26`, color: accent }}
               >
                 next up
               </span>
             )}
           </div>
-          <p className="mt-1.5 text-xs text-gray-400">
+          <p className="mt-2 text-xs text-ink2">
             {routine.exercises.length} {routine.exercises.length === 1 ? 'exercise' : 'exercises'}
             {sets ? ` · ${sets} ${sets === 1 ? 'set' : 'sets'}` : ''}
             {reps ? ` · ${reps} reps` : ''}
@@ -518,7 +518,7 @@ function SplitCard({ routine, isNext, onStart, style }) {
         </div>
 
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-bg transition-all duration-300 ease-out"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-onAccent transition-all duration-300 ease-out"
           style={{
             background: accent,
             boxShadow: launching
@@ -532,11 +532,11 @@ function SplitCard({ routine, isNext, onStart, style }) {
       </div>
 
       {/* Partie, které den pokrývá. */}
-      <div className="relative mt-4 flex flex-wrap gap-1.5">
+      <div className="relative mt-4 flex flex-wrap gap-2">
         {groups.map((g) => (
           <span
             key={g}
-            className="rounded-full border px-2.5 py-1 text-[11px] font-medium capitalize text-gray-300"
+            className="rounded-full border px-3 py-1 text-xs font-medium capitalize text-ink"
             style={{ borderColor: `${accent}33`, background: `${accent}12` }}
           >
             {g}
@@ -545,7 +545,7 @@ function SplitCard({ routine, isNext, onStart, style }) {
       </div>
 
       {routine.note && (
-        <p className="relative mt-3 text-[11px] leading-tight text-gray-500">{routine.note}</p>
+        <p className="relative mt-3 text-xs leading-tight text-ink2">{routine.note}</p>
       )}
     </button>
   )
@@ -559,8 +559,8 @@ function MiniStat({ icon, label, value }) {
         {icon}
       </span>
       <div>
-        <p className="text-xl font-bold leading-none text-white tabular-nums">{shown}</p>
-        <p className="mt-1 text-xs text-gray-500">{label}</p>
+        <p className="text-xl font-bold leading-none text-ink tabular-nums">{shown}</p>
+        <p className="mt-1 text-xs text-ink2">{label}</p>
       </div>
     </div>
   )

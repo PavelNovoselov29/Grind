@@ -78,7 +78,7 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
       style={{ animation: 'fadeIn 200ms ease-out both' }}
       onClick={() => step < FINAL && setStep(FINAL)}
     >
-      <p className="text-[11px] font-bold uppercase tracking-[0.35em] text-gray-500" style={fade(true)}>
+      <p className="text-xs font-bold text-ink2" style={fade(true)}>
         {at(4) ? 'New tier unlocked' : 'Ranking up'}
       </p>
 
@@ -117,7 +117,7 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
       {/* XP pruh starého ranku se dopní — pak ho nahradí název nového */}
       {!at(4) && before && (
         <div className="w-full max-w-[220px]">
-          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+          <div className="h-2 overflow-hidden rounded-full bg-ink/10">
             <div
               className="h-full rounded-full"
               style={{
@@ -131,7 +131,7 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
       )}
 
       <h1
-        className="text-4xl font-black uppercase"
+        className="text-4xl font-black"
         style={{
           ...fade(at(5)),
           color: rank.color,
@@ -143,16 +143,16 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
 
       {/* Řada starý → nový */}
       {from && (
-        <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-gray-400" style={fade(at(5))}>
+        <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-ink2" style={fade(at(5))}>
           <RankBadge rank={from} size={26} emblemOnly glow={false} />
           {from.name}
-          <span className="text-gray-600">→</span>
+          <span className="text-ink3">→</span>
           <RankBadge rank={rank} size={26} emblemOnly glow={false} />
-          <span className="text-white">{rank.name}</span>
+          <span className="text-ink">{rank.name}</span>
         </div>
       )}
 
-      <p className="mt-4 text-sm text-gray-400" style={fade(at(6))}>
+      <p className="mt-4 text-sm text-ink2" style={fade(at(6))}>
         <span className="font-bold text-gold tabular-nums">+{xp} XP</span> this session
         {after?.next && (
           <>
@@ -166,7 +166,7 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
         <button onClick={onClose} className="btn-primary w-full text-lg">
           {closeLabel}
         </button>
-        <button onClick={share} className="tap w-full py-2.5 text-sm font-semibold text-gray-400">
+        <button onClick={share} className="tap w-full py-3 text-sm font-semibold text-ink2">
           {copied ? (
             <>
               <Gl name="check" size={15} /> Copied

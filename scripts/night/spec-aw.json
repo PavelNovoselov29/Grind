@@ -1,0 +1,10 @@
+{
+  "base": "http://localhost:5174",
+  "shots": [
+    { "name": "aw-dark", "path": "/workout/active", "seed": "mid" },
+    { "name": "aw-light", "path": "/workout/active", "seed": "mid", "theme": "chalk" },
+    { "name": "aw-dark-full", "path": "/workout/active", "seed": "mid", "full": true },
+    { "name": "aw-small", "path": "/workout/active", "seed": "mid", "w": 375, "h": 667 },
+    { "name": "aw-rest", "path": "/workout/active", "seed": "mid", "actions": ["document.querySelector('.dock .btn-primary').click()"] }
+  ]
+}

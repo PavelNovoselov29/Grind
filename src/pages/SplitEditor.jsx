@@ -256,12 +256,12 @@ export default function SplitEditor() {
   // ---- Krok 1: výběr předlohy (jen u nového splitu) ----
   if (isNew && !split) {
     return (
-      <div className="mx-auto max-w-md p-5 pt-7">
+      <div className="mx-auto max-w-md p-4 pt-6">
         <TopBar title="Make new split" step="Step 1 of 2" onBack={() => navigate('/dashboard')} />
-        <p className="mb-5 text-sm leading-relaxed text-gray-400">
+        <p className="mb-4 text-sm leading-relaxed text-ink2">
           Pick a starting point. Everything — names, days, exercises, sets — can be changed in the next step.
         </p>
-        <div className="stagger space-y-2.5">
+        <div className="stagger space-y-3">
           {SPLIT_PRESETS.map((p) => {
             const preview = p.key === 'blank' ? [] : p.build()
             return (
@@ -274,14 +274,14 @@ export default function SplitEditor() {
                   <Gl name={p.key === 'blank' ? 'doc' : 'barbell'} size={22} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold text-white">{p.label}</span>
-                  <span className="block text-xs text-gray-500">{p.hint}</span>
+                  <span className="block font-bold text-ink">{p.label}</span>
+                  <span className="block text-xs text-ink2">{p.hint}</span>
                   {preview.length > 0 && (
                     <span className="mt-2 flex flex-wrap gap-1">
                       {preview.map((d) => (
                         <span
                           key={d.id}
-                          className="rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-gray-300"
+                          className="rounded-full border border-line px-2 py-1 text-xs font-semibold text-ink"
                         >
                           {d.name}
                         </span>
@@ -289,7 +289,7 @@ export default function SplitEditor() {
                     </span>
                   )}
                 </span>
-                <ChevronRight size={18} className="mt-3 shrink-0 text-gray-500" />
+                <ChevronRight size={18} className="mt-3 shrink-0 text-ink2" />
               </button>
             )
           })}
@@ -300,14 +300,14 @@ export default function SplitEditor() {
 
   if (!split) {
     return (
-      <div className="mx-auto max-w-md p-5 pt-7">
+      <div className="mx-auto max-w-md p-4 pt-6">
         <TopBar title="Change your split" onBack={() => navigate('/dashboard')} />
         {error ? (
           <div className="card text-center">
-            <p className="text-sm text-gray-300">{error}</p>
+            <p className="text-sm text-ink">{error}</p>
             <button
               onClick={() => navigate('/dashboard')}
-              className="mt-3 rounded-xl border border-line px-4 py-2 text-sm text-gray-200 active:scale-95"
+              className="mt-3 rounded-xl border border-line px-4 py-2 text-sm text-ink active:scale-95"
             >
               Back to training
             </button>
@@ -325,7 +325,7 @@ export default function SplitEditor() {
 
   // ---- Krok 2: editor ----
   return (
-    <div className="mx-auto max-w-md px-5 pt-7">
+    <div className="mx-auto max-w-md px-4 pt-6">
       <TopBar
         title={isNew ? 'Make new split' : 'Change your split'}
         step={isNew ? 'Step 2 of 2' : null}
@@ -333,7 +333,7 @@ export default function SplitEditor() {
       />
 
       {isBuiltin && (
-        <p className="mb-4 rounded-xl border border-line bg-card/60 px-3 py-2.5 text-xs leading-relaxed text-gray-400">
+        <p className="mb-4 rounded-xl border border-line bg-card/60 px-3 py-3 text-xs leading-relaxed text-ink2">
           Saving turns Upper / Lower into your own split — synced to your account and editable any time. Your
           workout history stays as it is.
         </p>
@@ -341,7 +341,7 @@ export default function SplitEditor() {
 
       {/* Identita splitu — živý náhled, jak bude vypadat v Tréninku. */}
       <section
-        className="card relative mb-4 overflow-hidden p-5"
+        className="card relative mb-4 overflow-hidden p-4"
         style={{ borderColor: routineTint(split.accent, 0.35) }}
       >
         <span
@@ -356,12 +356,12 @@ export default function SplitEditor() {
             <Gl name={split.icon} size={28} />
           </span>
           <div className="min-w-0 flex-1">
-            <label htmlFor="split-name" className="block text-[10px] font-bold uppercase tracking-widest text-gray-500">
+            <label htmlFor="split-name" className="block text-xs font-bold text-ink2">
               Split name
             </label>
             <input
               id="split-name"
-              className="w-full bg-transparent text-2xl font-extrabold tracking-tight text-white outline-none placeholder:text-gray-600"
+              className="w-full bg-transparent text-2xl font-extrabold tracking-tight text-ink outline-none placeholder:text-ink3"
               value={split.name}
               onChange={(e) => patch({ name: e.target.value })}
               placeholder="e.g. Push Pull Legs"
@@ -369,13 +369,13 @@ export default function SplitEditor() {
             />
           </div>
         </div>
-        <p className="relative mt-3 text-xs text-gray-400">
+        <p className="relative mt-3 text-xs text-ink2">
           {plural(stats.days, 'day')} · {plural(stats.exercises, 'exercise')}
         </p>
 
         <div className="relative mt-4 border-t border-line pt-4">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-gray-500">Color</p>
-          <div className="flex flex-wrap gap-2.5">
+          <p className="mb-2 text-xs font-bold text-ink2">Color</p>
+          <div className="flex flex-wrap gap-3">
             {SPLIT_COLORS.map((c) => (
               <button
                 key={c}
@@ -391,7 +391,7 @@ export default function SplitEditor() {
             ))}
           </div>
 
-          <p className="mb-2 mt-4 text-[10px] font-bold uppercase tracking-widest text-gray-500">Icon</p>
+          <p className="mb-2 mt-4 text-xs font-bold text-ink2">Icon</p>
           <div className="flex flex-wrap gap-2">
             {SPLIT_ICONS.map((g) => (
               <button
@@ -415,10 +415,10 @@ export default function SplitEditor() {
       {/* Dny */}
       <section>
         <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Days</h2>
-          <span className="text-[11px] text-gray-500">They rotate in this order</span>
+          <h2 className="text-sm font-semibold text-ink2">Days</h2>
+          <span className="text-xs text-ink2">They rotate in this order</span>
         </div>
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {split.days.map((d, i) => (
             <DayCard
               key={d.id}
@@ -436,32 +436,32 @@ export default function SplitEditor() {
             />
           ))}
           {split.days.length === 0 && (
-            <p className="card py-6 text-center text-sm text-gray-400">No days yet — add your first one.</p>
+            <p className="card py-6 text-center text-sm text-ink2">No days yet — add your first one.</p>
           )}
         </div>
         {split.days.length < MAX_DAYS ? (
           <button
             onClick={addDay}
-            className="tap mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line py-3 text-sm font-semibold text-gray-300"
+            className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-sm font-semibold text-ink"
           >
             <PlusIcon size={18} /> Add day
           </button>
         ) : (
-          <p className="mt-2.5 text-center text-xs text-gray-500">{MAX_DAYS} days is the most a split can have.</p>
+          <p className="mt-3 text-center text-xs text-ink2">{MAX_DAYS} days is the most a split can have.</p>
         )}
       </section>
 
       {(!isNew || isBuiltin) && (
         <button
           onClick={() => setAskDelete(true)}
-          className="mt-8 flex w-full items-center justify-center gap-1.5 py-2 text-sm text-gray-500 hover:text-danger active:scale-95"
+          className="mt-8 flex w-full items-center justify-center gap-2 py-2 text-sm text-ink2 hover:text-danger active:scale-95"
         >
           <TrashIcon size={15} /> Delete this split
         </button>
       )}
 
       {/* Lišta s uložením — drží se dole, ať se nemusí rolovat přes všechny dny. */}
-      <div className="sticky bottom-0 z-10 -mx-5 mt-4 border-t border-line bg-bg/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
         {error && (
           <p className="mb-2 text-sm text-danger" role="alert">
             {error}
@@ -470,7 +470,7 @@ export default function SplitEditor() {
         <button
           onClick={submit}
           disabled={saving}
-          className="w-full rounded-2xl py-3.5 text-lg font-bold transition active:scale-[0.98] disabled:opacity-50"
+          className="w-full rounded-2xl py-4 text-lg font-bold transition active:scale-[0.98] disabled:opacity-50"
           style={{
             background: split.accent,
             color: onAccentText(split.accent),
@@ -531,17 +531,17 @@ export default function SplitEditor() {
 
 function TopBar({ title, step, onBack }) {
   return (
-    <header className="mb-5 flex items-center gap-3">
+    <header className="mb-4 flex items-center gap-3">
       <button
         onClick={onBack}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-gray-400 active:scale-95"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-ink2 active:scale-95"
         aria-label="Back"
       >
         <ChevronRight size={18} className="rotate-180" />
       </button>
       <div className="min-w-0">
-        {step && <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">{step}</p>}
-        <h1 className="truncate text-xl font-extrabold tracking-tight text-white">{title}</h1>
+        {step && <p className="text-xs font-bold text-ink2">{step}</p>}
+        <h1 className="truncate text-xl font-extrabold tracking-tight text-ink">{title}</h1>
       </div>
     </header>
   )
@@ -580,7 +580,7 @@ function DayCard({
       style={{ borderColor: open ? routineTint(accent, 0.5) : undefined }}
     >
       {/* Hlavička — ťuknutím se den rozbalí / sbalí. */}
-      <button onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3.5 text-left" aria-expanded={open}>
+      <button onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-4 text-left" aria-expanded={open}>
         <span
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold"
           style={{ background: routineTint(accent, 0.15), color: routineTint(accent, 1) }}
@@ -588,8 +588,8 @@ function DayCard({
           {index + 1}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold text-white">{dayName(day, index)}</span>
-          <span className={`block truncate text-[11px] ${count ? 'text-gray-500' : 'text-amber-400/80'}`}>
+          <span className="block truncate font-bold text-ink">{dayName(day, index)}</span>
+          <span className={`block truncate text-xs ${count ? 'text-ink2' : 'text-amber-400/80'}`}>
             {count
               ? `${plural(count, 'exercise')} · ${day.exercises
                   .slice(0, 3)
@@ -600,15 +600,15 @@ function DayCard({
         </span>
         <ChevronRight
           size={18}
-          className={`shrink-0 text-gray-500 transition-transform duration-200 ${open ? '-rotate-90' : 'rotate-90'}`}
+          className={`shrink-0 text-ink2 transition-transform duration-200 ${open ? '-rotate-90' : 'rotate-90'}`}
         />
       </button>
 
       {open && (
         <div className="border-t border-line px-4 pb-4 pt-3 animate-fade-up">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <input
-              className="min-w-0 flex-1 rounded-xl border border-line bg-transparent px-3 py-2 text-sm font-semibold text-white outline-none focus:border-accent"
+              className="min-w-0 flex-1 rounded-xl border border-line bg-transparent px-3 py-2 text-sm font-semibold text-ink outline-none focus:border-accent"
               value={day.name}
               onChange={(e) => onRename(e.target.value)}
               placeholder={`Day ${index + 1}`}
@@ -628,18 +628,18 @@ function DayCard({
 
           <div className="mt-3 space-y-2">
             {count === 0 && (
-              <p className="rounded-xl border border-dashed border-line py-4 text-center text-xs text-gray-500">
+              <p className="rounded-xl border border-dashed border-line py-4 text-center text-xs text-ink2">
                 No exercises yet — add the first one below.
               </p>
             )}
             {day.exercises.map((ex, i) => (
-              <div key={`${ex.name}-${i}`} className="rounded-xl border border-line bg-white/[0.02] px-3 py-2.5">
+              <div key={`${ex.name}-${i}`} className="rounded-xl border border-line bg-ink/[0.02] px-3 py-3">
                 <div className="flex items-center gap-2">
                   <div className="flex flex-col">
                     <button
                       onClick={() => moveEx(i, -1)}
                       disabled={i === 0}
-                      className="-m-1 p-1.5 text-gray-500 active:scale-90 disabled:opacity-25"
+                      className="-m-1 p-2 text-ink2 active:scale-90 disabled:opacity-25"
                       aria-label="Move exercise up"
                     >
                       <ChevronRight size={14} className="-rotate-90" />
@@ -647,62 +647,62 @@ function DayCard({
                     <button
                       onClick={() => moveEx(i, 1)}
                       disabled={i === count - 1}
-                      className="-m-1 p-1.5 text-gray-500 active:scale-90 disabled:opacity-25"
+                      className="-m-1 p-2 text-ink2 active:scale-90 disabled:opacity-25"
                       aria-label="Move exercise down"
                     >
                       <ChevronRight size={14} className="rotate-90" />
                     </button>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-white">{ex.name}</p>
-                    <p className="text-[11px] capitalize text-gray-500">
+                    <p className="truncate text-sm font-semibold text-ink">{ex.name}</p>
+                    <p className="text-xs capitalize text-ink2">
                       {MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}
                     </p>
                   </div>
                   <button
                     onClick={() => onChangeExercises((list) => list.filter((_, idx) => idx !== i))}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:text-danger active:scale-90"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-ink2 hover:text-danger active:scale-90"
                     aria-label={`Remove ${ex.name}`}
                   >
                     <XIcon size={15} />
                   </button>
                 </div>
 
-                <div className="mt-2 flex items-center gap-2 pl-6 text-xs text-gray-400">
+                <div className="mt-2 flex items-center gap-2 pl-6 text-xs text-ink2">
                   <div className="flex items-center rounded-lg border border-line">
                     <button
                       onClick={() => setEx(i, { sets: Math.max(1, (ex.sets || 1) - 1) })}
-                      className="flex h-8 w-8 items-center justify-center text-gray-300 active:scale-90"
+                      className="flex h-8 w-8 items-center justify-center text-ink active:scale-90"
                       aria-label="Fewer sets"
                     >
                       −
                     </button>
-                    <span className="min-w-[3.25rem] text-center text-white tabular-nums">
-                      {ex.sets || 1} <span className="text-gray-500">{(ex.sets || 1) === 1 ? 'set' : 'sets'}</span>
+                    <span className="min-w-[3.25rem] text-center text-ink tabular-nums">
+                      {ex.sets || 1} <span className="text-ink2">{(ex.sets || 1) === 1 ? 'set' : 'sets'}</span>
                     </span>
                     <button
                       onClick={() => setEx(i, { sets: Math.min(10, (ex.sets || 1) + 1) })}
-                      className="flex h-8 w-8 items-center justify-center text-gray-300 active:scale-90"
+                      className="flex h-8 w-8 items-center justify-center text-ink active:scale-90"
                       aria-label="More sets"
                     >
                       +
                     </button>
                   </div>
                   <input
-                    className="ml-auto h-8 w-20 rounded-lg border border-line bg-transparent px-2 text-center text-white outline-none focus:border-accent"
+                    className="ml-auto h-8 w-20 rounded-lg border border-line bg-transparent px-2 text-center text-ink outline-none focus:border-accent"
                     value={ex.reps || ''}
                     onChange={(e) => setEx(i, { reps: e.target.value.slice(0, 12) })}
                     placeholder="—"
                     aria-label="Target reps"
                   />
-                  <span className="text-gray-500">reps</span>
+                  <span className="text-ink2">reps</span>
                 </div>
 
                 {/* Jednoruční cvik — každá strana jde v tréninku jako vlastní
                     série (1L, 1R…), ať se dají zapsat různá čísla pro každou ruku. */}
                 <button
                   onClick={() => setEx(i, { unilateral: !ex.unilateral })}
-                  className="ml-6 mt-1 flex items-center gap-2 py-1.5 text-xs active:scale-95"
+                  className="ml-6 mt-1 flex items-center gap-2 py-2 text-xs active:scale-95"
                   aria-pressed={!!ex.unilateral}
                 >
                   <span
@@ -712,9 +712,9 @@ function DayCard({
                       background: ex.unilateral ? accent : 'transparent',
                     }}
                   >
-                    {ex.unilateral && <CheckIcon size={11} className="text-bg" />}
+                    {ex.unilateral && <CheckIcon size={11} className="text-onAccent" />}
                   </span>
-                  <span className={ex.unilateral ? 'font-semibold text-white' : 'text-gray-400'}>
+                  <span className={ex.unilateral ? 'font-semibold text-ink' : 'text-ink2'}>
                     One side at a time
                   </span>
                 </button>
@@ -724,7 +724,7 @@ function DayCard({
 
           <button
             onClick={onAddExercise}
-            className="tap mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed py-2.5 text-sm font-semibold"
+            className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed py-3 text-sm font-semibold"
             style={{ borderColor: routineTint(accent, 0.5), color: routineTint(accent, 1) }}
           >
             <PlusIcon size={16} /> Add exercise
@@ -740,7 +740,7 @@ function IconBtn({ label, onClick, disabled, danger, children }) {
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-gray-400 active:scale-90 disabled:opacity-25 ${
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink2 active:scale-90 disabled:opacity-25 ${
         danger ? 'hover:text-danger' : ''
       }`}
       aria-label={label}

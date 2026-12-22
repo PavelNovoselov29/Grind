@@ -17,8 +17,8 @@ function FilterChip({ active, subtle, onClick, children }) {
         active
           ? 'border-accent bg-accent/15 text-accent'
           : subtle
-            ? 'border-line text-gray-500'
-            : 'border-line text-gray-300'
+            ? 'border-line text-ink2'
+            : 'border-line text-ink'
       }`}
     >
       {children}
@@ -88,7 +88,7 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
       <header className="glass flex items-center gap-3 border-b border-line p-4">
         <button
           onClick={onClose}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-gray-400 active:scale-95"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-ink2 active:scale-95"
           aria-label="Close"
         >
           <XIcon size={18} />
@@ -96,11 +96,11 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
         <div className="relative flex-1">
           <SearchIcon
             size={18}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink2"
           />
           <input
             autoFocus
-            className="input pl-10"
+            className="input pl-8"
             placeholder="Search exercise…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -109,8 +109,8 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
       </header>
 
       {/* Filtry: partie + náčiní */}
-      <div className="glass border-b border-line px-4 py-2.5">
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto pb-1">
+      <div className="glass border-b border-line px-4 py-3">
+        <div className="-mx-1 flex gap-2 overflow-x-auto pb-1">
           <FilterChip
             active={!muscleFilter}
             onClick={() => setMuscleFilter(null)}
@@ -127,7 +127,7 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
             </FilterChip>
           ))}
         </div>
-        <div className="-mx-1 mt-1.5 flex gap-1.5 overflow-x-auto">
+        <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto">
           {Object.entries(EQUIPMENT_LABELS).map(([k, label]) => (
             <FilterChip
               key={k}
@@ -146,18 +146,18 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
         {/* Přidat vlastní cvik */}
         <button
           onClick={() => setAdding(true)}
-          className="card mb-5 flex w-full items-center justify-center gap-2 border-dashed text-sm font-semibold text-accent active:scale-[0.98]"
+          className="card mb-4 flex w-full items-center justify-center gap-2 border-dashed text-sm font-semibold text-accent active:scale-[0.98]"
         >
           <PlusIcon size={18} />
           Add custom exercise
         </button>
 
         {orderedGroups.length === 0 && (
-          <p className="text-center text-gray-500">Nothing found.</p>
+          <p className="text-center text-ink2">Nothing found.</p>
         )}
         {orderedGroups.map(([muscle, list]) => (
-          <div key={muscle} className="mb-5">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <div key={muscle} className="mb-4">
+            <h3 className="mb-2 text-xs font-semibold text-ink2">
               {MUSCLE_LABELS[muscle] || muscle}
             </h3>
             <div className="space-y-2">
@@ -167,16 +167,16 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
                   onClick={() => onPick(ex)}
                   className="card flex w-full items-center justify-between gap-2 text-left active:scale-[0.98]"
                 >
-                  <span className="flex items-center gap-2 font-medium text-white">
+                  <span className="flex items-center gap-2 font-medium text-ink">
                     {ex.name}
                     {ex.is_custom && (
-                      <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-accent">
+                      <span className="rounded bg-accent/15 px-2 py-1 text-xs font-semibold text-accent">
                         custom
                       </span>
                     )}
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-ink2">
                       {EQUIPMENT_LABELS[ex.equipment] || ex.equipment}
                     </span>
                     {ex.is_custom && (
@@ -184,7 +184,7 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
                         role="button"
                         tabIndex={0}
                         onClick={(e) => handleDelete(ex, e)}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 hover:text-red-400"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-ink2 hover:text-red-400"
                         aria-label="Delete exercise"
                       >
                         <TrashIcon size={15} />
@@ -255,21 +255,21 @@ function AddExerciseForm({ userId, defaultName, onClose, onAdded }) {
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
       <form
         onSubmit={submit}
-        className="glass w-full max-w-md rounded-t-2xl border border-line p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-2xl"
+        className="glass w-full max-w-md rounded-t-2xl border border-line p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-2xl"
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white">New exercise</h2>
+          <h2 className="text-lg font-bold text-ink">New exercise</h2>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-gray-400 active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-ink2 active:scale-95"
             aria-label="Close"
           >
             <XIcon size={16} />
           </button>
         </div>
 
-        <label className="mb-1 block text-xs font-semibold text-gray-400">Name</label>
+        <label className="mb-1 block text-xs font-semibold text-ink2">Name</label>
         <input
           autoFocus
           className="input mb-3"
@@ -278,7 +278,7 @@ function AddExerciseForm({ userId, defaultName, onClose, onAdded }) {
           onChange={(e) => setName(e.target.value)}
         />
 
-        <label className="mb-1 block text-xs font-semibold text-gray-400">Muscle group</label>
+        <label className="mb-1 block text-xs font-semibold text-ink2">Muscle group</label>
         <select
           className="input mb-3"
           value={muscle}
@@ -291,7 +291,7 @@ function AddExerciseForm({ userId, defaultName, onClose, onAdded }) {
           ))}
         </select>
 
-        <label className="mb-1 block text-xs font-semibold text-gray-400">Equipment</label>
+        <label className="mb-1 block text-xs font-semibold text-ink2">Equipment</label>
         <select
           className="input mb-4"
           value={equipment}

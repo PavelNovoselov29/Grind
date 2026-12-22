@@ -53,7 +53,7 @@ export default function Login() {
 
       <div className="relative animate-fade-up">
         <div
-          className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl text-bg"
+          className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-onAccent"
           style={{
             backgroundImage:
               'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
@@ -62,10 +62,10 @@ export default function Login() {
         >
           <DumbbellIcon size={30} />
         </div>
-        <h1 className="text-4xl font-extrabold tracking-tight text-white">
+        <h1 className="text-4xl font-extrabold tracking-tight text-ink">
           <span className="text-gradient">Grind</span>
         </h1>
-        <p className="mb-6 mt-1 text-gray-400">Log in and let’s lift.</p>
+        <p className="mb-6 mt-1 text-ink2">Log in and let’s lift.</p>
       </div>
 
       {/* Upozornění na lokální režim (bez Supabase) */}
@@ -95,7 +95,7 @@ export default function Login() {
         />
         {error && <p className="text-sm text-accent">{error}</p>}
         {waking && !error && (
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-ink2">
             Waking up the server… this can take up to a minute on the first try.
           </p>
         )}
@@ -113,7 +113,7 @@ export default function Login() {
           do localStorage mimo server, takže tlačítko schováme. */}
       {LOCAL_MODE && (
         <>
-          <div className="my-5 flex items-center gap-3 text-xs text-gray-500">
+          <div className="my-4 flex items-center gap-3 text-xs text-ink2">
             <span className="h-px flex-1 bg-line" />
             or
             <span className="h-px flex-1 bg-line" />
@@ -124,14 +124,14 @@ export default function Login() {
               guest()
               navigate('/')
             }}
-            className="w-full rounded-2xl border border-line py-3.5 font-semibold text-gray-200 active:scale-[0.97]"
+            className="w-full rounded-2xl border border-line py-4 font-semibold text-ink active:scale-[0.97]"
           >
             <Gl name="eye" size={15} /> Browse without an account
           </button>
         </>
       )}
 
-      <p className="mt-6 text-center text-sm text-gray-400">
+      <p className="mt-6 text-center text-sm text-ink2">
         No account yet?{' '}
         <Link to="/register" className="font-semibold text-accent">
           Sign up

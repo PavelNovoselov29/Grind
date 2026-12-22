@@ -62,10 +62,10 @@ export default function BarcodeScanner({ onDetected, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <header className="flex items-center justify-between p-4">
-        <h2 className="text-lg font-bold text-white">Scan barcode</h2>
+        <h2 className="text-lg font-bold text-ink">Scan barcode</h2>
         <button
           onClick={onClose}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-gray-300 active:scale-95"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-ink active:scale-95"
           aria-label="Close"
         >
           <XIcon size={18} />
@@ -86,12 +86,12 @@ export default function BarcodeScanner({ onDetected, onClose }) {
           </div>
         )}
         {status === 'starting' && (
-          <div className="absolute inset-0 flex items-center justify-center text-gray-400">
+          <div className="absolute inset-0 flex items-center justify-center text-ink2">
             Starting camera…
           </div>
         )}
         {status === 'nocam' && (
-          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-gray-400">
+          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-ink2">
             Camera isn’t available here (the desktop app blocks it). Type the
             barcode number below instead.
           </div>
@@ -107,7 +107,7 @@ export default function BarcodeScanner({ onDetected, onClose }) {
         }}
         className="glass border-t border-line p-4"
       >
-        <label className="mb-1 block text-xs text-gray-400">Enter barcode number</label>
+        <label className="mb-1 block text-xs text-ink2">Enter barcode number</label>
         <div className="flex gap-2">
           <input
             className="input flex-1"
@@ -116,7 +116,7 @@ export default function BarcodeScanner({ onDetected, onClose }) {
             value={manual}
             onChange={(e) => setManual(e.target.value)}
           />
-          <button type="submit" className="btn-primary px-5">
+          <button type="submit" className="btn-primary px-4">
             Find
           </button>
         </div>

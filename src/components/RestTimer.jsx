@@ -1,16 +1,15 @@
-// Lišta pauzy dole na obrazovce tréninku. Rozběhne se sama po odškrtnutí
-// série (rodič nastaví `rest`), ±15 s upraví běžící pauzu a zapamatuje si
-// novou délku pro příště.
+// Pauza mezi sériemi — pruh nad hlavním tlačítkem ve spodní liště tréninku.
+// Rozběhne se sama po zapsání série (rodič nastaví `rest`), ±15 s upraví
+// běžící pauzu a zapamatuje si novou délku pro příště.
 //
-// Dřív tu byla karta s předvolbami 60/90/120/180 s, jenže ji žádná obrazovka
-// nevykreslovala — komentář v ActiveWorkout tvrdil, že pauza běží sama,
-// a přitom neběžela vůbec.
+// Dřív to byla samostatná plovoucí karta přes spodek obrazovky; zakrývala
+// poslední řádky a tlačítko „Finish". Teď je součástí spodní lišty, takže
+// čas, úprava i zápis další série jsou pod jedním palcem.
 import { useEffect, useRef, useState } from 'react'
-import { ClockIcon, XIcon } from './icons'
 import { haptic } from '../lib/native'
 import { rememberRestSeconds } from '../lib/rest'
 
-const DONE_HOLD = 2500 // jak dlouho po konci visí „Go!", než lišta zmizí
+const DONE_HOLD = 4000 // jak dlouho po konci visí „Go", než pruh zmizí
 
 export default function RestTimer({ rest, onChange }) {
   // Počáteční „teď" = začátek pauzy; dál ho posouvá interval. Date.now()
@@ -19,16 +18,24 @@ export default function RestTimer({ rest, onChange }) {
   const buzzed = useRef(0) // endAt, pro který už zavibrovalo
 
   useEffect(() => {
-    const id = setInterval(() => {
+    const tick = () => {
       const t = Date.now()
       setNow(t)
       if (t >= rest.endAt && buzzed.current !== rest.endAt) {
         buzzed.current = rest.endAt
-        haptic('success')
+        // Jen když pauza doběhla „naživo". Po návratu do appky dlouho po
+        // konci by upozornění přišlo pozdě a jen by vylekalo.
+        if (t - rest.endAt < 3000) haptic('warning')
       }
       if (t >= rest.endAt + DONE_HOLD) onChange(null)
-    }, 250)
-    return () => clearInterval(id)
+    }
+    const id = setInterval(tick, 250)
+    // Návrat ze zamčeného displeje: přepočítat hned, nečekat na interval.
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
   }, [rest.endAt, onChange])
 
   const left = Math.max(0, Math.min(rest.total, Math.ceil((rest.endAt - now) / 1000)))
@@ -39,6 +46,7 @@ export default function RestTimer({ rest, onChange }) {
     const total = Math.max(15, Math.min(600, rest.total + delta))
     const endAt = rest.endAt + (total - rest.total) * 1000
     rememberRestSeconds(total)
+    haptic('tap')
     onChange({ endAt, total })
   }
 
@@ -46,53 +54,34 @@ export default function RestTimer({ rest, onChange }) {
   const ss = String(left % 60).padStart(2, '0')
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] animate-fade-up">
-      {/* Plné pozadí, ne .glass: přes poloprůhlednou lištu prosvítaly
-          karty cviků a čas se pak hůř četl. */}
-      <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-line bg-card shadow-2xl shadow-black/60">
-        {/* Ubývající pruh — na první pohled, kolik pauzy zbývá. */}
-        <div className="h-1 bg-line">
-          <div
-            className="h-full transition-[width] duration-300 ease-linear"
-            style={{
-              width: `${share * 100}%`,
-              background: done ? 'rgb(var(--color-success))' : 'rgb(var(--color-accent))',
-            }}
-          />
+    <div className="mb-3" role="timer" aria-label={done ? 'Rest is over' : `Rest, ${mm} minutes ${ss} seconds left`}>
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-ink2">{done ? 'Rest is over' : 'Rest'}</p>
+          <p className={`t-num text-5xl ${done ? 'text-success' : 'text-ink'}`} aria-hidden="true">
+            {done ? 'Go' : `${mm}:${ss}`}
+          </p>
         </div>
-        <div className="flex items-center gap-2 px-3 py-2.5">
-          <span
-            className={`flex flex-1 items-center gap-2 font-mono text-2xl font-bold tabular-nums ${
-              done ? 'text-success' : 'text-white'
-            }`}
-          >
-            <ClockIcon size={18} />
-            {done ? 'Go!' : `${mm}:${ss}`}
-          </span>
-          {!done && (
-            <>
-              <button
-                onClick={() => adjust(-15)}
-                className="tap h-11 rounded-xl border border-line px-3 text-sm font-semibold text-gray-300"
-              >
-                −15
-              </button>
-              <button
-                onClick={() => adjust(15)}
-                className="tap h-11 rounded-xl border border-line px-3 text-sm font-semibold text-gray-300"
-              >
-                +15
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => onChange(null)}
-            className="tap flex h-11 w-11 items-center justify-center rounded-xl border border-line text-gray-400"
-            aria-label="Skip rest"
-          >
-            <XIcon size={16} />
-          </button>
-        </div>
+        {!done && (
+          <>
+            <button onClick={() => adjust(-15)} className="btn-secondary w-14 px-0 tabular-nums" aria-label="15 seconds less rest">
+              −15
+            </button>
+            <button onClick={() => adjust(15)} className="btn-secondary w-14 px-0 tabular-nums" aria-label="15 seconds more rest">
+              +15
+            </button>
+          </>
+        )}
+        <button onClick={() => onChange(null)} className="btn-secondary px-3">
+          {done ? 'Close' : 'Skip'}
+        </button>
+      </div>
+      {/* Ubývající pruh — kolik pauzy zbývá, i bez čtení číslic. */}
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+        <div
+          className="h-full rounded-full transition-[width] duration-300 ease-linear"
+          style={{ width: `${share * 100}%`, background: done ? 'rgb(var(--color-success))' : 'rgb(var(--color-ink))' }}
+        />
       </div>
     </div>
   )

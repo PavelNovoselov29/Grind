@@ -72,17 +72,17 @@ export default function NutritionTrend({ log, goal }) {
   return (
     <section className="card">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white">Last 7 days</h3>
+        <h3 className="text-sm font-semibold text-ink">Last 7 days</h3>
         <div className="flex gap-4 text-right">
           <div>
-            <p className="text-[0.65rem] uppercase tracking-wide text-gray-500">Average</p>
-            <p className="text-sm font-bold text-white">{avg} kcal</p>
+            <p className="text-xs text-ink2">Average</p>
+            <p className="text-sm font-bold text-ink">{avg} kcal</p>
           </div>
           <div>
-            <p className="text-[0.65rem] uppercase tracking-wide text-gray-500">Days on target</p>
-            <p className="text-sm font-bold text-white">
+            <p className="text-xs text-ink2">Days on target</p>
+            <p className="text-sm font-bold text-ink">
               {inGoal}
-              <span className="text-gray-500">/{logged}</span>
+              <span className="text-ink2">/{logged}</span>
             </p>
           </div>
         </div>

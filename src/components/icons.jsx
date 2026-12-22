@@ -146,3 +146,23 @@ export const PencilIcon = (p) => (
     <path d="M14.5 5.5l3 3" />
   </Svg>
 )
+
+export const MoreIcon = (p) => (
+  <Svg {...p}>
+    <circle cx="5" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="19" cy="12" r="1.2" fill="currentColor" />
+  </Svg>
+)
+
+export const MinusIcon = (p) => (
+  <Svg {...p}>
+    <path d="M5 12h14" />
+  </Svg>
+)
+
+export const ChevronLeft = (p) => (
+  <Svg {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </Svg>
+)

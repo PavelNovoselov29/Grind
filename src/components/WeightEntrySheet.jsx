@@ -26,10 +26,10 @@ import {
 } from '../lib/weightTexts'
 import { TrashIcon } from './icons'
 
-const LABEL = 'text-[10px] font-bold uppercase tracking-widest text-gray-400'
+const LABEL = 'text-xs font-bold text-ink2'
 // Rozměr v px, ne v rem: při zvětšeném písmu by tlačítka narostla a z pole
 // mezi nimi by zbyl proužek, do kterého se číslo nevejde.
-const STEP_BUTTON = 'tap flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl border border-line text-2xl font-bold leading-none text-gray-200 disabled:opacity-40'
+const STEP_BUTTON = 'tap flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl border border-line text-2xl font-bold leading-none text-ink disabled:opacity-40'
 const INPUT_MAX_CHARS = 7 // „300.00" + rezerva; delší text váha být nemůže
 
 // ---------- Klávesnice ----------
@@ -166,15 +166,15 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
         noValidate
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="card max-h-[85vh] w-full max-w-md overflow-y-auto bg-card p-5"
+        className="card max-h-[85vh] w-full max-w-md overflow-y-auto bg-card p-4"
         style={keyboardInset ? { maxHeight: `calc(100vh - ${keyboardInset + 28}px)` } : undefined}
       >
-        <h2 className="text-lg font-bold text-white">{title}</h2>
+        <h2 className="text-lg font-bold text-ink">{title}</h2>
 
         <label htmlFor="weight-entry-value" className={`${LABEL} mt-4 block`}>
           {FIELD_WEIGHT}
         </label>
-        <div className="mt-1.5 flex items-center gap-2">
+        <div className="mt-2 flex items-center gap-2">
           <button type="button" aria-label={STEP_DOWN} disabled={!parsed.ok || saving} onClick={() => step(-1)} className={STEP_BUTTON}>
             {'\u2212'}
           </button>
@@ -193,9 +193,9 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
               placeholder="0.0"
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? 'weight-entry-error' : undefined}
-              className="min-w-0 flex-1 bg-transparent py-3 text-center text-2xl font-black tabular-nums text-white outline-none placeholder:text-gray-600"
+              className="min-w-0 flex-1 bg-transparent py-3 text-center text-2xl font-black tabular-nums text-ink outline-none placeholder:text-ink3"
             />
-            <span className="text-sm font-bold text-gray-400">kg</span>
+            <span className="text-sm font-bold text-ink2">kg</span>
           </div>
           <button type="button" aria-label={STEP_UP} disabled={!parsed.ok || saving} onClick={() => step(1)} className={STEP_BUTTON}>
             +
@@ -203,7 +203,7 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
         </div>
 
         {editing ? (
-          <p className="mt-4 text-sm text-gray-300">
+          <p className="mt-4 text-sm text-ink">
             <span className={`${LABEL} mr-2`}>{FIELD_DATE}</span>
             {formatDayFull(date)}
           </p>
@@ -219,9 +219,9 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
               max={today}
               disabled={saving}
               onChange={(e) => changeDate(e.target.value)}
-              className="input mt-1.5 min-h-[48px] [color-scheme:dark]"
+              className="input mt-2 min-h-[48px] [color-scheme:dark]"
             />
-            {existing && <p className="mt-2 text-xs text-gray-400">{alreadyLogged(existing.weight)}</p>}
+            {existing && <p className="mt-2 text-xs text-ink2">{alreadyLogged(existing.weight)}</p>}
           </>
         )}
 
@@ -231,7 +231,7 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
           </p>
         )}
         {saving && waking && (
-          <p role="status" className="mt-3 text-xs text-gray-400">
+          <p role="status" className="mt-3 text-xs text-ink2">
             {WAKING}
           </p>
         )}
@@ -241,14 +241,14 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="flex-1 rounded-2xl border border-line py-3 font-semibold text-gray-200 active:scale-[0.97] disabled:opacity-40"
+            className="flex-1 rounded-2xl border border-line py-3 font-semibold text-ink active:scale-[0.97] disabled:opacity-40"
           >
             {CANCEL}
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="flex-1 rounded-2xl py-3 font-bold text-bg transition active:scale-[0.97] disabled:opacity-60"
+            className="flex-1 rounded-2xl py-3 font-bold text-onAccent transition active:scale-[0.97] disabled:opacity-60"
             style={{ background: 'rgb(var(--color-accent))' }}
           >
             {saving ? SAVING : existing || editing ? UPDATE : SAVE}
@@ -260,7 +260,7 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
             type="button"
             onClick={onDelete}
             disabled={saving}
-            className="tap mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-gray-400 disabled:opacity-40"
+            className="tap mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-ink2 disabled:opacity-40"
           >
             <TrashIcon size={16} aria-hidden="true" /> {DELETE}
           </button>

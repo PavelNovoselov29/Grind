@@ -8,13 +8,13 @@ export default function XpProgressBar({ rankInfo }) {
 
   return (
     <div className="w-full">
-      <div className="mb-1.5 flex justify-between text-xs">
-        <span className="font-semibold text-white">
+      <div className="mb-2 flex justify-between text-xs">
+        <span className="font-semibold text-ink">
           {totalXp.toLocaleString('en')} XP
         </span>
         {next ? (
-          <span className="flex items-center gap-1 text-gray-400">
-            <span className="font-semibold text-white">
+          <span className="flex items-center gap-1 text-ink2">
+            <span className="font-semibold text-ink">
               {xpToNext.toLocaleString('en')} XP
             </span>{' '}
             to go →

@@ -22,10 +22,10 @@ export default function History() {
     })
   }, [userId])
 
-  if (loading) return <p className="p-6 text-gray-400">Loading…</p>
+  if (loading) return <p className="p-6 text-ink2">Loading…</p>
 
   return (
-    <div className="mx-auto max-w-md space-y-4 p-5 pt-7">
+    <div className="mx-auto max-w-md space-y-4 p-4 pt-6">
       <h1 className="text-3xl font-extrabold tracking-tight animate-fade-up">
         <span className="text-gradient">History</span>
       </h1>
@@ -35,10 +35,10 @@ export default function History() {
       </div>
 
       {workouts.length === 0 ? (
-        <div className="card flex flex-col items-center gap-2 py-10 text-center text-gray-400 animate-fade-up">
-          <DumbbellIcon size={32} className="text-gray-600" />
+        <div className="card flex flex-col items-center gap-2 py-8 text-center text-ink2 animate-fade-up">
+          <DumbbellIcon size={32} className="text-ink3" />
           <p>No workouts yet.</p>
-          <p className="text-xs text-gray-500">Tap <Gl name="barbell" size={16} /> below and start your first!</p>
+          <p className="text-xs text-ink2">Tap <Gl name="barbell" size={16} /> below and start your first!</p>
         </div>
       ) : (
         workouts.map((w, i) => (
@@ -52,9 +52,9 @@ export default function History() {
               <DumbbellIcon size={20} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-bold text-white">{w.name}</p>
-              <p className="text-xs text-gray-500">{formatDate(w.finished_at)}</p>
-              <div className="mt-1 flex gap-3 text-xs text-gray-400">
+              <p className="truncate font-bold text-ink">{w.name}</p>
+              <p className="text-xs text-ink2">{formatDate(w.finished_at)}</p>
+              <div className="mt-1 flex gap-3 text-xs text-ink2">
                 <span>{Math.round(w.total_volume).toLocaleString('en')} kg</span>
                 {duration(w) && (
                   <span className="flex items-center gap-1">

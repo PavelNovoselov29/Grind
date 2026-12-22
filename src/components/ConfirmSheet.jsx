@@ -50,36 +50,28 @@ export default function ConfirmSheet({
   // nešlo potvrdit. Spodní padding počítá i se safe-area (domovská linka).
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-up"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 animate-fade-up"
       onClick={dismiss}
       role="presentation"
     >
       <div
-        className="card w-full max-w-md bg-card p-5"
+        className="sheet w-full max-w-md px-4 pt-6"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <p className="break-words font-bold text-white">{title}</p>
-        {note && <p className="mt-1 break-words text-sm text-gray-400">{note}</p>}
+        <p className="break-words text-lg font-bold text-ink">{title}</p>
+        {note && <p className="mt-2 break-words text-sm text-ink2">{note}</p>}
 
-        <div className="mt-4 flex gap-2">
-          <button
-            onClick={onConfirm}
-            className="flex-1 rounded-2xl py-3 font-bold transition active:scale-[0.97]"
-            style={
-              danger
-                ? { background: 'rgb(var(--color-danger))', color: 'rgb(var(--color-bg))' }
-                : { background: 'rgb(var(--color-accent))', color: 'rgb(var(--color-bg))' }
-            }
-          >
+        {/* Pod sebou, ne vedle sebe: dlouhé popisky („Update & finish") se
+            do poloviny šířky nevešly a dvě stejně velká tlačítka vedle sebe
+            svádí k omylu. Bezpečná volba je dole, nejblíž palci. */}
+        <div className="mt-6 flex flex-col gap-2">
+          <button onClick={onConfirm} className={danger ? 'btn-danger w-full' : 'btn-primary w-full'}>
             {confirmLabel}
           </button>
-          <button
-            onClick={onCancel}
-            className="flex-1 rounded-2xl border border-line py-3 font-semibold text-gray-200 transition active:scale-[0.97]"
-          >
+          <button onClick={onCancel} className="btn-secondary w-full">
             {cancelLabel}
           </button>
         </div>

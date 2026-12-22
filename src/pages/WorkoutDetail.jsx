@@ -73,7 +73,7 @@ export default function WorkoutDetail() {
   const volShown = useCountUp(Math.round(workout?.total_volume ?? 0), 900)
   const xpShown = useCountUp(workout?.xp_earned ?? 0)
 
-  if (loading) return <p className="p-6 text-gray-400">Loading…</p>
+  if (loading) return <p className="p-6 text-ink2">Loading…</p>
   if (!workout) return <p className="p-6 text-accent">Workout not found.</p>
 
   const exercises = normalizeExercises(workout)
@@ -81,11 +81,11 @@ export default function WorkoutDetail() {
   const dur = duration(workout)
 
   return (
-    <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
+    <div className="mx-auto max-w-md space-y-6 p-4 pt-6">
       <header className="animate-fade-up">
         <button
           onClick={() => navigate('/history')}
-          className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
+          className="mb-3 flex items-center gap-1 text-sm text-ink2 active:scale-95"
         >
           <ChevronRight size={16} className="rotate-180" /> history
         </button>
@@ -114,9 +114,9 @@ export default function WorkoutDetail() {
           }}
           aria-label="Workout name"
           maxLength={80}
-          className="w-full bg-transparent text-3xl font-extrabold tracking-tight text-white outline-none focus:text-accent"
+          className="w-full bg-transparent text-3xl font-extrabold tracking-tight text-ink outline-none focus:text-accent"
         />
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-ink2">
           {new Date(workout.finished_at).toLocaleString('en', {
             day: 'numeric',
             month: 'long',
@@ -142,7 +142,7 @@ export default function WorkoutDetail() {
         </div>
       )}
 
-      <p className="text-xs uppercase tracking-wide text-gray-500 animate-fade-up" style={{ animationDelay: '120ms' }}>
+      <p className="text-xs text-ink2 animate-fade-up" style={{ animationDelay: '120ms' }}>
         {exercises.length} exercises · {totalSets} sets
       </p>
 
@@ -158,38 +158,38 @@ export default function WorkoutDetail() {
           >
             <div className="mb-3 flex items-center justify-between">
               <div className="min-w-0">
-                <h2 className="font-bold text-white">{ex.name}</h2>
+                <h2 className="font-bold text-ink">{ex.name}</h2>
                 {ex.note && (
-                  <p className="mt-0.5 text-xs italic text-gray-500">„{ex.note}"</p>
+                  <p className="mt-1 text-xs italic text-ink2">„{ex.note}"</p>
                 )}
               </div>
               {top > 0 && (
-                <span className="shrink-0 text-xs text-gray-500">
-                  top <span className="font-semibold text-white">{top} kg</span>
+                <span className="shrink-0 text-xs text-ink2">
+                  top <span className="font-semibold text-ink">{top} kg</span>
                 </span>
               )}
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {ex.sets.map((s, j) => (
                 <div
                   key={j}
-                  className="flex items-center gap-3 rounded-lg bg-bg/40 px-2.5 py-2 text-sm"
+                  className="flex items-center gap-3 rounded-lg bg-bg/40 px-3 py-2 text-sm"
                 >
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
                       s.is_warmup
-                        ? 'border border-line text-gray-500'
-                        : 'bg-white/10 text-white'
+                        ? 'border border-line text-ink2'
+                        : 'bg-ink/10 text-ink'
                     }`}
                   >
                     {s.is_warmup ? 'W' : j + 1}
                   </span>
-                  <span className="flex-1 font-medium text-gray-200">
+                  <span className="flex-1 font-medium text-ink">
                     {Number(s.weight)} kg{' '}
-                    <span className="text-gray-500">× {Number(s.reps)}</span>
+                    <span className="text-ink2">× {Number(s.reps)}</span>
                   </span>
                   {s.rir != null && s.rir !== '' && (
-                    <span className="rounded-md border border-line px-1.5 py-0.5 text-xs text-gray-400">
+                    <span className="rounded-md border border-line px-2 py-1 text-xs text-ink2">
                       RIR {s.rir}
                     </span>
                   )}
@@ -205,11 +205,11 @@ export default function WorkoutDetail() {
       <div className="pt-4 animate-fade-up" style={{ animationDelay: '160ms' }}>
         <button
           onClick={() => setAskDelete(true)}
-          className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-gray-500 transition-colors hover:border-danger/40 hover:text-danger"
+          className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-ink2 transition-colors hover:border-danger/40 hover:text-danger"
         >
           Delete workout
         </button>
-        <p className="mt-2 text-center text-[11px] text-gray-600">
+        <p className="mt-2 text-center text-xs text-ink3">
           Removes this session and takes its {workout.xp_earned ?? 0} XP back off your total.
         </p>
       </div>
@@ -240,9 +240,9 @@ function Stat({ icon, value, unit, gold }) {
   return (
     <div className="card flex flex-col items-center gap-1 py-3 text-center">
       <span className={gold ? 'text-gold' : 'text-accent'}>{icon}</span>
-      <p className={`text-base font-bold leading-tight ${gold ? 'text-gold' : 'text-white'}`}>
+      <p className={`text-base font-bold leading-tight ${gold ? 'text-gold' : 'text-ink'}`}>
         {value}
-        {unit && <span className="ml-0.5 text-xs font-normal text-gray-500">{unit}</span>}
+        {unit && <span className="ml-1 text-xs font-normal text-ink2">{unit}</span>}
       </p>
     </div>
   )

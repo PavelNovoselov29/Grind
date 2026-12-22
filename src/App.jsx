@@ -40,7 +40,7 @@ function ScrollToTop() {
 // "Strážce" chráněných stránek: bez přihlášení přesměruje na /login.
 function RequireAuth({ children }) {
   const { session, loading } = useAuth()
-  if (loading) return <p className="p-6 text-gray-400">Loading…</p>
+  if (loading) return <p className="p-6 text-ink2">Loading…</p>
   if (!session) return <Navigate to="/login" replace />
   return children
 }

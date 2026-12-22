@@ -65,7 +65,7 @@ export default function Register() {
 
       <div className="relative animate-fade-up">
         <div
-          className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl text-bg"
+          className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-onAccent"
           style={{
             backgroundImage:
               'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
@@ -74,10 +74,10 @@ export default function Register() {
         >
           <TrophyIcon size={30} />
         </div>
-        <h1 className="text-4xl font-extrabold tracking-tight text-white">
+        <h1 className="text-4xl font-extrabold tracking-tight text-ink">
           Create your <span className="text-gradient">account</span>
         </h1>
-        <p className="mb-8 mt-1 text-gray-400">Start building your rank.</p>
+        <p className="mb-8 mt-1 text-ink2">Start building your rank.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="relative space-y-3 animate-fade-up" style={{ animationDelay: '60ms' }}>
@@ -108,7 +108,7 @@ export default function Register() {
         {error && <p className="text-sm text-accent">{error}</p>}
         {info && <p className="text-sm text-gold">{info}</p>}
         {waking && !error && (
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-ink2">
             Waking up the server… this can take up to a minute on the first try.
           </p>
         )}
@@ -120,7 +120,7 @@ export default function Register() {
       {/* Registrace Googlem (jen když má server nastavené Client ID). */}
       <GoogleSignIn onCredential={handleGoogle} text="signup_with" />
 
-      <p className="mt-6 text-center text-sm text-gray-400">
+      <p className="mt-6 text-center text-sm text-ink2">
         Already have an account?{' '}
         <Link to="/login" className="font-semibold text-accent">
           Log in

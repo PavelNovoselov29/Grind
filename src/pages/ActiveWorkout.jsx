@@ -41,12 +41,15 @@ import XpProgressBar from '../components/XpProgressBar'
 import SessionReview from '../components/SessionReview'
 import SetHistorySheet from '../components/SetHistorySheet'
 import RestTimer from '../components/RestTimer'
+import ExerciseCard from '../components/workout/ExerciseCard'
+import { effectiveSet, canLog, nextOpenSet, firstOpenSet } from '../lib/setPrefill'
+import { useKeyboardInset } from '../lib/useKeyboardInset'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { haptic } from '../lib/native'
-import { startRest } from '../lib/rest'
+import { startRest, loadRest, saveRest } from '../lib/rest'
 import { Gl } from '../components/glyphs'
 import { buildReview } from '../lib/sessionReview'
-import { ClockIcon, PlusIcon, CheckIcon, HistoryIcon, ChevronRight, TrashIcon } from '../components/icons'
+import { ClockIcon, PlusIcon, CheckIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
 const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
@@ -321,7 +324,40 @@ export default function ActiveWorkout() {
   // Index cviku k odebrání (jen když má vyplněné série) nebo null.
   const [askRemoveEx, setAskRemoveEx] = useState(null)
   // Běžící pauza { endAt, total } nebo null — startuje ji odškrtnutí série.
-  const [rest, setRest] = useState(null)
+  const [rest, setRest] = useState(() => loadRest())
+  // Pauza přežije zavření appky stejně jako trénink (viz lib/rest.js).
+  useEffect(() => {
+    saveRest(rest)
+  }, [rest])
+  // Aktuální série { i, j }: ta velká s kroky − / +. null = vybere se první
+  // nedodělaná. Ťuknutí na jinou sérii ji sem přepne (i hotovou, k opravě).
+  const [focus, setFocus] = useState(null)
+  const keyboard = useKeyboardInset()
+  // Po zápisu série (a při otevření obrazovky) dojede aktuální série do
+  // středu displeje — po návratu z jiné appky je hned vidět, kde člověk je.
+  const [scrollTick, setScrollTick] = useState(0)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const el = document.getElementById('set-editor')
+      if (!el) return
+      const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      const behavior = calm || scrollTick === 0 ? 'auto' : 'smooth'
+      // Když se celá karta cviku vejde nad spodní lištu, zarovná se její
+      // začátek pod horní lištu — je vidět i název cviku. Jinak (hodně
+      // sérií, malý telefon) jde do středu aspoň aktuální série.
+      const card = el.closest('section')
+      const dock = document.querySelector('.dock')?.offsetHeight || 96
+      const room = window.innerHeight - 72 - dock
+      if (card && card.offsetHeight <= room) {
+        window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 72, behavior })
+      } else {
+        const r = el.getBoundingClientRect()
+        const top = r.top + window.scrollY - 72 - Math.max(0, (room - r.height) / 2)
+        window.scrollTo({ top, behavior })
+      }
+    })
+    return () => cancelAnimationFrame(id)
+  }, [scrollTick])
   // Kolikátá obrazovka souhrnu je na řadě (odměna → opáčky → váha → rozbor).
   const [stage, setStage] = useState(0)
   // Oslava nového ranku už proběhla → pokračuj souhrnem.
@@ -527,23 +563,6 @@ export default function ActiveWorkout() {
     setExercises((list) => list.map((ex, idx) => (idx === i ? { ...ex, note: value } : ex)))
   }
 
-  // Předvyplní sérii hodnotami z minulého tréninku (tap na "Previous").
-  function fillFromPrev(i, j, prevSet) {
-    if (!prevSet) return
-    setExercises((list) =>
-      list.map((ex, idx) =>
-        idx !== i
-          ? ex
-          : {
-              ...ex,
-              sets: ex.sets.map((s, k) =>
-                k === j ? { ...s, weight: String(prevSet.weight), reps: String(prevSet.reps) } : s
-              ),
-            }
-      )
-    )
-  }
-
   // Aplikuje návrh progresivního přetížení — u prázdných pracovních sérií
   // předvyplní zátěž a nastaví cílová opakování (placeholder). Co už uživatel
   // zadal, nechá být.
@@ -619,33 +638,43 @@ export default function ActiveWorkout() {
     await saveExerciseSetting(user.id, ex.name, setting)
   }
 
-  // "The Check Moment" — odškrtnutí série.
-  function toggleDone(i, j) {
-    const set = exercises[i].sets[j]
-    const turningOn = !set.done
-    updateSet(i, j, 'done', turningOn)
-    if (!turningOn) return
+  // Zápis série hlavním tlačítkem. Zapíše do série ČÍSLA, která jsou vidět
+  // (předvyplněná z minula nebo upravená), a označí ji za hotovou. Dřív
+  // šlo sérii odškrtnout s prázdnými poli — zezelenala, ale při dokončení
+  // se série bez opakování zahodila.
+  function logSet(i, j) {
+    const ex = exercises[i]
+    const set = ex?.sets[j]
+    if (!set) return
+    const eff = effectiveSet(ex.sets, j, prev[ex.name]?.sets || [])
+    if (!canLog(eff)) return
+    const weight = eff.weight === '' ? '0' : eff.weight
+    const next = exercises.map((e, idx) =>
+      idx !== i
+        ? e
+        : { ...e, sets: e.sets.map((x, k) => (k === j ? { ...x, weight, reps: eff.reps, done: true } : x)) }
+    )
+    setExercises(next)
+    setFocus(nextOpenSet(next, i, j))
+    setScrollTick((n) => n + 1)
 
-    // Poslední neodškrtnutá série cviku = cvik hotový → výraznější „hotovo".
+    // Poslední nezapsaná série cviku = cvik hotový → výraznější „hotovo".
     // Jinak střední cuknutí, které je cítit i přes rukavici.
-    const exerciseDone = exercises[i].sets.every((s, k) => k === j || s.done)
+    const exerciseDone = next[i].sets.every((x) => x.done)
     haptic(exerciseDone ? 'success' : 'medium')
     setRest(startRest())
 
+    const w = Number(weight)
+    const reps = Number(eff.reps)
     // Nový rank u cviku? (pracovní série s opakováními)
-    if (!set.is_warmup && Number(set.reps) > 0 && Number(set.weight) > 0) {
-      checkRankUp(i, j, Number(set.weight))
-    }
+    if (!set.is_warmup && reps > 0 && w > 0) checkRankUp(i, j, w)
 
     // Osobní rekord? Měří se ODHADEM 1RM (Epley), ne holou zátěží — stejně
-    // jako rekordy při ukládání tréninku. Dřív se tu porovnávala jen váha,
-    // takže přidané opakování při stejné zátěži rekord neudělalo, i když jde
-    // o silnější výkon (60 × 8 je víc než 60 × 7) a do uložených PR se počítal.
+    // jako rekordy při ukládání tréninku: přidané opakování při stejné
+    // zátěži je taky silnější výkon (60 × 8 je víc než 60 × 7).
     // Blikne jen když známe baseline (> 0) — ne u prvního zápisu cviku.
-    const w = Number(set.weight)
-    const reps = Number(set.reps)
     if (!set.is_warmup && w > 0 && reps > 0) {
-      const name = exercises[i].name
+      const name = ex.name
       const e1rm = epley1RM(w, reps)
       const base =
         Number(bestE1.current[name]) ||
@@ -654,10 +683,16 @@ export default function ActiveWorkout() {
       if (base > 0 && e1rm > base && !prDone.current.has(name)) {
         prDone.current.add(name)
         setPr(name)
-        haptic('success')
+        haptic('record')
         setTimeout(() => setPr(null), 1300)
       }
     }
+  }
+
+  // Zapsaná série zpátky mezi nezapsané (omyl). Čísla v ní zůstávají.
+  function uncheckSet(i, j) {
+    updateSet(i, j, 'done', false)
+    setFocus({ i, j })
   }
 
   async function saveAsRoutine() {
@@ -828,7 +863,7 @@ export default function ActiveWorkout() {
               )}
 
               <p
-                className="mt-5 text-5xl font-black text-gold tabular-nums animate-rise"
+                className="mt-4 text-5xl font-black text-gold tabular-nums animate-rise"
                 style={{ animationDelay: '0.2s' }}
               >
                 +{xpShown} XP
@@ -837,7 +872,7 @@ export default function ActiveWorkout() {
               {/* Nová divize v rámci tieru — krátké oznámení, ne ceremonie */}
               {result.rankedUp && result.rankBefore && result.rankAfter.tier === result.rankBefore.tier && (
                 <p
-                  className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold animate-rise"
+                  className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold animate-rise"
                   style={{
                     animationDelay: '0.35s',
                     color: result.rankAfter.color,
@@ -863,15 +898,15 @@ export default function ActiveWorkout() {
                       >
                         <ExRankBadge rank={u.to} size={34} />
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">Rank up</p>
-                          <p className="truncate text-sm font-bold text-white">
+                          <p className="text-xs font-bold text-ink2">Rank up</p>
+                          <p className="truncate text-sm font-bold text-ink">
                             {u.exercise} · <span style={{ color: u.to.color }}>{u.to.name}</span>
                           </p>
                         </div>
                       </div>
                     ))}
                   {latestRankUps(rankUps).length > 3 && (
-                    <p className="text-center text-xs text-gray-500">
+                    <p className="text-center text-xs text-ink2">
                       +{latestRankUps(rankUps).length - 3} more rank ups
                     </p>
                   )}
@@ -884,11 +919,11 @@ export default function ActiveWorkout() {
                 </div>
               )}
 
-              <ul className="stagger mt-5 space-y-1.5 text-left">
+              <ul className="stagger mt-4 space-y-2 text-left">
                 {result.xp.breakdown.map((e) => (
                   <li key={e.reason} className="flex justify-between text-sm">
-                    <span className="text-gray-400">{XP_LABELS[e.reason] || e.reason}</span>
-                    <span className="font-semibold text-white tabular-nums">+{e.amount}</span>
+                    <span className="text-ink2">{XP_LABELS[e.reason] || e.reason}</span>
+                    <span className="font-semibold text-ink tabular-nums">+{e.amount}</span>
                   </li>
                 ))}
               </ul>
@@ -896,7 +931,7 @@ export default function ActiveWorkout() {
               {result.queued && (
                 /* Server nejel — trénink čeká v telefonu. XP je zatím odhad,
                    skutečné spočítá server po odeslání (série, rekordy). */
-                <p className="mt-4 rounded-xl border border-line bg-card px-3 py-2 text-left text-xs text-gray-400">
+                <p className="mt-4 rounded-xl border border-line bg-card px-3 py-2 text-left text-xs text-ink2">
                   Saved on your phone. The server is offline right now — this
                   workout uploads by itself once it's back, and XP gets confirmed then.
                 </p>
@@ -939,7 +974,7 @@ export default function ActiveWorkout() {
                    jen opakovaly, proto showAdded={false}. */
                 <SessionReview review={review} showAdded={false} />
               ) : (
-                <p className="text-gray-400">
+                <p className="text-ink2">
                   No analysis this time — there is nothing to compare against yet.
                 </p>
               )}
@@ -950,7 +985,7 @@ export default function ActiveWorkout() {
                 </button>
                 <button
                   onClick={() => navigate('/history')}
-                  className="tap w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white"
+                  className="tap w-full rounded-xl border border-line py-3 text-ink transition-colors hover:border-accent/40 hover:text-ink"
                 >
                   View history
                 </button>
@@ -961,7 +996,7 @@ export default function ActiveWorkout() {
 
         {/* Kolikátá obrazovka ze čtyř + pobídka ťuknout dál. */}
         <div className="mt-8 flex flex-col items-center gap-3">
-          <div className="flex gap-1.5">
+          <div className="flex gap-2">
             {Array.from({ length: SUMMARY_STAGES }, (_, i) => (
               <span
                 key={i}
@@ -973,7 +1008,7 @@ export default function ActiveWorkout() {
               />
             ))}
           </div>
-          {stage < last && <p className="text-xs text-gray-500">tap to continue</p>}
+          {stage < last && <p className="text-xs text-ink2">tap to continue</p>}
         </div>
       </div>
     )
@@ -1014,43 +1049,33 @@ export default function ActiveWorkout() {
     }
   }
 
+  // Aktuální série: zvolená ťuknutím, jinak první nedodělaná. Neplatný
+  // odkaz (smazaná série, přeskládané cviky) spadne na první nedodělanou.
+  // { i: -1 } = uživatel dokončil opravu a nic dalšího otevřeného není.
+  const focusValid = focus && exercises[focus.i]?.sets[focus.j]
+  const cur = focusValid ? focus : focus && focus.i === -1 ? null : firstOpenSet(exercises)
+  const curSet = cur ? exercises[cur.i].sets[cur.j] : null
+  const curEff = cur
+    ? effectiveSet(exercises[cur.i].sets, cur.j, prev[exercises[cur.i].name]?.sets || [])
+    : { weight: '', reps: '' }
+
   // ---- Hlavní obrazovka tréninku ----
   return (
     <div
-      // Pod lištou pauzy musí zůstat vidět „Finish workout" — proto víc místa dole.
-      // Bez spodní lišty: odsazení nad proužek iPhonu si obrazovka dělá sama.
-      className={`relative mx-auto max-w-md p-5 ${
-        rest ? 'pb-[calc(8rem+env(safe-area-inset-bottom))]' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'
-      }`}
+      // Dole je přilepená lišta s hlavním tlačítkem (a pauzou) — obsah pod
+      // ní musí jít odrolovat celý.
+      className="relative mx-auto max-w-md px-4 pt-4"
       style={{
-        // Barvu dne rozešleme jednou; karty cviků si ji vezmou přes .card-day.
-        '--day-line': routineTint(accent, 0.3),
-        '--day-wash': routineTint(accent, 0.12),
-        '--day-edge': routineTint(accent, 0.55),
+        paddingBottom: `calc(${rest ? 220 : 112}px + env(safe-area-inset-bottom))`,
+        // Barva dne jen jako obrys karet cviků (.card-day).
+        '--day-line': accent ? routineTint(accent, 0.45) : 'rgb(var(--color-line))',
       }}
     >
-      {/* Barva dne. Obrazovka tréninku byla jinak úplně černá a nedalo se
-          poznat, jestli zrovna válíš Upper nebo Lower. Je to jen záře shora
-          přes celý displej — fixed, ať nesjíždí s dlouhým seznamem cviků —
-          a pár tenkých linek níž. Záměrně slabé: má to obrazovku naladit,
-          ne ji přebarvit. */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[60vh]"
-        style={{
-          background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.3)}, transparent 72%)`,
-        }}
-      />
       {/* PERSONAL RECORD efekt */}
       {pr && (
         <div className="pointer-events-none fixed inset-x-0 top-1/3 z-50 flex justify-center">
           <div className="animate-pr text-center">
-            <p
-              className="text-3xl font-black text-white"
-              style={{ textShadow: '0 0 20px rgb(var(--color-pr)), 0 0 40px rgb(var(--color-pr) / 0.67)' }}
-            >
-              PERSONAL RECORD
-            </p>
+            <p className="rounded-xl bg-card px-4 py-2 font-num text-4xl font-extrabold text-pr shadow-e3">New record</p>
             <p className="text-sm font-semibold text-pr">
               {pr} <Gl name="trophy" size={18} motion="breathe" />
             </p>
@@ -1058,41 +1083,19 @@ export default function ActiveWorkout() {
         </div>
       )}
 
-      {/* Herní HUD — rank, XP postup, streak a živý časovač */}
-      {/* Lišta při tréninku: jen čas. Rank a XP sem nepatří — při sérii
-          nezajímají a odměna má větší váhu, když přijde až na konci. */}
-      {/* Horní lišta: Cancel · čas · Finish. Finish byl jen pod posledním
-          cvikem — u dlouhého tréninku se k němu muselo dlouho rolovat.
-          Nahoře je vždy po ruce (jako v Hevy/Strong) a lišta je sticky,
-          ne fixed, takže nemá vlastní transform a modály pod ní sedí. */}
-      <div
-        className="sticky top-[env(safe-area-inset-top)] z-10 -mx-5 mb-4 border-b bg-bg/95 px-5 pt-2 backdrop-blur"
-        style={{
-          borderColor: routineTint(accent, 0.35),
-          backgroundImage: `linear-gradient(180deg, ${routineTint(accent, 0.16)}, transparent)`,
-        }}
-      >
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pb-2">
-          <button
-            onClick={cancel}
-            disabled={saving}
-            className="tap justify-self-start rounded-full px-1 py-2 text-sm font-medium text-gray-400"
-          >
+      {/* Horní lišta: Cancel · čas · Finish. Lišta je sticky, ne fixed, takže
+          nemá vlastní transform a modály pod ní sedí. „Finish" tu není
+          akcentem: jediné akcentové tlačítko obrazovky je zápis série dole. */}
+      <div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 mb-4 border-b border-line bg-bg px-2">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1">
+          <button onClick={cancel} disabled={saving} className="btn-text justify-self-start">
             Cancel
           </button>
-          <span
-            className="flex items-center gap-1.5 font-mono text-lg font-bold tabular-nums"
-            style={{ color: routineTint(accent, 0.95) }}
-          >
-            <ClockIcon size={16} /> <ElapsedClock startedAt={startedAt.current} />
+          <span className="flex items-center gap-2 t-num text-2xl text-ink" aria-label="Workout time">
+            <ClockIcon size={18} className="text-ink2" /> <ElapsedClock startedAt={startedAt.current} />
           </span>
           {exercises.length > 0 ? (
-            <button
-              onClick={() => finish()}
-              disabled={saving}
-              className="tap justify-self-end rounded-full px-4 py-2 text-sm font-bold text-bg disabled:opacity-60"
-              style={{ background: 'rgb(var(--color-success))' }}
-            >
+            <button onClick={() => finish()} disabled={saving} className="btn-text justify-self-end font-bold text-ink">
               {saving ? 'Saving…' : 'Finish'}
             </button>
           ) : (
@@ -1101,44 +1104,49 @@ export default function ActiveWorkout() {
         </div>
         {/* Postup sérií — celý trénink jedním pohledem. */}
         {totalSets > 0 && (
-          <div className="-mx-5 h-0.5 bg-white/5">
+          <div
+            className="-mx-2 h-1 bg-line"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={totalSets}
+            aria-valuenow={doneSets}
+            aria-label="Sets done"
+          >
             <div
-              className="h-full transition-[width] duration-500 ease-out"
-              style={{
-                width: `${(doneSets / totalSets) * 100}%`,
-                background: 'rgb(var(--color-success))',
-                boxShadow: '0 0 8px rgb(var(--color-success) / 0.6)',
-              }}
+              className="h-full bg-success transition-[width] duration-300 ease-out"
+              style={{ width: `${(doneSets / totalSets) * 100}%` }}
             />
           </div>
         )}
       </div>
 
-      <header className="mb-1 flex items-center gap-3">
-        {/* Svislý proužek v barvě dne — drobnost, ale hned je vidět,
-            že tenhle trénink je „ten modrý" nebo „ten červený". */}
-        <span
-          aria-hidden
-          className="h-9 w-1 shrink-0 rounded-full"
-          style={{ background: routineTint(accent, 0.9), boxShadow: `0 0 12px ${routineTint(accent, 0.6)}` }}
-        />
-        <input
-          className="w-full bg-transparent text-[1.75rem] font-black leading-tight tracking-tight text-white outline-none"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          aria-label="Workout name"
-        />
+      <header className="mb-4">
+        <div className="flex items-center gap-2">
+          {/* Barva dne: malá tečka u názvu. Dřív barvila celou obrazovku
+              a prala se s akcentem. */}
+          {accent && (
+            <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: routineTint(accent, 1) }} />
+          )}
+          <input
+            className="screen-title w-full min-w-0 bg-transparent outline-none"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-label="Workout name"
+          />
+        </div>
+        {exercises.length > 0 && (
+          <p className="mt-1 text-sm text-ink2 tabular-nums">
+            {exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'} · {doneSets} of {totalSets} sets done
+          </p>
+        )}
       </header>
 
       {/* Hláška místo systémového alertu */}
       {notice && (
-        <div className="mb-3 flex items-start gap-2 rounded-xl border border-line bg-card p-3 animate-fade-up">
-          <p className="flex-1 text-sm text-accent">{notice}</p>
-          <button
-            onClick={() => setNotice('')}
-            className="shrink-0 text-xs text-gray-500 active:scale-95"
-          >
-            dismiss
+        <div className="mb-4 flex items-start gap-2 rounded-xl border border-line bg-card p-3" role="status">
+          <p className="flex-1 text-sm text-ink">{notice}</p>
+          <button onClick={() => setNotice('')} className="btn-text -my-2 -mr-2 text-sm">
+            Dismiss
           </button>
         </div>
       )}
@@ -1187,424 +1195,170 @@ export default function ActiveWorkout() {
 
       {/* Potvrzení zahození — vlastní list místo confirm() */}
       {askDiscard && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-up">
-          <div className="card w-full max-w-md p-5">
-            <p className="font-bold text-white">Discard this workout?</p>
-            <p className="mt-1 text-sm text-gray-400">
-              {/* Počítáme i série, které má uživatel jen vyplněné a ještě
-                  neodškrtnuté — přijde o ně stejně, takže mlčet o nich by
-                  u nevratné akce byla lež. */}
-              {filledSets > 0
-                ? `${filledSets} ${filledSets === 1 ? 'set' : 'sets'} with numbers in them will be lost.`
-                : 'Nothing has been filled in yet.'}
-            </p>
-            <div className="mt-4 flex gap-2">
-              <button
-                onClick={discard}
-                className="flex-1 rounded-2xl py-3 font-bold text-bg"
-                style={{ background: 'rgb(var(--color-danger))' }}
-              >
-                Discard
-              </button>
-              <button
-                onClick={() => setAskDiscard(false)}
-                className="flex-1 rounded-2xl border border-line py-3 font-semibold text-gray-200 active:scale-[0.97]"
-              >
-                Keep training
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Souhrn postupu */}
-      {exercises.length > 0 && (
-        <p className="mb-4 pl-4 text-sm text-gray-400">
-          {exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'} ·{' '}
-          <span className="font-semibold text-white tabular-nums">{doneSets}</span>
-          <span className="tabular-nums">/{totalSets}</span> sets
-        </p>
+        <ConfirmSheet
+          title="Discard this workout?"
+          // Počítáme i série, které má uživatel jen vyplněné a ještě
+          // nezapsané — přijde o ně stejně, takže mlčet o nich by
+          // u nevratné akce byla lež.
+          note={
+            filledSets > 0
+              ? `${filledSets} ${filledSets === 1 ? 'set' : 'sets'} with numbers in them will be lost.`
+              : 'Nothing has been filled in yet.'
+          }
+          confirmLabel="Discard workout"
+          cancelLabel="Keep training"
+          onConfirm={discard}
+          onCancel={() => setAskDiscard(false)}
+        />
       )}
 
       <div className="space-y-4">
-        {/* Cviky */}
         {exercises.map((ex, i) => {
-          const prevSets = prev[ex.name]?.sets || []
-          const suggestion = suggestProgression(prev[ex.name])
-          const gi = ssInfo[i] || {}
-          const exDone = ex.sets.filter((s) => s.done).length
-          // Hotový cvik se na první pohled odliší — zelený okraj a jemná záře.
-          // Při rychlém pohledu mezi sériemi je hned jasné, co ještě zbývá.
-          const complete = ex.sets.length > 0 && exDone === ex.sets.length
+          const info = rankFor(ex)
+          const showRank = info && info.kind !== 'none'
+          const ladderShown = ladderOpen === ex.name && info?.ladder
           return (
-            <section
+            <ExerciseCard
               key={i}
-              className="card card-day space-y-3 transition-[border-color,box-shadow] duration-300"
-              style={{
-                ...(gi.inGroup
-                  ? {
-                      // Superset drží pohromadě silnější linkou — taky v barvě dne.
-                      borderColor: routineTint(accent, 0.55),
-                      borderLeftWidth: 3,
-                      borderLeftColor: routineTint(accent, 0.9),
-                      marginTop: gi.first ? undefined : -8, // spojit karty ve skupině
-                    }
-                  : null),
-                ...(complete
-                  ? {
-                      borderColor: 'rgb(var(--color-success) / 0.45)',
-                      boxShadow:
-                        '0 0 0 1px rgb(var(--color-success) / 0.12), 0 12px 32px -18px rgb(var(--color-success) / 0.55)',
-                    }
-                  : null),
+              ex={ex}
+              index={i}
+              count={exercises.length}
+              prevSets={prev[ex.name]?.sets || []}
+              lastNote={prev[ex.name]?.note}
+              suggestion={suggestProgression(prev[ex.name])}
+              focusJ={cur && cur.i === i ? cur.j : null}
+              isBarbell={libEx(ex).equipment === 'barbell'}
+              setting={exSettings[ex.name]}
+              resetDate={resets[ex.name]}
+              group={ssInfo[i]}
+              labelOf={(j) => setLabel(ex.sets, j)}
+              onFocus={(j) => setFocus({ i, j })}
+              onChange={(j, field, value) => updateSet(i, j, field, value)}
+              onUncheck={(j) => uncheckSet(i, j)}
+              onDeleteSet={(j) => {
+                const x = ex.sets[j]
+                // Prázdná série zmizí hned, vyplněná až po potvrzení.
+                if (String(x.weight).trim() || String(x.reps).trim() || x.done) setAskDeleteSet({ i, j })
+                else removeSet(i, j)
               }}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex min-w-0 items-start gap-2">
-                  {gi.inGroup && (
-                    <span className="mt-0.5 flex h-6 shrink-0 items-center rounded-md bg-accent/15 px-1.5 text-[0.7rem] font-black text-accent">
-                      {gi.letter}
-                      {gi.pos}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <h2 className="text-lg font-extrabold leading-snug tracking-tight text-white">
-                      {ex.name}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-gray-500">
-                      <span className={complete ? 'font-semibold text-success' : ''}>
-                        {complete ? 'Done' : `${exDone}/${ex.sets.length} sets`}
-                      </span>
-                      {/* Jednoruční cvik: série jdou zvlášť pro levou a pravou stranu. */}
-                      <button
-                        type="button"
-                        onClick={() => toggleUnilateral(i)}
-                        className="ml-2 rounded-full border px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide active:scale-95"
-                        style={
-                          ex.unilateral
-                            ? { borderColor: routineTint(accent, 0.7), color: routineTint(accent, 1), background: routineTint(accent, 0.12) }
-                            : { borderColor: 'rgb(var(--color-line))' }
-                        }
-                        aria-pressed={!!ex.unilateral}
-                        title="Unilateral — log left and right side separately"
-                      >
-                        {ex.unilateral ? 'L / R' : 'Unilateral'}
-                      </button>
-                      {resets[ex.name] && (
-                        <span className="ml-1.5 text-accent">
-                          · from {new Date(resets[ex.name]).toLocaleDateString('en')}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className="-mr-1.5 flex shrink-0 items-center text-gray-500">
-                  {/* Historie sérií u cviku (datum / váha / opáčka) + form reset */}
-                  <button
-                    onClick={() => setHistFor({ name: ex.name, setIdx: 0 })}
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg"
-                    aria-label="Set history"
-                    title="History of each set — date, weight, reps"
-                  >
-                    <HistoryIcon size={16} />
-                  </button>
-                  <button
-                    onClick={() => moveExercise(i, -1)}
-                    disabled={i === 0}
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg disabled:opacity-25"
-                    aria-label="Move up"
-                  >
-                    <ChevronRight size={16} className="-rotate-90" />
-                  </button>
-                  <button
-                    onClick={() => moveExercise(i, 1)}
-                    disabled={i === exercises.length - 1}
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg disabled:opacity-25"
-                    aria-label="Move down"
-                  >
-                    <ChevronRight size={16} className="rotate-90" />
-                  </button>
-                  {/* Cvik s čísly se maže až po potvrzení — dřív „remove"
-                      smazal i vyplněné série jedním ťuknutím. */}
-                  <button
-                    onClick={() =>
-                      ex.sets.some((s) => s.done || String(s.reps).trim() || String(s.weight).trim())
-                        ? setAskRemoveEx(i)
-                        : removeExercise(i)
-                    }
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg hover:text-danger"
-                    aria-label={`Remove ${ex.name}`}
-                  >
-                    <TrashIcon size={16} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Rank cviku — postup k dalšímu ranku. Ťuk rozbalí žebříček,
-                  u stroje bez zásobníku otevře jeho nastavení. */}
-              {(() => {
-                const info = rankFor(ex)
-                if (!info || info.kind === 'none') return null
-                const open = ladderOpen === ex.name && info.ladder
-                return (
+              onAddSet={() => {
+                addSet(i)
+                // Přidaná série je nejspíš ta, kterou chce člověk hned zapsat.
+                if (!ex.sets.some((x) => !x.done)) setFocus({ i, j: ex.sets.length })
+              }}
+              onNote={(v) => updateNote(i, v)}
+              onHistory={(j) => setHistFor({ name: ex.name, setIdx: j })}
+              onApplySuggestion={() => applySuggestion(i, suggestProgression(prev[ex.name]))}
+              onMove={(dir) => {
+                moveExercise(i, dir)
+                setFocus(null)
+              }}
+              onRemove={() => {
+                // Cvik s čísly se maže až po potvrzení.
+                if (ex.sets.some((x) => x.done || String(x.reps).trim() || String(x.weight).trim())) setAskRemoveEx(i)
+                else removeExercise(i)
+                setFocus(null)
+              }}
+              onToggleUnilateral={() => {
+                toggleUnilateral(i)
+                setFocus(null)
+              }}
+              rankSlot={
+                // Rank cviku — postup k dalšímu ranku. Leží POD sériemi: při
+                // zápisu série nezajímá a dřív odsouval pole pod ohyb.
+                showRank ? (
                   <RankSafe>
                     <RankStrip
                       info={info}
                       onSetup={() => setStackFor(libEx(ex))}
                       onOpen={() => setLadderOpen((n) => (n === ex.name ? null : ex.name))}
                     />
-                    {open && (
-                      <div className="mt-1 rounded-xl border border-line px-1 pb-2 animate-fade-up">
+                    {ladderShown && (
+                      <div className="mt-2 rounded-xl border border-line px-1 pb-2">
                         <RankLadder ladder={info.ladder} best={Math.max(Number(bestLifts[ex.name]) || 0, todayBest(ex))} />
                         {info.kind === 'stack' || canEditStack(libEx(ex)) ? (
-                          <button
-                            type="button"
-                            onClick={() => setStackFor(libEx(ex))}
-                            className="mt-1 w-full py-1.5 text-center text-[11px] font-semibold text-gray-400"
-                          >
+                          <button type="button" onClick={() => setStackFor(libEx(ex))} className="btn-text w-full text-sm">
                             {info.kind === 'stack' ? `Full stack ${fmtKg(info.fullStack)} kg · edit` : 'Machine setup'}
                           </button>
                         ) : null}
                       </div>
                     )}
                   </RankSafe>
-                )
-              })()}
-
-              {/* Návrh progresivního přetížení — tapem předvyplní prázdné série */}
-              {suggestion && (
-                <button
-                  type="button"
-                  onClick={() => applySuggestion(i, suggestion)}
-                  className="flex w-full items-center gap-2 rounded-lg border py-2 pl-2.5 pr-3 text-left text-xs active:scale-[0.98]"
-                  style={{
-                    borderColor: 'rgb(var(--color-accent) / 0.4)',
-                    background: 'rgb(var(--color-accent) / 0.08)',
-                  }}
-                  title="Suggestion from last time — tap to prefill empty sets"
-                >
-                  <span className="text-sm"><Gl name="target" size={13} /></span>
-                  <span className="flex-1">
-                    <span className="font-bold text-accent">
-                      Target: {suggestion.weight} × {suggestion.reps}
-                    </span>
-                    <span className="ml-1 text-gray-500">({suggestion.reason})</span>
-                  </span>
-                  <span className="font-semibold text-accent">↑</span>
-                </button>
-              )}
-
-              {/* Hlavička sloupců */}
-              {/* Fajfka má 44 px (doporučené minimum pro palec) — je to nejčastěji
-                  mačkané tlačítko v appce. Malé X na mazání vedle ní svádělo
-                  k omylu; série se teď maže ťuknutím na své číslo. */}
-              <div className="grid grid-cols-[1.5rem_3rem_1fr_1fr_2rem_2.75rem] items-center gap-1.5 px-1 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-gray-500">
-                <span className="text-center">Set</span>
-                <span>Prev</span>
-                <span className="text-center">kg</span>
-                <span className="text-center">Reps</span>
-                <span className="text-center" title="RIR — reps left in reserve before failure (0 = to failure)">
-                  RIR
-                </span>
-                <span className="flex justify-center"><CheckIcon size={12} /></span>
-              </div>
-
-              {ex.sets.map((s, j) => {
-                const p = prevSets[j]
-                return (
-                  // Hotová série: zelený podklad celého řádku místo tenkého
-                  // proužku vlevo — pod ostrým světlem posilovny byl proužek
-                  // skoro neviditelný. Mřížka i šířky sloupců se nemění, ať
-                  // řádek při odškrtnutí neposkočí.
-                  <div
-                    key={j}
-                    className={`set-row grid grid-cols-[1.5rem_3rem_1fr_1fr_2rem_2.75rem] items-center gap-1.5 rounded-xl px-1 py-0.5 ${
-                      s.done ? 'set-row-done flash-success' : ''
-                    }`}
-                  >
-                    {/* Číslo série = mazání. Prázdná série zmizí hned, vyplněná
-                        až po potvrzení, ať se omylem neztratí zapsaná čísla. */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        String(s.weight).trim() || String(s.reps).trim() || s.done
-                          ? setAskDeleteSet({ i, j })
-                          : removeSet(i, j)
-                      }
-                      className={`h-11 text-center text-sm font-bold tabular-nums active:scale-90 ${
-                        s.done ? 'text-success' : 'text-gray-400'
-                      }`}
-                      aria-label={`Delete set ${setLabel(ex.sets, j)}`}
-                      title="Tap to delete this set"
-                    >
-                      {s.side ? <span className="text-xs">{setLabel(ex.sets, j)}</span> : j + 1}
-                    </button>
-
-                    {/* Previous — minulý výkon. Tap předvyplní, dlouhý stisk
-                        otevře historii TÉHLE série. Když minulý výkon není,
-                        tap vede rovnou do historie — jinak by tu bylo mrtvé
-                        tlačítko, které nic nedělá. */}
-                    <button
-                      type="button"
-                      onClick={() => (p ? fillFromPrev(i, j, p) : setHistFor({ name: ex.name, setIdx: j }))}
-                      onContextMenu={(e) => {
-                        e.preventDefault()
-                        setHistFor({ name: ex.name, setIdx: j })
-                      }}
-                      className="truncate text-left text-[0.7rem] leading-tight text-gray-500 active:scale-95"
-                      title={p ? 'Tap to prefill · hold for history' : 'Show history of this set'}
-                    >
-                      {p ? `${p.weight}×${p.reps}` : '–'}
-                    </button>
-
-                    <input
-                      className="set-input"
-                      // Text, ne number: česká klávesnice na iPhonu dává
-                      // „82,5" a type=number takovou hodnotu vrátí prázdnou —
-                      // série by se uložila s 0 kg. Čárku převedeme na tečku.
-                      type="text"
-                      inputMode="decimal"
-                      placeholder={p ? String(p.weight) : '0'}
-                      value={s.weight}
-                      onChange={(e) =>
-                        updateSet(i, j, 'weight', e.target.value.replace(',', '.').replace(/[^\d.-]/g, ''))
-                      }
-                    />
-                    <input
-                      className="set-input"
-                      type="number"
-                      inputMode="numeric"
-                      placeholder={s.target || (p ? String(p.reps) : '0')}
-                      value={s.reps}
-                      onChange={(e) => updateSet(i, j, 'reps', e.target.value)}
-                    />
-                    <input
-                      className="set-input set-input-sm"
-                      type="number"
-                      inputMode="numeric"
-                      min="0"
-                      max="5"
-                      placeholder="–"
-                      value={s.rir}
-                      onChange={(e) => updateSet(i, j, 'rir', e.target.value)}
-                      title="RIR — reps in reserve (0 = to failure)"
-                    />
-                    <button
-                      onClick={() => toggleDone(i, j)}
-                      className={`tap flex h-11 items-center justify-center rounded-xl text-sm font-black ${
-                        s.done ? 'animate-pop text-black' : 'border border-line bg-white/[0.03] text-gray-500'
-                      }`}
-                      style={
-                        s.done
-                          ? {
-                              background: 'rgb(var(--color-success))',
-                              boxShadow: '0 6px 18px -6px rgb(var(--color-success) / 0.7)',
-                            }
-                          : undefined
-                      }
-                      aria-label={s.done ? 'Mark set as not done' : 'Mark set as done'}
-                      aria-pressed={!!s.done}
-                    >
-                      <CheckIcon size={20} />
-                    </button>
-                  </div>
-                )
-              })}
-
-              {/* Zaškrtávátko „last = warm-up" a „Superset with next" odsud
-                  zmizely — pod sériemi jen překážely. Data (is_warmup,
-                  supersetWithNext) zůstávají, ať staré tréninky a rozdělaný
-                  koncept dál sedí. */}
-              <button
-                onClick={() => addSet(i)}
-                className="tap flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-white/[0.04] text-sm font-semibold text-gray-300"
-              >
-                <PlusIcon size={15} /> Add set
-              </button>
-
-              {/* Poznámka ke cviku (technika, pocit…). Ta z minula visí nad
-                  polem, ať se k ní člověk dostane přesně tam, kde ji psal. */}
-              {prev[ex.name]?.note && (
-                <p className="rounded-lg bg-white/5 px-3 py-2 text-xs leading-snug text-gray-400">
-                  <span className="font-semibold text-gray-300">Last note: </span>
-                  {prev[ex.name].note}
-                </p>
-              )}
-              <input
-                className="input py-2 text-sm"
-                placeholder="Note (form, how it felt…)"
-                value={ex.note || ''}
-                onChange={(e) => updateNote(i, e.target.value)}
-              />
-            </section>
+                ) : null
+              }
+            />
           )
         })}
 
-        {/* Přidat cvik */}
-        <button
-          onClick={() => setPickerOpen(true)}
-          className="tap flex h-14 w-full items-center justify-center gap-2 rounded-2xl border border-dashed font-semibold"
-          style={{ borderColor: routineTint(accent, 0.45), color: routineTint(accent, 0.95) }}
-        >
+        <button onClick={() => setPickerOpen(true)} className="btn-secondary w-full">
           <PlusIcon size={18} /> Add exercise
         </button>
 
-        {/* Akce dole */}
         {exercises.length > 0 && (
           <div className="space-y-2">
-            <button
-              onClick={() => finish()}
-              disabled={saving}
-              className="btn-primary flex w-full items-center justify-center gap-2 text-lg"
-            >
-              <CheckIcon size={20} />
-              {saving ? 'Saving…' : 'Finish workout'}
-            </button>
             {/* Změny z tréninku (pořadí, přidané/vyhozené cviky) jde uložit
                 do splitu, ať se příště otevře rovnou takhle. Bez změny tu
                 tlačítko nepřekáží. */}
             {source && (layoutChanged || layoutSaved) && (
-              <button
-                onClick={saveLayout}
-                disabled={savingLayout || layoutSaved}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border py-2.5 text-sm font-semibold active:scale-95 disabled:opacity-80"
-                style={{ borderColor: routineTint(accent, 0.6), color: routineTint(accent, 1) }}
-              >
+              <button onClick={saveLayout} disabled={savingLayout || layoutSaved} className="btn-secondary w-full py-2 text-sm">
                 {layoutSaved ? (
                   <>
-                    <Gl name="check" size={15} /> Saved to {source.label}
+                    <CheckIcon size={16} /> Saved to {source.label}
                   </>
+                ) : savingLayout ? (
+                  'Saving…'
                 ) : (
-                  <>
-                    <Gl name="save" size={15} />{' '}
-                    {/* Jeden text pro všechno — tlačítko ukládá cviky i pořadí
-                        najednou, ať nikoho nemate, že „order" uloží jen pořadí. */}
-                    {savingLayout ? 'Saving…' : `Save these exercises and order to ${source.label}`}
-                  </>
+                  // Jeden text pro všechno — tlačítko ukládá cviky i pořadí
+                  // najednou, ať nikoho nemate, že „order" uloží jen pořadí.
+                  `Save these exercises and order to ${source.label}`
                 )}
               </button>
             )}
-            <button
-              onClick={saveAsRoutine}
-              className="w-full rounded-xl border border-line py-2.5 text-sm text-gray-300 active:scale-95"
-            >
+            <button onClick={saveAsRoutine} className="btn-text w-full text-sm">
               {savedRoutine ? (
                 <>
-                  <Gl name="check" size={15} /> Saved as routine
+                  <CheckIcon size={16} /> Saved as routine
                 </>
               ) : (
-                <>
-                  <Gl name="save" size={15} /> Save as routine
-                </>
+                'Save as routine'
               )}
             </button>
           </div>
         )}
       </div>
 
-      {/* Během potvrzení mazání lišta ustoupí — jinak prosvítá přes tlačítka
-          listu. Pauza tím neztrácí čas, počítá se z endAt. */}
-      {rest && !askDeleteSet && <RestTimer rest={rest} onChange={setRest} />}
+      {/* Spodní lišta: pauza a JEDNO hlavní tlačítko. Během potvrzení mazání
+          ustoupí — jinak prosvítá přes tlačítka listu. Pauza tím neztrácí
+          čas, počítá se z endAt. Nad klávesnicí se lišta zvedne (webview
+          na iPhonu stránku nezmenší, viz useKeyboardInset). */}
+      {!askDeleteSet && !askDiscard && askRemoveEx === null && !pickerOpen && !histFor && !stackFor && (
+        <div className="dock" style={keyboard ? { bottom: keyboard, paddingBottom: 12 } : undefined}>
+          <div className="mx-auto max-w-md">
+            {rest && !keyboard && <RestTimer rest={rest} onChange={setRest} />}
+            {exercises.length === 0 ? (
+              <button onClick={() => setPickerOpen(true)} className="btn-primary w-full">
+                Add first exercise
+              </button>
+            ) : !cur ? (
+              <button onClick={() => finish()} disabled={saving} className="btn-primary w-full">
+                {saving ? 'Saving…' : 'Finish workout'}
+              </button>
+            ) : curSet.done ? (
+              <button onClick={() => setFocus(firstOpenSet(exercises) ? null : { i: -1, j: -1 })} className="btn-primary w-full">
+                Save changes
+              </button>
+            ) : (
+              <button
+                onClick={() => logSet(cur.i, cur.j)}
+                disabled={!canLog(curEff)}
+                className="btn-primary w-full tabular-nums"
+              >
+                {canLog(curEff) ? `Log set · ${curEff.weight || 0} kg × ${curEff.reps}` : 'Enter reps to log this set'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {askRemoveEx !== null && exercises[askRemoveEx] && (
         <ConfirmSheet
@@ -1669,19 +1423,19 @@ function GainStage({ title, subtitle, color, items, unit, empty }) {
       <p className="text-5xl font-black tracking-tight" style={{ color }}>
         {title}
       </p>
-      <p className="mt-2 text-sm text-gray-400">{subtitle}</p>
+      <p className="mt-2 text-sm text-ink2">{subtitle}</p>
 
       {items.length === 0 ? (
-        <p className="mt-8 text-sm text-gray-500">{empty}</p>
+        <p className="mt-8 text-sm text-ink2">{empty}</p>
       ) : (
-        <ul className="stagger mt-7 space-y-2 text-left">
+        <ul className="stagger mt-6 space-y-2 text-left">
           {items.map((a) => (
             <li
               key={a.name}
               className="flex items-center justify-between gap-3 rounded-xl border p-3"
               style={{ borderColor: `${color}40`, background: `${color}12` }}
             >
-              <span className="min-w-0 flex-1 truncate font-semibold text-white">{a.name}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold text-ink">{a.name}</span>
               <span className="shrink-0 text-lg font-black tabular-nums" style={{ color }}>
                 +{a.delta}
                 {unit}

@@ -113,7 +113,7 @@ export default function ExerciseDetail() {
     return { weight, weightDate, e1rm, e1rmDate, bestSet, volume, sessions: sessions.length }
   }, [sessions])
 
-  if (loading) return <p className="p-6 text-gray-400">Loading…</p>
+  if (loading) return <p className="p-6 text-ink2">Loading…</p>
 
   // Vlastní cvik bez záznamu v knihovně se bere jako volná váha.
   const ex = meta || { name, equipment: 'barbell' }
@@ -122,16 +122,16 @@ export default function ExerciseDetail() {
   const prog = info.progress
 
   return (
-    <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
+    <div className="mx-auto max-w-md space-y-6 p-4 pt-6">
       <header className="animate-fade-up">
         <button
           onClick={() => navigate(-1)}
-          className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
+          className="mb-3 flex items-center gap-1 text-sm text-ink2 active:scale-95"
         >
           <ChevronRight size={16} className="rotate-180" /> back
         </button>
-        <h1 className="text-2xl font-black leading-tight tracking-tight text-white">{name}</h1>
-        <p className="mt-0.5 text-xs text-gray-500">
+        <h1 className="text-2xl font-black leading-tight tracking-tight text-ink">{name}</h1>
+        <p className="mt-1 text-xs text-ink2">
           {pb.sessions > 0
             ? `${pb.sessions} session${pb.sessions > 1 ? 's' : ''} logged`
             : 'no sessions logged yet'}
@@ -139,18 +139,18 @@ export default function ExerciseDetail() {
       </header>
 
       {/* ---- Osobní rekordy ---- */}
-      <section className="card p-5 animate-fade-up">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-500">
+      <section className="card p-4 animate-fade-up">
+        <p className="text-xs font-semibold text-ink2">
           Personal best
         </p>
 
         <div className="mt-3 flex items-end gap-4">
           <div>
-            <p className="text-4xl font-black leading-none tabular-nums text-white">
+            <p className="text-4xl font-black leading-none tabular-nums text-ink">
               {pb.weight ? kg(pb.weight) : '—'}
-              <span className="ml-1 text-lg font-bold text-gray-500">kg</span>
+              <span className="ml-1 text-lg font-bold text-ink2">kg</span>
             </p>
-            <p className="mt-1 text-[11px] text-gray-500">
+            <p className="mt-1 text-xs text-ink2">
               {pb.weightDate ? new Date(pb.weightDate).toLocaleDateString('en') : 'lift it once'}
             </p>
           </div>
@@ -162,7 +162,7 @@ export default function ExerciseDetail() {
           )}
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4">
+        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-4">
           <Metric
             icon={<TrophyIcon size={14} />}
             label="best set"
@@ -183,7 +183,7 @@ export default function ExerciseDetail() {
 
       {/* ---- Rank cviku ---- */}
       {info.kind === 'none' ? (
-        <p className="rounded-2xl border border-dashed border-line p-4 text-center text-xs text-gray-500 animate-fade-up">
+        <p className="rounded-2xl border border-dashed border-line p-4 text-center text-xs text-ink2 animate-fade-up">
           Assisted machines aren’t ranked — less assistance is the progress here.
         </p>
       ) : info.needsStack ? (
@@ -194,8 +194,8 @@ export default function ExerciseDetail() {
         >
           <RankBadge locked size={52} />
           <span className="min-w-0 flex-1">
-            <span className="block font-bold text-white">Unlock ranks for this machine</span>
-            <span className="mt-0.5 block text-xs leading-snug text-gray-400">
+            <span className="block font-bold text-ink">Unlock ranks for this machine</span>
+            <span className="mt-1 block text-xs leading-snug text-ink2">
               Every stack is different. Tell us the full stack and your nine ranks scale to it.
             </span>
           </span>
@@ -213,8 +213,8 @@ export default function ExerciseDetail() {
           }}
         >
           <div className="flex items-baseline justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-500">Rank</p>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-xs font-semibold text-ink2">Rank</p>
+            <p className="text-xs text-ink2">
               {info.kind === 'stack' ? `Full stack ${fmtKg(info.fullStack)} kg` : 'Free weight scale'}
             </p>
           </div>
@@ -223,20 +223,20 @@ export default function ExerciseDetail() {
             <RankBadge rank={prog.rank} locked={!prog.rank} size={64} glow />
             <div className="min-w-0 flex-1">
               <RankName rank={prog.rank} className="text-xl" />
-              <p className="mt-1 text-sm text-gray-300">
+              <p className="mt-1 text-sm text-ink">
                 {prog.maxed ? (
                   'Top 1%. Nothing above this.'
                 ) : (
                   <>
-                    <span className="font-black tabular-nums text-white">{fmtKg(prog.toNext)} kg</span> to{' '}
+                    <span className="font-black tabular-nums text-ink">{fmtKg(prog.toNext)} kg</span> to{' '}
                     <span className="font-bold" style={{ color: prog.next.color }}>
                       {prog.next.name}
                     </span>{' '}
-                    <span className="text-gray-500">({fmtKg(prog.next.weight)} kg)</span>
+                    <span className="text-ink2">({fmtKg(prog.next.weight)} kg)</span>
                   </>
                 )}
               </p>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/[0.07]">
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/[0.07]">
                 <div
                   className="h-full rounded-full transition-[width] duration-700"
                   style={{
@@ -253,7 +253,7 @@ export default function ExerciseDetail() {
           {canBeStack(ex) && (
             <button
               onClick={() => setEditStack(true)}
-              className="mt-3 w-full rounded-xl border border-line py-2.5 text-xs font-semibold text-gray-300 active:scale-[0.98]"
+              className="mt-3 w-full rounded-xl border border-line py-3 text-xs font-semibold text-ink active:scale-[0.98]"
             >
               {info.kind === 'stack' ? 'Edit machine setup' : 'Machine setup'}
             </button>
@@ -264,7 +264,7 @@ export default function ExerciseDetail() {
       {/* ---- Historie ---- */}
       {sessions.length > 0 && (
         <section className="space-y-2 animate-fade-up" style={{ animationDelay: '120ms' }}>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-500">
+          <p className="text-xs font-semibold text-ink2">
             Session history
           </p>
           {sessions.map((s, i) => {
@@ -277,10 +277,10 @@ export default function ExerciseDetail() {
                 className="card flex w-full items-center gap-3 text-left active:scale-[0.98]"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-sm font-semibold text-ink">
                     {s.sets.map((x) => `${kg(x.weight)}×${x.reps}`).join('  ·  ')}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-gray-500">
+                  <p className="mt-1 text-xs text-ink2">
                     {new Date(s.date).toLocaleDateString('en')} · {Math.round(s.volume)} kg total
                   </p>
                 </div>
@@ -314,11 +314,11 @@ export default function ExerciseDetail() {
 function Metric({ icon, label, value }) {
   return (
     <div>
-      <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-gray-500">
+      <p className="flex items-center gap-1 text-xs text-ink2">
         {icon}
         {label}
       </p>
-      <p className="mt-0.5 text-sm font-bold tabular-nums text-white">{value}</p>
+      <p className="mt-1 text-sm font-bold tabular-nums text-ink">{value}</p>
     </div>
   )
 }

@@ -49,11 +49,11 @@ export default function Settings() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
+    <div className="mx-auto max-w-md space-y-6 p-4 pt-6">
       <header className="animate-fade-up">
         <button
           onClick={() => navigate(-1)}
-          className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
+          className="mb-3 flex items-center gap-1 text-sm text-ink2 active:scale-95"
         >
           <ChevronRight size={16} className="rotate-180" /> {t('common.back')}
         </button>
@@ -63,7 +63,7 @@ export default function Settings() {
       </header>
 
       <section className="space-y-3 animate-fade-up" style={{ animationDelay: '60ms' }}>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+        <h2 className="text-sm font-semibold text-ink2">
           {t('settings.appearance')}
         </h2>
         <div className="grid grid-cols-2 gap-3">
@@ -86,7 +86,7 @@ export default function Settings() {
                   style={{ backgroundColor: t.bg }}
                 >
                   <span
-                    className="h-9 w-9 rounded-lg border border-white/10"
+                    className="h-9 w-9 rounded-lg border border-ink/10"
                     style={{ backgroundColor: t.card }}
                   />
                   <span
@@ -96,10 +96,10 @@ export default function Settings() {
                   <span className="h-2 flex-1 rounded-full" style={{ backgroundColor: t.accent, opacity: 0.4 }} />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-white">{t.name}</span>
+                  <span className="text-sm font-semibold text-ink">{t.name}</span>
                   {active && (
                     <span
-                      className="flex h-5 w-5 items-center justify-center rounded-full text-bg"
+                      className="flex h-5 w-5 items-center justify-center rounded-full text-onAccent"
                       style={{ backgroundColor: t.accent }}
                     >
                       <CheckIcon size={13} />
@@ -110,44 +110,44 @@ export default function Settings() {
             )
           })}
         </div>
-        <p className="text-xs text-gray-500">{t('settings.theme.note')}</p>
+        <p className="text-xs text-ink2">{t('settings.theme.note')}</p>
       </section>
 
       {/* Průvodce appkou — kdo ho přeskočil, najde ho tady */}
       <section className="space-y-3 animate-fade-up" style={{ animationDelay: '90ms' }}>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Help</h2>
+        <h2 className="text-sm font-semibold text-ink2">Help</h2>
         <button
           onClick={() => user && replayTutorial(user.id)}
           className="card flex w-full items-center gap-3 text-left active:scale-[0.97]"
         >
           <Gl name="doc" size={20} />
-          <span className="flex-1 text-sm font-semibold text-white">Show how Grind works</span>
-          <ChevronRight size={16} className="text-gray-500" />
+          <span className="flex-1 text-sm font-semibold text-ink">Show how Grind works</span>
+          <ChevronRight size={16} className="text-ink2" />
         </button>
       </section>
 
       {/* Export dat */}
       <section className="space-y-3 animate-fade-up" style={{ animationDelay: '120ms' }}>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">
+        <h2 className="text-sm font-semibold text-ink2">
           {t('settings.export')}
         </h2>
         <div className="grid grid-cols-2 gap-3">
           <button
             onClick={exportJSON}
             disabled={exporting}
-            className="card text-center text-sm font-semibold text-white active:scale-[0.97] disabled:opacity-60"
+            className="card text-center text-sm font-semibold text-ink active:scale-[0.97] disabled:opacity-60"
           >
             <Gl name="doc" size={16} /> {t('settings.export.all')}
           </button>
           <button
             onClick={exportCSV}
             disabled={exporting}
-            className="card text-center text-sm font-semibold text-white active:scale-[0.97] disabled:opacity-60"
+            className="card text-center text-sm font-semibold text-ink active:scale-[0.97] disabled:opacity-60"
           >
             <Gl name="chart" size={16} /> {t('settings.export.workouts')}
           </button>
         </div>
-        <p className="text-xs text-gray-500">{t('settings.export.note')}</p>
+        <p className="text-xs text-ink2">{t('settings.export.note')}</p>
       </section>
     </div>
   )

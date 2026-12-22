@@ -132,9 +132,9 @@ function star(cx, cy, r) {
 
 // Název ranku stylem nápisu na odznaku.
 export function RankName({ rank, className = '' }) {
-  if (!rank) return <span className={`font-black uppercase tracking-[0.12em] text-gray-500 ${className}`}>Unranked</span>
+  if (!rank) return <span className={`font-black text-ink2 ${className}`}>Unranked</span>
   return (
-    <span className={`font-black uppercase tracking-[0.12em] ${className}`} style={{ color: rank.color }}>
+    <span className={`font-black ${className}`} style={{ color: rank.color }}>
       {rank.name}
     </span>
   )
@@ -153,10 +153,10 @@ export function RankStrip({ info, onSetup, onOpen }) {
       >
         <RankBadge locked size={28} />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold text-white">Unlock ranks for this machine</span>
-          <span className="block text-[11px] text-gray-500">Tell us how heavy the full stack is</span>
+          <span className="block text-xs font-bold text-ink">Unlock ranks for this machine</span>
+          <span className="block text-xs text-ink2">Tell us how heavy the full stack is</span>
         </span>
-        <span className="text-[11px] font-bold text-accent">Set</span>
+        <span className="text-xs font-bold text-accent">Set</span>
       </button>
     )
   }
@@ -173,18 +173,18 @@ export function RankStrip({ info, onSetup, onOpen }) {
       <RankBadge rank={progress.rank} locked={!progress.rank} size={30} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
-          <RankName rank={progress.rank} className="truncate text-[11px]" />
-          <span className="shrink-0 text-[11px] tabular-nums text-gray-400">
+          <RankName rank={progress.rank} className="truncate text-xs" />
+          <span className="shrink-0 text-xs tabular-nums text-ink2">
             {progress.maxed ? (
               'Max rank'
             ) : (
               <>
-                <span className="font-bold text-white">{fmtKg(progress.next.weight)} kg</span> → {progress.next.name}
+                <span className="font-bold text-ink">{fmtKg(progress.next.weight)} kg</span> → {progress.next.name}
               </>
             )}
           </span>
         </span>
-        <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+        <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-ink/[0.07]">
           <span
             className="block h-full rounded-full transition-[width] duration-700 ease-out"
             style={{
@@ -202,18 +202,18 @@ export function RankStrip({ info, onSetup, onOpen }) {
 export function RankLadder({ ladder, best }) {
   const w = Number(best) || 0
   return (
-    <ol className="mt-3 space-y-1.5">
+    <ol className="mt-3 space-y-2">
       {[...ladder].reverse().map((r) => {
         const got = w + 0.001 >= r.weight
         return (
           <li
             key={r.key}
-            className="flex items-center gap-3 rounded-xl px-2.5 py-1.5"
+            className="flex items-center gap-3 rounded-xl px-3 py-2"
             style={got ? { background: `${r.color}12` } : undefined}
           >
             <RankBadge rank={r} locked={!got} size={28} />
-            <span className={`flex-1 text-sm font-bold ${got ? 'text-white' : 'text-gray-500'}`}>{r.name}</span>
-            <span className={`text-sm tabular-nums ${got ? 'font-bold' : 'text-gray-500'}`} style={got ? { color: r.color } : undefined}>
+            <span className={`flex-1 text-sm font-bold ${got ? 'text-ink' : 'text-ink2'}`}>{r.name}</span>
+            <span className={`text-sm tabular-nums ${got ? 'font-bold' : 'text-ink2'}`} style={got ? { color: r.color } : undefined}>
               {fmtKg(r.weight)} kg
             </span>
           </li>
@@ -252,14 +252,14 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
       role="presentation"
     >
       <div
-        className="card max-h-[85vh] w-full max-w-md overflow-y-auto bg-card p-5"
+        className="card max-h-[85vh] w-full max-w-md overflow-y-auto bg-card p-4"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label="Machine setup"
       >
-        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">Machine setup</p>
-        <p className="mt-0.5 break-words text-lg font-extrabold text-white">{exercise.name}</p>
+        <p className="text-xs font-bold text-ink2">Machine setup</p>
+        <p className="mt-1 break-words text-lg font-extrabold text-ink">{exercise.name}</p>
 
         {canBeStack(exercise) && (
           <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-line p-1" role="radiogroup" aria-label="How it is loaded">
@@ -273,7 +273,7 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
                 role="radio"
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
-                className={`rounded-lg py-2 text-sm font-semibold transition ${kind === k ? 'bg-white/10 text-white' : 'text-gray-400'}`}
+                className={`rounded-lg py-2 text-sm font-semibold transition ${kind === k ? 'bg-ink/10 text-ink' : 'text-ink2'}`}
               >
                 {label}
               </button>
@@ -283,10 +283,10 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
 
         {kind === 'stack' ? (
           <>
-            <label htmlFor="full-stack" className="mt-4 block text-xs font-semibold text-gray-300">
+            <label htmlFor="full-stack" className="mt-4 block text-xs font-semibold text-ink">
               Full stack — the number on the last plate
             </label>
-            <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-line px-3 focus-within:border-accent">
+            <div className="mt-2 flex items-center gap-2 rounded-xl border border-line px-3 focus-within:border-accent">
               <input
                 id="full-stack"
                 inputMode="decimal"
@@ -294,25 +294,25 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
                 value={full}
                 onChange={(e) => setFull(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 6))}
                 placeholder="e.g. 100"
-                className="min-w-0 flex-1 bg-transparent py-3 text-2xl font-black tabular-nums text-white outline-none placeholder:text-gray-600"
+                className="min-w-0 flex-1 bg-transparent py-3 text-2xl font-black tabular-nums text-ink outline-none placeholder:text-ink3"
               />
-              <span className="text-sm font-bold text-gray-500">kg</span>
+              <span className="text-sm font-bold text-ink2">kg</span>
             </div>
 
-            <p className="mt-3 text-xs font-semibold text-gray-300">Plate step on the stack</p>
+            <p className="mt-3 text-xs font-semibold text-ink">Plate step on the stack</p>
             {full !== '' && !fsValid && (
-              <p className="mt-1.5 text-xs text-amber-400/90" role="alert">
+              <p className="mt-2 text-xs text-amber-400/90" role="alert">
                 Enter the full stack between {MIN_STACK} and {MAX_STACK} kg.
               </p>
             )}
-            <div className="mt-1.5 flex gap-1.5">
+            <div className="mt-2 flex gap-2">
               {STEPS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setStep(s)}
                   className={`flex-1 rounded-lg border py-2 text-sm font-semibold tabular-nums ${
-                    effStep === s ? 'border-accent bg-accent/10 text-white' : 'border-line text-gray-400'
+                    effStep === s ? 'border-accent bg-accent/10 text-ink' : 'border-line text-ink2'
                   }`}
                   aria-pressed={effStep === s}
                 >
@@ -323,29 +323,29 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
 
             {preview && (
               <div className="mt-4 rounded-xl border border-line p-3">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500">Your ranks on this machine</p>
-                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 min-[400px]:grid-cols-3">
+                <p className="text-xs font-bold text-ink2">Your ranks on this machine</p>
+                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 min-[400px]:grid-cols-3">
                   {RANKS.map((r, k) => (
-                    <span key={r.key} className="flex items-center gap-1.5 text-[11px]">
+                    <span key={r.key} className="flex items-center gap-2 text-xs">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.color }} />
-                      <span className="truncate text-gray-400">{r.name}</span>
-                      <span className="ml-auto font-bold tabular-nums text-white">{fmtKg(preview[k])}</span>
+                      <span className="truncate text-ink2">{r.name}</span>
+                      <span className="ml-auto font-bold tabular-nums text-ink">{fmtKg(preview[k])}</span>
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] leading-snug text-gray-500">
+                <p className="mt-2 text-xs leading-snug text-ink2">
                   Ranks past {fmtKg(fs)} kg mean going over the stack — a Gym Pin or a plate on top.
                 </p>
               </div>
             )}
           </>
         ) : (
-          <p className="mt-4 text-sm leading-relaxed text-gray-400">
+          <p className="mt-4 text-sm leading-relaxed text-ink2">
             Ranked by the plates you load, like a barbell lift — no stack size needed.
           </p>
         )}
 
-        <div className="mt-5 flex gap-2">
+        <div className="mt-4 flex gap-2">
           <button
             type="button"
             disabled={!valid}
@@ -357,7 +357,7 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
                 step: step || null,
               })
             }
-            className="flex-1 rounded-2xl py-3 font-bold text-bg transition active:scale-[0.97] disabled:opacity-40"
+            className="flex-1 rounded-2xl py-3 font-bold text-onAccent transition active:scale-[0.97] disabled:opacity-40"
             style={{ background: 'rgb(var(--color-accent))' }}
           >
             Save
@@ -365,7 +365,7 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 rounded-2xl border border-line py-3 font-semibold text-gray-200 active:scale-[0.97]"
+            className="flex-1 rounded-2xl border border-line py-3 font-semibold text-ink active:scale-[0.97]"
           >
             Not now
           </button>
@@ -398,7 +398,7 @@ export function RankUpCelebration({ up, onDone }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 px-6 backdrop-blur-[2px] animate-fade-up"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 px-6-[2px] animate-fade-up"
       onClick={onDone}
       role="alertdialog"
       aria-label={`Rank up: ${to.name} on ${exercise}`}
@@ -412,19 +412,19 @@ export function RankUpCelebration({ up, onDone }) {
           boxShadow: `0 30px 80px -30px ${to.color}`,
         }}
       >
-        <p className="text-[11px] font-black uppercase tracking-[0.3em]" style={{ color: to.color }}>
+        <p className="text-xs font-black" style={{ color: to.color }}>
           Congratulations!
         </p>
-        <p className="rank-up-title mt-1 text-4xl font-black italic tracking-tight text-white">RANK UP!</p>
+        <p className="rank-up-title mt-1 text-4xl font-black italic tracking-tight text-ink">RANK UP!</p>
 
-        <div className="mt-5 flex items-center justify-center gap-4">
+        <div className="mt-4 flex items-center justify-center gap-4">
           {from && (
             <span className={`transition-all duration-300 ${phase >= 1 ? 'scale-75 opacity-40' : ''}`}>
               <RankBadge rank={from} size={52} />
             </span>
           )}
           {from && (
-            <span className={`text-xl font-black text-gray-500 transition-opacity duration-300 ${phase >= 1 ? 'opacity-100' : 'opacity-0'}`}>
+            <span className={`text-xl font-black text-ink2 transition-opacity duration-300 ${phase >= 1 ? 'opacity-100' : 'opacity-0'}`}>
               →
             </span>
           )}
@@ -433,13 +433,13 @@ export function RankUpCelebration({ up, onDone }) {
           </span>
         </div>
 
-        <p className="mt-4 text-2xl font-black uppercase tracking-[0.1em]" style={{ color: to.color }}>
+        <p className="mt-4 text-2xl font-black" style={{ color: to.color }}>
           {to.name}
         </p>
-        <p className="mt-1 break-words text-sm text-gray-300">
-          {exercise} · <span className="font-bold text-white tabular-nums">{fmtKg(weight)} kg</span>
+        <p className="mt-1 break-words text-sm text-ink">
+          {exercise} · <span className="font-bold text-ink tabular-nums">{fmtKg(weight)} kg</span>
         </p>
-        <p className="mt-3 text-[11px] text-gray-500">
+        <p className="mt-3 text-xs text-ink2">
           {next ? (
             <>
               Next: <span className="font-bold" style={{ color: next.color }}>{next.name}</span> at {fmtKg(next.weight)} kg
@@ -448,7 +448,7 @@ export function RankUpCelebration({ up, onDone }) {
             'Top 1%. There is no rank above this.'
           )}
         </p>
-        <p className="mt-4 text-[10px] uppercase tracking-widest text-gray-400">Tap to keep lifting</p>
+        <p className="mt-4 text-xs text-ink2">Tap to keep lifting</p>
       </div>
     </div>,
     document.body

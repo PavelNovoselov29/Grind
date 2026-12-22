@@ -112,7 +112,7 @@ export default function GoogleSignIn({
   return (
     <div className={ready ? 'animate-fade-up' : 'hidden'}>
       {withDivider && (
-        <div className="my-5 flex items-center gap-3 text-xs text-gray-500">
+        <div className="my-4 flex items-center gap-3 text-xs text-ink2">
           <span className="h-px flex-1 bg-line" />
           or
           <span className="h-px flex-1 bg-line" />

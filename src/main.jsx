@@ -1,16 +1,21 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
+// Úzké písmo číslic a nadpisů — přibalené v appce (žádné CDN, jede i offline).
+import '@fontsource-variable/sofia-sans-extra-condensed'
 import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext'
 import { initTheme } from './lib/theme'
+import { initTypeScale } from './lib/typeScale'
 import { I18nProvider, getSavedLang } from './lib/i18n'
 import { initNative } from './lib/native'
 import { warmUp } from './lib/api'
 
 // Nastav uložené barevné téma hned na začátku (před vykreslením).
 initTheme()
+// Velikost textu podle nastavení telefonu (Dynamic Type).
+initTypeScale()
 // Nastav jazyk dokumentu podle uložené volby.
 document.documentElement.setAttribute('lang', getSavedLang())
 // Nativní (mobilní) inicializace — na webu/desktopu se přeskočí.

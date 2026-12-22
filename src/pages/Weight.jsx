@@ -63,7 +63,7 @@ import { CheckIcon, ChevronRight, PencilIcon, PlusIcon, TrashIcon } from '../com
 import WeightChart from '../components/WeightChart'
 import WeightEntrySheet from '../components/WeightEntrySheet'
 
-const LABEL = 'text-[10px] font-bold uppercase tracking-widest text-gray-400'
+const LABEL = 'text-xs font-bold text-ink2'
 const CLOCK_CHECK_MS = 60000 // jak často se ověřuje, jestli už není další den
 const todayKey = () => dayKeyFromDate(new Date())
 
@@ -251,9 +251,9 @@ function WeightScreen({ userId }) {
 
   const ready = view.phase === 'ready'
   return (
-    <div className="route-view mx-auto max-w-md space-y-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-7">
+    <div className="route-view mx-auto max-w-md space-y-6 p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-6">
       <header>
-        <button type="button" onClick={goBack} className="mb-3 flex min-h-[44px] items-center gap-1 text-sm text-gray-400 active:scale-95">
+        <button type="button" onClick={goBack} className="mb-3 flex min-h-[44px] items-center gap-1 text-sm text-ink2 active:scale-95">
           <ChevronRight size={16} className="rotate-180" aria-hidden="true" /> {BACK}
         </button>
         <h1 className="text-3xl font-extrabold tracking-tight">
@@ -267,19 +267,19 @@ function WeightScreen({ userId }) {
       {/* 2) Hlavní karta: status, rozsah kcal/den, nápověda */}
       {view.phase === 'loading' && (
         <section className="card" aria-busy="true">
-          <p className="text-sm text-gray-400">{LOADING}</p>
+          <p className="text-sm text-ink2">{LOADING}</p>
         </section>
       )}
       {view.phase === 'error' && (
         <section className="card" role="alert">
-          <h2 className="text-lg font-bold text-white">{LOAD_ERROR_TITLE}</h2>
-          <p className="mt-1 text-sm text-gray-300">{loadErrorText(view.offline)}</p>
-          <button type="button" onClick={retry} className="tap mt-4 min-h-[44px] rounded-2xl border border-line px-5 text-sm font-semibold text-gray-200">
+          <h2 className="text-lg font-bold text-ink">{LOAD_ERROR_TITLE}</h2>
+          <p className="mt-1 text-sm text-ink">{loadErrorText(view.offline)}</p>
+          <button type="button" onClick={retry} className="tap mt-4 min-h-[44px] rounded-2xl border border-line px-4 text-sm font-semibold text-ink">
             {RETRY}
           </button>
         </section>
       )}
-      {ready && view.stale && <p className="rounded-xl border border-line bg-card/60 px-3 py-2 text-xs text-gray-400">{STALE_COPY}</p>}
+      {ready && view.stale && <p className="rounded-xl border border-line bg-card/60 px-3 py-2 text-xs text-ink2">{STALE_COPY}</p>}
       {ready && <StatusCard analysis={analysis} />}
 
       {ready && (
@@ -290,7 +290,7 @@ function WeightScreen({ userId }) {
           {/* 4) Zápis. Lišta se drží u spodního okraje, dokud k ní stránka
               nedoroluje — tlačítko je tak vidět hned po otevření i na malém
               telefonu. Stejný postup jako spodní lišta v editoru splitu. */}
-          <div className="sticky bottom-0 z-10 -mx-5 bg-bg/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+          <div className="sticky bottom-0 z-10 -mx-4 bg-bg/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
             <button
               type="button"
               onClick={() => openSheet('add')}
@@ -307,7 +307,7 @@ function WeightScreen({ userId }) {
               {HISTORY_TITLE}
             </h2>
             {deleting && (
-              <p role="status" className="mt-2 text-sm text-gray-400">
+              <p role="status" className="mt-2 text-sm text-ink2">
                 {DELETING}
               </p>
             )}
@@ -317,7 +317,7 @@ function WeightScreen({ userId }) {
               </p>
             )}
             {rows.length === 0 ? (
-              <p className="mt-2 text-sm text-gray-400">{HISTORY_EMPTY}</p>
+              <p className="mt-2 text-sm text-ink2">{HISTORY_EMPTY}</p>
             ) : (
               <ul className="card mt-2 divide-y divide-line p-0">
                 {rows.slice(0, shown).map((row, index) => (
@@ -335,7 +335,7 @@ function WeightScreen({ userId }) {
               <button
                 type="button"
                 onClick={() => setShown((n) => n + HISTORY_PAGE_SIZE)}
-                className="tap mt-3 min-h-[44px] w-full rounded-2xl border border-line text-sm font-semibold text-gray-300"
+                className="tap mt-3 min-h-[44px] w-full rounded-2xl border border-line text-sm font-semibold text-ink"
               >
                 {SHOW_MORE}
               </button>
@@ -392,8 +392,8 @@ function GoalPicker({ goal, failed, onChoose }) {
             role="radio"
             aria-checked={goal === id}
             onClick={() => onChoose(id)}
-            className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${
-              goal === id ? 'bg-white/10 text-white' : 'text-gray-400'
+            className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition ${
+              goal === id ? 'bg-ink/10 text-ink' : 'text-ink2'
             }`}
           >
             {/* Výběr není jen barvou: vybraný cíl má i zatržítko. */}
@@ -402,7 +402,7 @@ function GoalPicker({ goal, failed, onChoose }) {
           </button>
         ))}
       </div>
-      {!goal && <p className="mt-2 text-xs text-gray-400">{GOAL_EMPTY}</p>}
+      {!goal && <p className="mt-2 text-xs text-ink2">{GOAL_EMPTY}</p>}
       {failed && (
         <p role="alert" className="mt-2 text-xs text-amber-400/90">
           {GOAL_SAVE_FAILED}
@@ -424,10 +424,10 @@ function StatusCard({ analysis }) {
   let body
 
   if (state === 'empty') {
-    body = <p className="mt-3 text-sm leading-relaxed text-gray-300">{EMPTY_TEXT}</p>
+    body = <p className="mt-3 text-sm leading-relaxed text-ink">{EMPTY_TEXT}</p>
   } else if (state === 'stale') {
     title = STALE_TITLE
-    body = <p className="mt-3 text-sm leading-relaxed text-gray-300">{staleText(analysis.daysSinceLast)}</p>
+    body = <p className="mt-3 text-sm leading-relaxed text-ink">{staleText(analysis.daysSinceLast)}</p>
   } else if (state === 'collecting') {
     title = COLLECTING_TITLE
     // Hotovo je, až jsou splněné OBĚ podmínky — ukazuje se ta pomalejší.
@@ -435,7 +435,7 @@ function StatusCard({ analysis }) {
     const share = Math.min(1, entries / MIN_ENTRIES_IN_WINDOW, spanDays / MIN_SPAN_DAYS)
     body = (
       <>
-        <p className="mt-3 text-sm font-semibold tabular-nums text-gray-200">{collectingProgress(analysis.window)}</p>
+        <p className="mt-3 text-sm font-semibold tabular-nums text-ink">{collectingProgress(analysis.window)}</p>
         <div
           role="progressbar"
           aria-label={COLLECTING_PROGRESS_LABEL}
@@ -446,8 +446,8 @@ function StatusCard({ analysis }) {
         >
           <div className="h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-gray-300">{collectingNeeded(analysis.needed)}</p>
-        <p className="mt-1 text-xs leading-relaxed text-gray-400">{COLLECTING_RULE}</p>
+        <p className="mt-3 text-sm leading-relaxed text-ink">{collectingNeeded(analysis.needed)}</p>
+        <p className="mt-1 text-xs leading-relaxed text-ink2">{COLLECTING_RULE}</p>
       </>
     )
   } else {
@@ -455,8 +455,8 @@ function StatusCard({ analysis }) {
     title = statusTitle(analysis)
     body = (
       <>
-        <p className="mt-3 text-sm leading-relaxed text-gray-200">{HINT_TEXTS[analysis.hint]}</p>
-        <p className="mt-2 text-xs tabular-nums text-gray-400">{paceText(analysis.pacePct)}</p>
+        <p className="mt-3 text-sm leading-relaxed text-ink">{HINT_TEXTS[analysis.hint]}</p>
+        <p className="mt-2 text-xs tabular-nums text-ink2">{paceText(analysis.pacePct)}</p>
       </>
     )
   }
@@ -468,14 +468,14 @@ function StatusCard({ analysis }) {
           <Glyph name={glyph} tone="slate" size={26} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id="weight-status-title" className="text-2xl font-extrabold leading-tight tracking-tight text-white">
+          <h2 id="weight-status-title" className="text-2xl font-extrabold leading-tight tracking-tight text-ink">
             {title}
           </h2>
-          {state === 'ready' && <p className="mt-0.5 text-base font-semibold text-gray-200">{rangeText(analysis.range)}</p>}
+          {state === 'ready' && <p className="mt-1 text-base font-semibold text-ink">{rangeText(analysis.range)}</p>}
         </div>
       </div>
       {body}
-      <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-gray-400">{DISCLAIMER}</p>
+      <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink2">{DISCLAIMER}</p>
     </section>
   )
 }
@@ -495,21 +495,21 @@ function HistoryRow({ row, today, disabled, onOpen }) {
         onClick={onOpen}
         disabled={disabled}
         aria-label={label}
-        className="tap-soft flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left disabled:opacity-50"
+        className="tap-soft flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left disabled:opacity-50"
       >
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-white">{dateText}</span>
+          <span className="block font-semibold text-ink">{dateText}</span>
           {row.invalid ? (
             <span className="block text-xs text-amber-400/90">{INVALID_REASONS[row.invalid]}</span>
           ) : (
-            <span className="block text-xs tabular-nums text-gray-400">{trendLabel(row.trend)}</span>
+            <span className="block text-xs tabular-nums text-ink2">{trendLabel(row.trend)}</span>
           )}
         </span>
-        <span className="shrink-0 font-bold tabular-nums text-white">{weightText}</span>
+        <span className="shrink-0 font-bold tabular-nums text-ink">{weightText}</span>
         {unreadable ? (
-          <TrashIcon size={16} className="shrink-0 text-gray-400" aria-hidden="true" />
+          <TrashIcon size={16} className="shrink-0 text-ink2" aria-hidden="true" />
         ) : (
-          <PencilIcon size={16} className="shrink-0 text-gray-400" aria-hidden="true" />
+          <PencilIcon size={16} className="shrink-0 text-ink2" aria-hidden="true" />
         )}
       </button>
     </li>

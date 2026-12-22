@@ -110,17 +110,17 @@ export default function SetHistorySheet({
         aria-label={`Set history — ${exerciseName}`}
       >
         {/* Hlavička */}
-        <div className="flex items-start gap-3 border-b border-line px-5 pb-3 pt-4">
-          <span className="mt-0.5 text-accent">
+        <div className="flex items-start gap-3 border-b border-line px-4 pb-3 pt-4">
+          <span className="mt-1 text-accent">
             <HistoryIcon size={16} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-bold text-white">{exerciseName}</p>
-            <p className="text-xs text-gray-500">Set by set, newest first</p>
+            <p className="truncate font-bold text-ink">{exerciseName}</p>
+            <p className="text-xs text-ink2">Set by set, newest first</p>
           </div>
           <button
             onClick={onClose}
-            className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 active:scale-90"
+            className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink2 active:scale-90"
             aria-label="Close"
           >
             <XIcon size={14} />
@@ -129,13 +129,13 @@ export default function SetHistorySheet({
 
         {/* Přepínač série */}
         {maxSets > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto border-b border-line px-5 py-2.5">
+          <div className="flex gap-2 overflow-x-auto border-b border-line px-4 py-3">
             {Array.from({ length: maxSets }, (_, i) => (
               <button
                 key={i}
                 onClick={() => setSetIdx(i)}
-                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
-                  i === setIdx ? 'text-black' : 'border border-line text-gray-400'
+                className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition active:scale-95 ${
+                  i === setIdx ? 'text-black' : 'border border-line text-ink2'
                 }`}
                 style={i === setIdx ? { background: 'rgb(var(--color-accent))' } : undefined}
               >
@@ -146,11 +146,11 @@ export default function SetHistorySheet({
         )}
 
         {/* Řádky historie */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
-          {history === null && <p className="py-6 text-center text-sm text-gray-500">Loading…</p>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+          {history === null && <p className="py-6 text-center text-sm text-ink2">Loading…</p>}
 
           {history !== null && rows.length === 0 && (
-            <p className="py-6 text-center text-sm text-gray-500">
+            <p className="py-6 text-center text-sm text-ink2">
               Nothing logged in set {setIdx + 1} yet.
             </p>
           )}
@@ -163,24 +163,24 @@ export default function SetHistorySheet({
             return (
               <div
                 key={`${r.date}-${i}`}
-                className={`flex items-center gap-3 border-b border-line/60 py-2.5 last:border-0 ${
+                className={`flex items-center gap-3 border-b border-line/60 py-3 last:border-0 ${
                   r.stale ? 'opacity-40' : ''
                 }`}
               >
-                <span className="w-[4.5rem] shrink-0 text-xs text-gray-500">
+                <span className="w-[4.5rem] shrink-0 text-xs text-ink2">
                   {new Date(r.date).toLocaleDateString('en')}
                 </span>
-                <span className="flex-1 font-bold text-white">
-                  {kg(r.weight)} <span className="text-gray-500">×</span> {r.reps}
+                <span className="flex-1 font-bold text-ink">
+                  {kg(r.weight)} <span className="text-ink2">×</span> {r.reps}
                 </span>
                 {isBest && (
-                  <span className="flex shrink-0 items-center gap-1 text-[0.65rem] font-bold uppercase text-gold">
+                  <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-gold">
                     <TrophyIcon size={10} /> best
                   </span>
                 )}
                 {!isBest && older && diff !== 0 && (
                   <span
-                    className="shrink-0 text-[0.7rem] font-bold"
+                    className="shrink-0 text-xs font-bold"
                     style={{
                       color:
                         diff > 0 ? 'rgb(var(--color-success))' : 'rgb(var(--color-danger) / 0.8)',
@@ -189,7 +189,7 @@ export default function SetHistorySheet({
                     {diff > 0 ? '↑' : '↓'} {kg(Math.abs(diff))}
                   </span>
                 )}
-                <span className="w-14 shrink-0 text-right text-xs text-gray-500">
+                <span className="w-14 shrink-0 text-right text-xs text-ink2">
                   {kg(r.e1rm)} 1RM
                 </span>
               </div>
@@ -198,12 +198,12 @@ export default function SetHistorySheet({
         </div>
 
         {/* Form reset */}
-        <div className="border-t border-line px-5 pb-5 pt-3">
+        <div className="border-t border-line px-4 pb-4 pt-3">
           {resetAt ? (
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold text-accent">Form reset active</p>
-                <p className="truncate text-[0.7rem] text-gray-500">
+                <p className="truncate text-xs text-ink2">
                   Counting from {new Date(resetAt).toLocaleDateString('en')}. Older sets are greyed
                   out and ignored.
                 </p>
@@ -211,14 +211,14 @@ export default function SetHistorySheet({
               <button
                 onClick={undoReset}
                 disabled={busy}
-                className="shrink-0 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-gray-200 active:scale-95 disabled:opacity-50"
+                className="shrink-0 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink active:scale-95 disabled:opacity-50"
               >
                 Undo
               </button>
             </div>
           ) : askReset ? (
             <div>
-              <p className="text-xs text-gray-300">
+              <p className="text-xs text-ink">
                 Start counting this exercise from today?
                 {best
                   ? ` The record baseline (${kg(best.weight)} × ${best.reps}, est. ${kg(
@@ -231,14 +231,14 @@ export default function SetHistorySheet({
                 <button
                   onClick={doReset}
                   disabled={busy}
-                  className="flex-1 rounded-xl py-2.5 text-sm font-bold text-black active:scale-[0.97] disabled:opacity-50"
+                  className="flex-1 rounded-xl py-3 text-sm font-bold text-black active:scale-[0.97] disabled:opacity-50"
                   style={{ background: 'rgb(var(--color-accent))' }}
                 >
                   Reset form baseline
                 </button>
                 <button
                   onClick={() => setAskReset(false)}
-                  className="flex-1 rounded-xl border border-line py-2.5 text-sm font-semibold text-gray-200 active:scale-[0.97]"
+                  className="flex-1 rounded-xl border border-line py-3 text-sm font-semibold text-ink active:scale-[0.97]"
                 >
                   Cancel
                 </button>
@@ -249,8 +249,8 @@ export default function SetHistorySheet({
               onClick={() => setAskReset(true)}
               className="w-full text-left active:scale-[0.99]"
             >
-              <p className="text-xs font-bold text-gray-200">Cleaned up your technique?</p>
-              <p className="text-[0.7rem] leading-snug text-gray-500">
+              <p className="text-xs font-bold text-ink">Cleaned up your technique?</p>
+              <p className="text-xs leading-snug text-ink2">
                 Fewer reps at the same load is progress, not a drop. Tap to count this exercise
                 from today — history stays, only the comparison moves.
               </p>

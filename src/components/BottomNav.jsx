@@ -20,7 +20,7 @@ export default function BottomNav() {
     // safe-area pod ním (domovská linka iPhonu, ~34 px) byl jinak průhledný,
     // obsah pod ním při scrollu projížděl a lišta vypadala, že visí ve vzduchu.
     <nav className="glass fixed inset-x-0 bottom-0 z-20 border-t border-line pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex max-w-md items-center px-2 py-2.5">
+      <div className="mx-auto flex max-w-md items-center px-2 py-3">
         {/* Levá skupina */}
         <div className="flex flex-1 items-center justify-around">
           {tabs.slice(0, 2).map((tab) => (
@@ -31,7 +31,7 @@ export default function BottomNav() {
         {/* Prostřední akce — „+" spustí rovnou aktivní trénink. */}
         <button
           onClick={() => navigate('/workout/active')}
-          className="group -mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-bg transition-transform duration-200 ease-out will-change-transform hover:scale-105 active:scale-90"
+          className="group -mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-onAccent transition-transform duration-200 ease-out will-change-transform hover:scale-105 active:scale-90"
           style={{
             backgroundImage:
               'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
@@ -64,7 +64,7 @@ function Tab({ to, label, Icon }) {
     <NavLink
       to={to}
       end={to === '/'}
-      className="relative flex w-16 flex-col items-center gap-1 text-[0.65rem] font-semibold"
+      className="relative flex w-16 flex-col items-center gap-1 text-xs font-semibold"
     >
       {({ isActive }) => (
         <span
@@ -85,7 +85,7 @@ function Tab({ to, label, Icon }) {
           <span>{label}</span>
           {/* Animovaný indikátor aktivní záložky — tečka, která pružně naskočí. */}
           <span
-            className="h-1 w-1 rounded-full bg-white transition-all duration-300"
+            className="h-1 w-1 rounded-full bg-ink transition-all duration-300"
             style={{
               opacity: isActive ? 1 : 0,
               transform: isActive ? 'scale(1)' : 'scale(0)',

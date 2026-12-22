@@ -57,18 +57,18 @@ function ChartTooltip({ active, payload }) {
   if (!row) return null
   return (
     <div className="rounded-xl border border-line bg-bg/95 px-3 py-2 text-xs shadow-lg">
-      <p className="font-semibold text-gray-300">{formatDayFull(row.date)}</p>
-      <p className="mt-1.5 flex items-center gap-2">
+      <p className="font-semibold text-ink">{formatDayFull(row.date)}</p>
+      <p className="mt-2 flex items-center gap-2">
         <span aria-hidden="true" className="flex w-3 justify-center">
-          <span className="h-1.5 w-1.5 rounded-full bg-white/50" />
+          <span className="h-1.5 w-1.5 rounded-full bg-ink/50" />
         </span>
-        <span className="font-bold tabular-nums text-white">{formatKg(row.weight)} kg</span>
-        <span className="text-gray-400">{LEGEND_DAILY}</span>
+        <span className="font-bold tabular-nums text-ink">{formatKg(row.weight)} kg</span>
+        <span className="text-ink2">{LEGEND_DAILY}</span>
       </p>
       <p className="mt-1 flex items-center gap-2">
         <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-accent" />
-        <span className="font-bold tabular-nums text-white">{row.trend.toFixed(1)} kg</span>
-        <span className="text-gray-400">{LEGEND_TREND}</span>
+        <span className="font-bold tabular-nums text-ink">{row.trend.toFixed(1)} kg</span>
+        <span className="text-ink2">{LEGEND_TREND}</span>
       </p>
     </div>
   )
@@ -91,7 +91,7 @@ class ChartBoundary extends Component {
 }
 
 function Placeholder({ children }) {
-  return <p className="flex min-h-[120px] items-center justify-center px-4 text-center text-sm text-gray-400">{children}</p>
+  return <p className="flex min-h-[120px] items-center justify-center px-4 text-center text-sm text-ink2">{children}</p>
 }
 
 // series — celá řada z analyzeWeight (platné záznamy s trendem)
@@ -105,12 +105,12 @@ export default function WeightChart({ series, today }) {
   return (
     <section className="card" aria-labelledby="weight-chart-title">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="weight-chart-title" className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+        <h2 id="weight-chart-title" className="text-xs font-bold text-ink2">
           {CHART_TITLE}
         </h2>
         {last && (
-          <p className="text-lg font-bold leading-none text-white">
-            {last.trend.toFixed(1)} <span className="text-xs font-semibold text-gray-400">kg</span>
+          <p className="text-lg font-bold leading-none text-ink">
+            {last.trend.toFixed(1)} <span className="text-xs font-semibold text-ink2">kg</span>
           </p>
         )}
       </div>
@@ -129,7 +129,7 @@ export default function WeightChart({ series, today }) {
                 aria-label={PERIOD_NAMES[p.id]}
                 onClick={() => setPeriod(p.id)}
                 className={`min-h-[44px] rounded-lg text-sm font-semibold transition ${
-                  period === p.id ? 'bg-white/10 text-white' : 'text-gray-400'
+                  period === p.id ? 'bg-ink/10 text-ink' : 'text-ink2'
                 }`}
               >
                 {PERIOD_LABELS[p.id]}
@@ -147,7 +147,7 @@ export default function WeightChart({ series, today }) {
               <div
                 role="img"
                 aria-label={chartSummary(period, view.points)}
-                className="mt-3 tabular-nums text-gray-400 [touch-action:pan-y]"
+                className="mt-3 tabular-nums text-ink2 [touch-action:pan-y]"
               >
                 {/* Vnitřek je pro čtečku skrytý — jinak by procházela stovky teček. */}
                 <div aria-hidden="true">
@@ -210,18 +210,18 @@ export default function WeightChart({ series, today }) {
           )}
 
           {view.points.length > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
-              <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white/40" />
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink2">
+              <span className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ink/40" />
                 {LEGEND_DAILY}
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-2">
                 <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-accent" />
                 {LEGEND_TREND}
               </span>
             </div>
           )}
-          {series.length === 1 && <p className="mt-2 text-xs text-gray-400">{CHART_ONE_ENTRY}</p>}
+          {series.length === 1 && <p className="mt-2 text-xs text-ink2">{CHART_ONE_ENTRY}</p>}
         </>
       )}
     </section>

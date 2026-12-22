@@ -128,7 +128,7 @@ export default function Home() {
   return (
     // Výška minus pruh pod hodinkami — ten už odsadil #root, jinak by
     // úvodní obrazovka šla o kousek rolovat.
-    <div className="relative mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] max-w-md flex-col gap-5 overflow-hidden px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-6">
+    <div className="relative mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] max-w-md flex-col gap-6 overflow-hidden px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-6">
       {/* Ambientní záře v barvě aktuálního tématu */}
       <div
         className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full blur-3xl"
@@ -138,7 +138,7 @@ export default function Home() {
       {/* 1) Pozdrav + mini rank */}
       <header className="relative flex items-center justify-between gap-3" style={rise(0)}>
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <p className="text-xs font-semibold text-ink2">
             {greeting()} · {new Date().toLocaleDateString('en', { weekday: 'long' })}
           </p>
           <h1 className="truncate text-2xl font-extrabold tracking-tight text-gradient">
@@ -151,33 +151,33 @@ export default function Home() {
           aria-label={`Rank ${rankInfo.current.name}`}
         >
           <RankBadge rank={rankInfo.current} size={34} emblemOnly />
-          <span className="text-xs font-bold text-white">{rankInfo.current.name}</span>
+          <span className="text-xs font-bold text-ink">{rankInfo.current.name}</span>
         </button>
       </header>
 
       {/* 2) Týden + streak — vyplní prázdno daty, která appka má */}
       <section className="card edge-light relative" style={rise(1)}>
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-1.5 text-sm font-bold text-white">
+          <p className="flex items-center gap-2 text-sm font-bold text-ink">
             <FlameIcon size={16} className="text-accent" />
             <span className="tabular-nums">{streak}</span>
             {(profile.current_streak ?? 0) === 1 ? 'day' : 'days'} streak
           </p>
-          <span className="text-xs text-gray-500 tabular-nums">
+          <span className="text-xs text-ink2 tabular-nums">
             best {profile.longest_streak ?? 0}
           </span>
         </div>
-        <div className="mt-3 grid grid-cols-7 gap-1.5">
+        <div className="mt-3 grid grid-cols-7 gap-2">
           {week.map((d) => {
             const done = trainedDays.has(d.key)
             return (
               <div key={d.key} className="flex flex-col items-center gap-1">
-                <span className={`text-[10px] font-semibold ${d.isToday ? 'text-white' : 'text-gray-500'}`}>
+                <span className={`text-xs font-semibold ${d.isToday ? 'text-ink' : 'text-ink2'}`}>
                   {d.label}
                 </span>
                 <span
                   className={`flex h-8 w-8 items-center justify-center rounded-full ${
-                    done ? 'bg-accent text-bg' : 'border border-line'
+                    done ? 'bg-accent text-onAccent' : 'border border-line'
                   } ${d.isToday ? 'ring-2 ring-accent/40 ring-offset-2 ring-offset-card' : ''}`}
                 >
                   {done && <CheckIcon size={14} />}
@@ -193,7 +193,7 @@ export default function Home() {
       {data && (
         <button
           onClick={() => navigate('/workout/new')}
-          className="-mt-2 self-center text-sm text-gray-400 active:scale-95"
+          className="-mt-2 self-center text-sm text-ink2 active:scale-95"
           style={rise(3)}
         >
           or start an empty workout
@@ -205,12 +205,12 @@ export default function Home() {
           rozcestník se kvůli tomu nezpomalí. */}
       <button
         onClick={() => navigate('/weight')}
-        className="tap flex h-12 w-full shrink-0 items-center gap-3 rounded-2xl border border-line bg-card/60 px-4 text-sm font-semibold text-gray-300"
+        className="tap flex h-12 w-full shrink-0 items-center gap-3 rounded-2xl border border-line bg-card/60 px-4 text-sm font-semibold text-ink"
         style={rise(3)}
       >
         <Gl name="scale" size={18} />
         <span className="flex-1 text-left">Weight</span>
-        <ChevronRight size={18} className="text-gray-500" />
+        <ChevronRight size={18} className="text-ink2" />
       </button>
 
       {/* 4) Dvě čísla */}
@@ -220,8 +220,8 @@ export default function Home() {
             <ChartIcon size={18} />
           </span>
           <div>
-            <p className="text-xl font-bold leading-none text-white tabular-nums">{thisWeekCount}</p>
-            <p className="mt-1 text-xs text-gray-500">This week</p>
+            <p className="text-xl font-bold leading-none text-ink tabular-nums">{thisWeekCount}</p>
+            <p className="mt-1 text-xs text-ink2">This week</p>
           </div>
         </div>
         <button onClick={() => navigate('/ranks')} className="card tap tap-soft text-left">
@@ -229,7 +229,7 @@ export default function Home() {
             {rankInfo.next ? toNext.toLocaleString('en') : 'Max'}
             {rankInfo.next && <span className="ml-1 text-xs font-semibold">XP</span>}
           </p>
-          <p className="mt-1 truncate text-xs text-gray-500">
+          <p className="mt-1 truncate text-xs text-ink2">
             {rankInfo.next ? `to ${rankInfo.next.name}` : 'Top rank'}
           </p>
           <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
@@ -249,8 +249,8 @@ export default function Home() {
             <TrophyIcon size={18} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-white">{last.name}</p>
-            <p className="text-xs text-gray-500">
+            <p className="truncate font-semibold text-ink">{last.name}</p>
+            <p className="text-xs text-ink2">
               {relativeDay(last.finished_at)}
               {last.total_volume ? ` · ${Math.round(last.total_volume).toLocaleString('en')} kg` : ''}
             </p>
@@ -265,11 +265,11 @@ export default function Home() {
           velkém iPhonu nevznikne díra uprostřed. */}
       <button
         onClick={() => navigate('/dashboard')}
-        className="tap mt-auto flex h-12 w-full items-center justify-between rounded-2xl border border-line bg-card/60 px-4 text-sm font-semibold text-gray-300"
+        className="tap mt-auto flex h-12 w-full items-center justify-between rounded-2xl border border-line bg-card/60 px-4 text-sm font-semibold text-ink"
         style={rise(5)}
       >
         All training
-        <ChevronRight size={18} className="text-gray-500" />
+        <ChevronRight size={18} className="text-ink2" />
       </button>
     </div>
   )
@@ -284,7 +284,7 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
   const groups = routine ? [...new Set(routine.exercises.map((e) => e.muscle_group).filter(Boolean))] : []
   // Barva dne (modrá, červená…) nese bílé písmo; akcent tématu bývá
   // světlý, tam patří tmavé.
-  const onAccent = accent ? 'text-white' : 'text-bg'
+  const onAccent = accent ? 'text-ink' : 'text-onAccent'
 
   return (
     <button
@@ -304,15 +304,15 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
       />
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: routineTint(accent, 1) }}>
+          <span className="text-xs font-bold" style={{ color: routineTint(accent, 1) }}>
             {routine ? 'Next up' : 'Get started'}
           </span>
           <h2
-            className={`mt-1 text-4xl font-black tracking-tight text-white ${routine ? 'truncate' : 'leading-tight'}`}
+            className={`mt-1 text-4xl font-black tracking-tight text-ink ${routine ? 'truncate' : 'leading-tight'}`}
           >
             {routine ? routine.name : fillName || 'Build your split'}
           </h2>
-          <p className="mt-1 truncate text-sm text-gray-400">
+          <p className="mt-1 truncate text-sm text-ink2">
             {routine
               ? `${routine.exercises.length} ${routine.exercises.length === 1 ? 'exercise' : 'exercises'} · ${groups.slice(0, 3).map((g) => g[0].toUpperCase() + g.slice(1)).join(', ')}`
               : fillName
@@ -335,28 +335,28 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
 
       {/* Náhled prvních cviků — jako rutina v Hevy: hned vidíš, co tě čeká. */}
       {routine && (
-        <ul className="relative mt-4 space-y-1.5">
+        <ul className="relative mt-4 space-y-2">
           {routine.exercises.slice(0, 3).map((e, i) => (
-            <li key={`${e.name}-${i}`} className="flex items-center gap-2.5 text-sm text-gray-300">
+            <li key={`${e.name}-${i}`} className="flex items-center gap-3 text-sm text-ink">
               <span
                 className="h-1.5 w-1.5 shrink-0 rounded-full"
                 style={{ background: routineTint(accent, 0.9) }}
               />
               <span className="min-w-0 flex-1 truncate">{e.name}</span>
               {e.sets ? (
-                <span className="shrink-0 text-xs text-gray-500 tabular-nums">
+                <span className="shrink-0 text-xs text-ink2 tabular-nums">
                   {e.sets} × {e.reps || '–'}
                 </span>
               ) : null}
             </li>
           ))}
           {routine.exercises.length > 3 && (
-            <li className="pl-4 text-xs text-gray-500">+{routine.exercises.length - 3} more</li>
+            <li className="pl-4 text-xs text-ink2">+{routine.exercises.length - 3} more</li>
           )}
         </ul>
       )}
       <span
-        className={`relative mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl text-base font-extrabold shadow-e1 ${onAccent}`}
+        className={`relative mt-4 flex h-14 items-center justify-center gap-2 rounded-2xl text-base font-extrabold shadow-e1 ${onAccent}`}
         style={{ background: routineTint(accent, 1) }}
       >
         {routine ? <PlayIcon size={18} /> : <PlusIcon size={18} />}

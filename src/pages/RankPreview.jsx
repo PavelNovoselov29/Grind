@@ -20,9 +20,9 @@ export default function RankPreview() {
     <div className="min-h-full bg-bg px-4 py-8">
       <div className="mx-auto max-w-md">
         <div className="mb-6 text-center">
-          <div className="text-[11px] font-bold tracking-[0.3em] text-gray-500">RANKED GYM</div>
-          <h1 className="mt-1 text-3xl font-black tracking-tight text-white">THE RANKS</h1>
-          <p className="mt-1 text-sm text-gray-400">Badge swatch — every tier, every size.</p>
+          <div className="text-xs font-bold text-ink2">RANKED GYM</div>
+          <h1 className="mt-1 text-3xl font-black tracking-tight text-ink">THE RANKS</h1>
+          <p className="mt-1 text-sm text-ink2">Badge swatch — every tier, every size.</p>
         </div>
         <div className="flex flex-col gap-4">
           {tiers.map((t) => {
@@ -47,7 +47,7 @@ export default function RankPreview() {
                   {t.items.map((r) => (
                     <div key={r.name} className="flex flex-col items-center gap-1">
                       <RankBadge rank={r} size={56} emblemOnly glow={false} />
-                      <span className="text-[10px] font-bold text-gray-400">{r.division || 'MAX'}</span>
+                      <span className="text-xs font-bold text-ink2">{r.division || 'MAX'}</span>
                     </div>
                   ))}
                 </div>

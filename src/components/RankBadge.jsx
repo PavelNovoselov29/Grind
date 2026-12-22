@@ -419,7 +419,7 @@ export default function RankBadge({
       {svg}
       {!rank.division && !dim && (
         <span
-          className="rounded-full px-2 py-0.5 text-[0.6rem] font-black tracking-widest"
+          className="rounded-full px-2 py-1 text-xs font-black"
           style={{ color: P.metal.hi, border: `1px solid ${P.glow}66`, boxShadow: `0 0 12px ${P.glow}55` }}
         >
           MAX

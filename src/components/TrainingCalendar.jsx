@@ -84,28 +84,28 @@ export default function TrainingCalendar({ workouts = [] }) {
     <div className="card space-y-3">
       {/* Streaky */}
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
+        <span className="flex items-center gap-2 text-sm font-semibold text-ink">
           <FlameIcon size={16} className="text-orange-400" />
           {current} {current === 1 ? 'day' : 'days'} streak
         </span>
-        <span className="text-xs text-gray-500">best {longest}</span>
+        <span className="text-xs text-ink2">best {longest}</span>
       </div>
 
       {/* Navigace měsíců */}
       <div className="flex items-center justify-between">
         <button
           onClick={() => shift(-1)}
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-gray-400 active:scale-95"
+          className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink2 active:scale-95"
           aria-label="Previous month"
         >
           <ChevronRight size={15} className="rotate-180" />
         </button>
-        <span className="text-sm font-semibold capitalize text-white">
+        <span className="text-sm font-semibold capitalize text-ink">
           {MONTHS[cursor.m]} {cursor.y}
         </span>
         <button
           onClick={() => shift(1)}
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-gray-400 active:scale-95"
+          className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink2 active:scale-95"
           aria-label="Next month"
         >
           <ChevronRight size={15} />
@@ -113,7 +113,7 @@ export default function TrainingCalendar({ workouts = [] }) {
       </div>
 
       {/* Dny v týdnu */}
-      <div className="grid grid-cols-7 gap-1 text-center text-[0.6rem] uppercase tracking-wide text-gray-600">
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-ink3">
         {DOW.map((d) => (
           <span key={d}>{d}</span>
         ))}
@@ -130,7 +130,7 @@ export default function TrainingCalendar({ workouts = [] }) {
             <div
               key={i}
               className={`flex aspect-square items-center justify-center rounded-lg text-xs ${
-                trained ? 'font-bold text-black' : 'text-gray-400'
+                trained ? 'font-bold text-black' : 'text-ink2'
               }`}
               style={{
                 background: trained ? 'rgb(var(--color-accent))' : 'transparent',

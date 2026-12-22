@@ -104,18 +104,18 @@ export default function MeasurementsTracker() {
 
   const hasAny = summary.some((s) => s.current != null)
 
-  if (loading) return <p className="text-gray-400">Loading…</p>
+  if (loading) return <p className="text-ink2">Loading…</p>
 
   return (
     <>
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Zadání měr */}
       <section className="card space-y-3">
-        <label className="text-sm font-medium text-gray-300">Log measurements (cm)</label>
+        <label className="text-sm font-medium text-ink">Log measurements (cm)</label>
         <div className="grid grid-cols-2 gap-2">
           {FIELDS.map((f) => (
             <div key={f.key}>
-              <label className="mb-1 block text-xs text-gray-500">{f.label}</label>
+              <label className="mb-1 block text-xs text-ink2">{f.label}</label>
               <input
                 className="input py-2 text-center"
                 type="number"
@@ -131,15 +131,15 @@ export default function MeasurementsTracker() {
           {saving ? 'Saving…' : 'Save measurements'}
         </button>
         {error && <p className="text-sm text-red-400">{error}</p>}
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-ink2">
           Fill in only what you measure — empty fields are ignored. One entry per day.
         </p>
       </section>
 
       {!hasAny ? (
-        <div className="card py-10 text-center text-gray-400">
+        <div className="card py-8 text-center text-ink2">
           <p>No measurements yet.</p>
-          <p className="mt-1 text-xs text-gray-500">Log your circumferences and track them over time.</p>
+          <p className="mt-1 text-xs text-ink2">Log your circumferences and track them over time.</p>
         </div>
       ) : (
         <>
@@ -149,8 +149,8 @@ export default function MeasurementsTracker() {
               .filter((s) => s.current != null)
               .map((s) => (
                 <div key={s.key} className="card text-center">
-                  <p className="text-xs uppercase tracking-wide text-gray-500">{s.label}</p>
-                  <p className="text-xl font-bold text-white">{s.current} cm</p>
+                  <p className="text-xs text-ink2">{s.label}</p>
+                  <p className="text-xl font-bold text-ink">{s.current} cm</p>
                   {s.change !== 0 && (
                     <p
                       className="text-xs font-semibold"
@@ -167,9 +167,9 @@ export default function MeasurementsTracker() {
           {/* Graf vybrané míry */}
           <section className="card">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-white">Over time</h3>
+              <h3 className="text-sm font-semibold text-ink">Over time</h3>
               <select
-                className="rounded-lg border border-line bg-bg px-2 py-1 text-sm text-white outline-none"
+                className="rounded-lg border border-line bg-bg px-2 py-1 text-sm text-ink outline-none"
                 value={metric}
                 onChange={(e) => setMetric(e.target.value)}
               >
@@ -181,7 +181,7 @@ export default function MeasurementsTracker() {
               </select>
             </div>
             {chartData.length === 0 ? (
-              <p className="py-8 text-center text-sm text-gray-500">
+              <p className="py-8 text-center text-sm text-ink2">
                 No data for this measurement yet.
               </p>
             ) : (
@@ -222,14 +222,14 @@ export default function MeasurementsTracker() {
 
           {/* Historie záznamů */}
           <section className="space-y-2">
-            <h3 className="text-sm font-semibold text-white">Entries</h3>
+            <h3 className="text-sm font-semibold text-ink">Entries</h3>
             {[...log].reverse().map((e) => (
-              <div key={e.date} className="card flex items-center justify-between py-2.5">
+              <div key={e.date} className="card flex items-center justify-between py-3">
                 <div className="min-w-0">
-                  <p className="text-sm text-gray-400">
+                  <p className="text-sm text-ink2">
                     {new Date(e.date).toLocaleDateString('en')}
                   </p>
-                  <p className="truncate text-xs text-gray-500">
+                  <p className="truncate text-xs text-ink2">
                     {FIELDS.filter((f) => e[f.key] != null)
                       .map((f) => `${f.label} ${e[f.key]}`)
                       .join(' · ')}
@@ -237,7 +237,7 @@ export default function MeasurementsTracker() {
                 </div>
                 <button
                   onClick={() => setAskDelete(e.date)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:text-red-400"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink2 hover:text-red-400"
                   aria-label="Delete entry"
                 >
                   <TrashIcon size={15} />

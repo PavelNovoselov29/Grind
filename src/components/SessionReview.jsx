@@ -46,12 +46,12 @@ export default function SessionReview({ review, showAdded = true }) {
           >
             {review.score}
           </span>
-          <span className="mt-0.5 text-[9px] uppercase tracking-wide text-gray-500">score</span>
+          <span className="mt-1 text-xs text-ink2">score</span>
         </div>
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-wide text-gray-500">Session review</p>
-          <p className="font-bold leading-tight text-white">{review.headline}</p>
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="text-xs text-ink2">Session review</p>
+          <p className="font-bold leading-tight text-ink">{review.headline}</p>
+          <p className="mt-1 text-xs text-ink2">
             Total load {Math.round(review.volumeNow).toLocaleString('en')} kg
             {review.volumePrev > 0 && (
               <span style={{ color: dv > 0 ? UP : dv < 0 ? DOWN : FLAT }}>
@@ -67,7 +67,7 @@ export default function SessionReview({ review, showAdded = true }) {
       {/* KDE JSI DNES PŘIDAL — první věc, kterou chce člověk po tréninku vidět. */}
       {showAdded && (review.added?.weight.length > 0 || review.added?.reps.length > 0) && (
         <div className="space-y-2 rounded-xl border border-line bg-bg/40 p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+          <p className="text-xs font-semibold text-ink2">
             Where you added
           </p>
 
@@ -77,7 +77,7 @@ export default function SessionReview({ review, showAdded = true }) {
                 Weight
               </span>
               {review.added.weight.map((a) => (
-                <span key={a.name} className="text-gray-300">
+                <span key={a.name} className="text-ink">
                   {a.name}{' '}
                   <span className="font-bold tabular-nums" style={{ color: W_COLOR }}>
                     +{kg(a.delta)} kg
@@ -93,7 +93,7 @@ export default function SessionReview({ review, showAdded = true }) {
                 Reps
               </span>
               {review.added.reps.map((a) => (
-                <span key={a.name} className="text-gray-300">
+                <span key={a.name} className="text-ink">
                   {a.name}{' '}
                   <span className="font-bold tabular-nums" style={{ color: R_COLOR }}>
                     +{a.delta}
@@ -106,18 +106,18 @@ export default function SessionReview({ review, showAdded = true }) {
       )}
 
       {/* Cvik po cviku — co se stalo s nejlepší sérií */}
-      <ul className="space-y-1.5">
+      <ul className="space-y-2">
         {review.items.map((i) => (
           <li key={i.name} className="flex items-start gap-2 text-sm">
             <span
-              className="mt-0.5 flex w-4 shrink-0 justify-center text-center text-xs font-bold"
+              className="mt-1 flex w-4 shrink-0 justify-center text-center text-xs font-bold"
               style={{ color: COLORS[i.verdict] }}
             >
               {i.verdict === 'new' ? <Gl name="star" size={12} /> : ARROWS[i.verdict]}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="font-semibold text-white">{i.name}</span>
-              <span className="block text-xs text-gray-400">
+              <span className="font-semibold text-ink">{i.name}</span>
+              <span className="block text-xs text-ink2">
                 <Delta d={i.dWeight} color={W_COLOR} unit=" kg" fmt={kg} />
                 <Delta d={i.dReps} color={R_COLOR} unit="" />
                 {/* Štítky říkají „o kolik", tohle „na kolik". Když se nic
@@ -143,13 +143,13 @@ export default function SessionReview({ review, showAdded = true }) {
       {/* Na co si dát pozor */}
       {review.watch.length > 0 && (
         <div className="rounded-xl border border-line bg-bg/40 p-3">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
+          <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink2">
             <ChartIcon size={13} /> Watch out
           </p>
           <ul className="space-y-2">
             {review.watch.map((w, idx) => (
-              <li key={`${w.name}-${idx}`} className="text-xs leading-snug text-gray-300">
-                <span className="font-semibold text-white">{w.name}:</span> {w.text}
+              <li key={`${w.name}-${idx}`} className="text-xs leading-snug text-ink">
+                <span className="font-semibold text-ink">{w.name}:</span> {w.text}
               </li>
             ))}
           </ul>
@@ -159,13 +159,13 @@ export default function SessionReview({ review, showAdded = true }) {
       {/* Stagnace — kde rekord drží moc dlouho */}
       {review.plateaus.length > 0 && (
         <div className="rounded-xl border border-line bg-bg/40 p-3">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
+          <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-ink2">
             <TrophyIcon size={13} /> Plateau
           </p>
           <ul className="space-y-1">
             {review.plateaus.map((p) => (
-              <li key={p.name} className="text-xs leading-snug text-gray-300">
-                <span className="font-semibold text-white">{p.name}</span> — no new best for{' '}
+              <li key={p.name} className="text-xs leading-snug text-ink">
+                <span className="font-semibold text-ink">{p.name}</span> — no new best for{' '}
                 {p.sessions} session{p.sessions > 1 ? 's' : ''}
                 {p.weeks > 0 && ` (${p.weeks} week${p.weeks > 1 ? 's' : ''})`}. Change something:
                 rep range, machine, or rest.
@@ -185,7 +185,7 @@ function Delta({ d, color, unit, fmt = (n) => n }) {
   const up = d > 0
   return (
     <span
-      className="mr-1.5 inline-block rounded px-1 py-px text-[0.65rem] font-bold tabular-nums"
+      className="mr-2 inline-block rounded px-1 py-px text-xs font-bold tabular-nums"
       style={{
         color,
         background: up ? `${color}26` : 'transparent',

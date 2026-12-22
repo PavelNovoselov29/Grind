@@ -55,7 +55,7 @@ export default function Onboarding() {
       />
 
       {/* Krokový indikátor */}
-      <div className="relative flex items-center justify-center gap-2 pt-10">
+      <div className="relative flex items-center justify-center gap-2 pt-8">
         {[0, 1, 2].map((s) => (
           <span
             key={s}
@@ -72,7 +72,7 @@ export default function Onboarding() {
         {step === 0 && (
           <div className="animate-fade-up">
             <div
-              className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl text-bg"
+              className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl text-onAccent"
               style={{
                 backgroundImage:
                   'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
@@ -81,10 +81,10 @@ export default function Onboarding() {
             >
               <DumbbellIcon size={32} />
             </div>
-            <h1 className="text-4xl font-black tracking-tight text-white">
+            <h1 className="text-4xl font-black tracking-tight text-ink">
               Welcome to <span className="text-gradient">Grind</span>
             </h1>
-            <p className="mt-2 text-gray-400">Log hard. Eat right. Climb the ranks.</p>
+            <p className="mt-2 text-ink2">Log hard. Eat right. Climb the ranks.</p>
             <div className="mt-8 space-y-4">
               <Feature icon={<DumbbellIcon size={20} />} title="Log every workout"
                 sub="Sets, reps, RIR, PRs and progressive-overload targets." />
@@ -98,13 +98,13 @@ export default function Onboarding() {
 
         {step === 1 && (
           <div className="animate-fade-up">
-            <h1 className="text-3xl font-black tracking-tight text-white">Your body weight</h1>
-            <p className="mt-2 text-gray-400">
+            <h1 className="text-3xl font-black tracking-tight text-ink">Your body weight</h1>
+            <p className="mt-2 text-ink2">
               Used for your calorie and protein targets, and for the weight trend. You can skip
               and add it later.
             </p>
             <div className="mt-8">
-              <label className="mb-1 block text-xs text-gray-500">Body weight (kg)</label>
+              <label className="mb-1 block text-xs text-ink2">Body weight (kg)</label>
               <input
                 autoFocus
                 className="input text-center text-2xl font-bold"
@@ -120,8 +120,8 @@ export default function Onboarding() {
 
         {step === 2 && (
           <div className="animate-fade-up">
-            <h1 className="text-3xl font-black tracking-tight text-white">What’s your goal?</h1>
-            <p className="mt-2 text-gray-400">We’ll set a starting daily calorie target.</p>
+            <h1 className="text-3xl font-black tracking-tight text-ink">What’s your goal?</h1>
+            <p className="mt-2 text-ink2">We’ll set a starting daily calorie target.</p>
             <div className="mt-8 grid grid-cols-3 gap-3">
               {[
                 ['cut', 'Cut', 'down'],
@@ -143,18 +143,18 @@ export default function Onboarding() {
                   }
                 >
                   <Gl name={glyph} size={28} className="glyph-tilt" />
-                  <span className="text-sm font-semibold text-white">{label}</span>
+                  <span className="text-sm font-semibold text-ink">{label}</span>
                 </button>
               ))}
             </div>
             {goal ? (
-              <p className="mt-6 text-center text-sm text-gray-400">
+              <p className="mt-6 text-center text-sm text-ink2">
                 Starting target:{' '}
                 <span className="font-bold text-accent">{goal.calories} kcal</span> · P{' '}
                 {goal.protein} · C {goal.carbs} · F {goal.fat}
               </p>
             ) : (
-              <p className="mt-6 text-center text-xs text-gray-500">
+              <p className="mt-6 text-center text-xs text-ink2">
                 Add your body weight to auto-calculate a target.
               </p>
             )}
@@ -163,7 +163,7 @@ export default function Onboarding() {
       </div>
 
       {/* Akce */}
-      <div className="relative space-y-3 p-6 pb-10">
+      <div className="relative space-y-3 p-6 pb-8">
         {step < 2 ? (
           <button onClick={() => setStep(step + 1)} className="btn-primary w-full text-lg">
             {step === 0 ? 'Get started' : 'Continue'}
@@ -176,12 +176,12 @@ export default function Onboarding() {
         <div className="flex items-center justify-between text-sm">
           <button
             onClick={() => (step === 0 ? finish() : setStep(step - 1))}
-            className="px-2 py-1 text-gray-500 active:scale-95"
+            className="px-2 py-1 text-ink2 active:scale-95"
           >
             {step === 0 ? 'Skip' : 'Back'}
           </button>
           {step > 0 && (
-            <button onClick={finish} className="px-2 py-1 text-gray-500 active:scale-95">
+            <button onClick={finish} className="px-2 py-1 text-ink2 active:scale-95">
               Skip
             </button>
           )}
@@ -198,8 +198,8 @@ function Feature({ icon, title, sub }) {
         {icon}
       </span>
       <div>
-        <p className="font-semibold text-white">{title}</p>
-        <p className="text-sm text-gray-400">{sub}</p>
+        <p className="font-semibold text-ink">{title}</p>
+        <p className="text-sm text-ink2">{sub}</p>
       </div>
     </div>
   )

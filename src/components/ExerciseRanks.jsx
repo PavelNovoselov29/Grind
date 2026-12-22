@@ -57,8 +57,8 @@ export default function ExerciseRanks() {
     return (
       <div className="card flex flex-col items-center py-8 text-center">
         <RankBadge locked size={56} />
-        <p className="mt-3 font-bold text-white">No ranks yet</p>
-        <p className="mt-1 max-w-[16rem] text-xs text-gray-400">
+        <p className="mt-3 font-bold text-ink">No ranks yet</p>
+        <p className="mt-1 max-w-[16rem] text-xs text-ink2">
           Every exercise has its own ladder — Bronze to the top 1%. Log a working set and you’re on it.
         </p>
       </div>
@@ -74,23 +74,23 @@ export default function ExerciseRanks() {
   return (
     <div className="space-y-4">
       <section className="card">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-500">Your ranks</p>
+        <p className="text-xs font-semibold text-ink2">Your ranks</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {[...counts].reverse().map(({ r, n }) => (
             <span
               key={r.key}
-              className="flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-2.5 text-xs font-bold"
+              className="flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-bold"
               style={{ borderColor: `${r.color}44`, background: `${r.color}12` }}
             >
               <RankBadge rank={r} size={20} />
               <span style={{ color: r.color }}>{r.name}</span>
-              <span className="tabular-nums text-gray-400">×{n}</span>
+              <span className="tabular-nums text-ink2">×{n}</span>
             </span>
           ))}
-          {counts.length === 0 && <span className="text-xs text-gray-500">Nothing ranked yet.</span>}
+          {counts.length === 0 && <span className="text-xs text-ink2">Nothing ranked yet.</span>}
         </div>
         {needStack > 0 && (
-          <p className="mt-3 text-[11px] text-gray-500">
+          <p className="mt-3 text-xs text-ink2">
             {needStack} {needStack === 1 ? 'machine needs' : 'machines need'} a full-stack weight to rank — tap them below.
           </p>
         )}
@@ -108,18 +108,18 @@ export default function ExerciseRanks() {
             >
               <RankBadge rank={p?.rank} locked={!p?.rank} size={40} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-white">{name}</span>
+                <span className="block truncate text-sm font-bold text-ink">{name}</span>
                 {info.needsStack ? (
-                  <span className="block text-[11px] text-accent">Set the full stack to unlock ranks</span>
+                  <span className="block text-xs text-accent">Set the full stack to unlock ranks</span>
                 ) : (
                   <>
                     <span className="flex items-baseline justify-between gap-2">
-                      <RankName rank={p.rank} className="truncate text-[10px]" />
-                      <span className="shrink-0 text-[11px] tabular-nums text-gray-500">
+                      <RankName rank={p.rank} className="truncate text-xs" />
+                      <span className="shrink-0 text-xs tabular-nums text-ink2">
                         {fmtKg(best)} kg{p.next ? ` / ${fmtKg(p.next.weight)}` : ''}
                       </span>
                     </span>
-                    <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/[0.07]">
+                    <span className="mt-1 block h-1 overflow-hidden rounded-full bg-ink/[0.07]">
                       <span
                         className="block h-full rounded-full"
                         style={{ width: `${p.pct}%`, background: `linear-gradient(90deg, ${color}, ${p.next?.color || color})` }}
@@ -128,7 +128,7 @@ export default function ExerciseRanks() {
                   </>
                 )}
               </span>
-              <ChevronRight size={16} className="shrink-0 text-gray-500" />
+              <ChevronRight size={16} className="shrink-0 text-ink2" />
             </button>
           )
         })}

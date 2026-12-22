@@ -10,86 +10,124 @@
    = nastavení atributu data-theme na <html> (viz src/lib/theme.js).
    :root je výchozí "Černá".
    =========================================================== */
-:root {
-  --color-bg: 8 8 8;
-  --color-card: 17 17 17;
-  --color-line: 34 34 34;
-  /* Značkový akcent výchozího tématu — elektrická oranž „grind / oheň". */
-  --color-accent: 255 106 26;
-  --color-accent-dim: 214 74 8;
-
-  /* Sémantické tokeny — sdílené napříč tématy (dřív hardcode hex). */
-  --color-success: 45 199 120; /* splněná série, cíl */
-  --color-danger: 255 69 89; /* smazání, chyba */
-  --color-pr: 255 45 120; /* osobní rekord */
-  --color-gold: 251 191 36; /* XP / medaile */
-
-  /* Pohyb — jednotný ease + délka pro nadpisy, tlačítka, přechody. */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Pružný „spring" ease pro odměny a mikro-interakce (lehký přestřel). */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur: 200ms;
-  --dur-slow: 420ms;
-}
-
-/* Téma „Black" — černá se skoro bílým akcentem (jak ukazuje náhled v Settings).
-   Bez tohohle bloku by Black spadl na oranžový :root a všechno bylo oranžové. */
+/* Systém „Iron". Tmavé téma je navržené samostatně, ne převrácením
+   světlého: hloubku dělají světlejší povrchy (bg → card → raised), ne stíny.
+   Kontrast všech dvojic hlídá `node scripts/night/contrast.mjs`. */
+:root,
 [data-theme='black'] {
-  --color-bg: 8 8 8;
-  --color-card: 17 17 17;
-  --color-line: 34 34 34;
-  --color-accent: 232 232 232;
-  --color-accent-dim: 176 176 176;
+  color-scheme: dark;
+  --color-bg: 18 19 21;
+  --color-card: 28 30 33;
+  --color-raised: 39 42 46;
+  --color-line: 52 55 60;
+  --color-ink: 243 241 236; /* křída, ne čistá bílá — méně oslňuje ve tmě */
+  --color-ink2: 168 168 162;
+  --color-ink3: 120 121 116;
+  /* Jediný akcent: znamená „ťukni sem" nebo „tohle je teď hlavní".
+     Nikdy ozdoba. */
+  --color-accent: 255 96 48;
+  --color-accent-dim: 224 72 31;
+  --color-on-accent: 26 10 4;
+
+  --color-success: 95 208 138; /* splněná série */
+  --color-warn: 242 179 61;
+  --color-danger: 255 112 112;
+  --color-pr: 242 193 78; /* osobní rekord */
+  --color-gold: 242 193 78; /* XP */
+
+  /* Pohyb: těžký a krátký, bez odskoku — kotouč „dosedne" na osu. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --dur: 200ms;
+  --dur-slow: 320ms;
 }
+
+/* Světlé téma „Chalk": křídový papír a bílé povrchy. Akcent i stavové barvy
+   jsou tmavší než v tmavém tématu, aby text na bílé držel 4.5:1. */
+[data-theme='chalk'] {
+  color-scheme: light;
+  --color-bg: 241 239 233;
+  --color-card: 255 255 255;
+  --color-raised: 244 242 237;
+  --color-line: 214 211 202;
+  --color-ink: 23 24 26;
+  --color-ink2: 88 89 92;
+  --color-ink3: 132 133 135;
+  --color-accent: 196 48 12;
+  --color-accent-dim: 164 38 6;
+  --color-on-accent: 255 255 255;
+  --color-success: 18 108 60;
+  --color-warn: 134 86 0;
+  --color-danger: 186 36 36;
+  --color-pr: 120 84 0;
+  --color-gold: 120 84 0;
+}
+
+/* Barevná témata z dřívějška. Zůstávají, ať nikdo nepřijde o to, co si
+   vybral; nesou jen vlastní podklad a akcent, zbytek dědí z tmavého „Iron".
+   Text na akcentu je u nich barva pozadí (akcenty jsou světlé). */
 [data-theme='midnight'] {
   --color-bg: 6 10 20;
   --color-card: 13 21 38;
+  --color-raised: 22 33 56;
   --color-line: 30 41 59;
-  --color-accent: 59 130 246;
-  --color-accent-dim: 29 78 216;
+  --color-accent: 96 152 250;
+  --color-accent-dim: 59 130 246;
+  --color-on-accent: 6 10 20;
 }
 [data-theme='lead'] {
   --color-bg: 17 17 19;
   --color-card: 28 28 30;
-  --color-line: 44 44 46;
+  --color-raised: 40 40 43;
+  --color-line: 50 50 53;
   --color-accent: 255 255 255;
   --color-accent-dim: 209 209 214;
+  --color-on-accent: 17 17 19;
 }
 [data-theme='green'] {
   --color-bg: 5 10 8;
   --color-card: 13 26 18;
-  --color-line: 26 46 32;
+  --color-raised: 20 38 27;
+  --color-line: 30 52 37;
   --color-accent: 34 197 94;
   --color-accent-dim: 22 163 74;
+  --color-on-accent: 5 10 8;
 }
 [data-theme='purple'] {
   --color-bg: 10 7 16;
   --color-card: 22 16 31;
-  --color-line: 42 31 58;
-  --color-accent: 168 85 247;
-  --color-accent-dim: 126 34 206;
+  --color-raised: 34 25 47;
+  --color-line: 46 34 63;
+  --color-accent: 178 110 248;
+  --color-accent-dim: 165 92 244;
+  --color-on-accent: 10 7 16;
 }
 [data-theme='orange'] {
   --color-bg: 15 10 6;
   --color-card: 31 24 16;
-  --color-line: 58 42 26;
+  --color-raised: 44 34 23;
+  --color-line: 62 46 29;
   --color-accent: 249 115 22;
-  --color-accent-dim: 194 65 12;
+  --color-accent-dim: 214 88 12;
+  --color-on-accent: 15 10 6;
 }
 [data-theme='cyan'] {
   --color-bg: 5 13 16;
   --color-card: 13 26 31;
-  --color-line: 26 46 54;
+  --color-raised: 20 38 45;
+  --color-line: 30 52 60;
   --color-accent: 34 211 238;
-  --color-accent-dim: 8 145 178;
+  --color-accent-dim: 8 165 198;
+  --color-on-accent: 5 13 16;
 }
 [data-theme='neon'] {
-  /* OLED černá + radioaktivní zelená — "cyberpunk dungeon" */
   --color-bg: 0 0 0;
   --color-card: 10 13 10;
-  --color-line: 28 36 28;
+  --color-raised: 20 26 20;
+  --color-line: 32 42 32;
   --color-accent: 0 255 65;
   --color-accent-dim: 0 204 51;
+  --color-on-accent: 0 0 0;
 }
 
 /* Základní nastavení stránky (mobile-first, tmavé téma). */
@@ -106,6 +144,11 @@ body,
 html {
   background-color: rgb(var(--color-bg));
   overscroll-behavior: none;
+  /* 17 px = iOS „Body". Na telefonu ho lib/typeScale.js přepíše podle
+     velikosti písma nastavené v systému (Dynamic Type); všechny velikosti
+     textu jsou v rem, takže rostou s ním. */
+  font-size: 17px;
+  -webkit-text-size-adjust: 100%;
 }
 
 /* Stránka teče až k okrajům displeje (capacitor.config.json: contentInset
@@ -123,27 +166,28 @@ html {
   inset: 0 0 auto 0;
   height: env(safe-area-inset-top);
   z-index: 25;
-  background-color: rgb(var(--color-bg) / 0.88);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background-color: rgb(var(--color-bg));
   pointer-events: none;
 }
 
 body {
   margin: 0;
   background-color: rgb(var(--color-bg));
-  /* Jemná záře v barvě tématu shora — appka „dýchá" */
-  background-image: radial-gradient(
-    120% 80% at 50% -10%,
-    rgb(var(--color-accent) / 0.07),
-    transparent 60%
-  );
-  background-attachment: fixed;
-  color: #f2f2f2;
+  color: rgb(var(--color-ink));
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   /* Zabrání "gumovému" přetahování na mobilu */
   overscroll-behavior: none;
+}
+
+/* Nadpis obrazovky: úzké tučné písmo „ražené do kotouče". */
+h1 {
+  font-family: 'Sofia Sans Extra Condensed Variable', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
 }
 
 ::selection {
@@ -323,45 +367,152 @@ body {
 
 /* Vlastní komponentové třídy pomocí @apply (kratší zápis v JSX). */
 @layer components {
+  /* ---------- Tlačítka ----------
+     Čtyři druhy, víc ne. Na obrazovce je vždy nejvýš JEDNO hlavní. */
+
+  /* Hlavní akce. 56 px na výšku = cíl pro zpocený palec.
+     Rýhování po stranách je vroubkování osy činky: říká „tady se bere".
+     Nese ho jen hlavní tlačítko, nikde jinde se vzor neopakuje. */
   .btn-primary {
-    /* Výrazné akcentové tlačítko — gradient v barvě tématu + záře.
-       text-bg = tmavý text na světlém akcentu (čitelné ve všech tématech). */
-    @apply text-bg font-bold rounded-2xl px-5 py-3.5
-           transition-all active:scale-[0.97];
-    background-image: linear-gradient(
-      135deg,
-      rgb(var(--color-accent)),
-      rgb(var(--color-accent-dim))
-    );
-    box-shadow: 0 10px 28px -10px rgb(var(--color-accent) / 0.6);
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-6
+           text-onAccent font-bold text-center;
+    min-height: 56px;
+    font-size: 1.06rem;
+    line-height: 1.15;
+    background-color: rgb(var(--color-accent));
+    background-image:
+      repeating-linear-gradient(45deg, rgb(var(--color-on-accent) / 0.16) 0 1.5px, transparent 1.5px 6px),
+      repeating-linear-gradient(-45deg, rgb(var(--color-on-accent) / 0.16) 0 1.5px, transparent 1.5px 6px),
+      repeating-linear-gradient(45deg, rgb(var(--color-on-accent) / 0.16) 0 1.5px, transparent 1.5px 6px),
+      repeating-linear-gradient(-45deg, rgb(var(--color-on-accent) / 0.16) 0 1.5px, transparent 1.5px 6px);
+    background-repeat: no-repeat;
+    background-size: 18px 100%;
+    background-position: left, left, right, right;
+    transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
   }
+  .btn-primary:active {
+    background-color: rgb(var(--color-accent-dim));
+    transform: translateY(1px);
+  }
+  .btn-primary:disabled,
+  .btn-secondary:disabled,
+  .btn-danger:disabled,
+  .btn-text:disabled {
+    opacity: 0.45;
+    transform: none;
+  }
+
+  /* Vedlejší akce: obrys, bez výplně akcentem. */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4
+           border border-line bg-raised text-ink font-semibold text-center;
+    min-height: 48px;
+    transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+  }
+  .btn-secondary:active {
+    background-color: rgb(var(--color-line));
+    transform: translateY(1px);
+  }
+
+  /* Textová akce (zrušit, zobrazit vše). Pořád 44 px na výšku. */
+  .btn-text {
+    @apply inline-flex items-center justify-center gap-1 rounded-xl px-3
+           text-ink2 font-semibold;
+    min-height: 44px;
+  }
+  .btn-text:active {
+    color: rgb(var(--color-ink));
+  }
+
+  /* Nebezpečná akce: červený text a obrys, výplň až při stisku. */
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4
+           border text-danger font-semibold text-center;
+    min-height: 48px;
+    border-color: rgb(var(--color-danger) / 0.5);
+  }
+  .btn-danger:active {
+    background-color: rgb(var(--color-danger) / 0.12);
+  }
+
+  /* Čtvercové tlačítko s ikonou (zpět, zavřít, historie). */
+  .btn-icon {
+    @apply inline-flex items-center justify-center rounded-xl text-ink2;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+  }
+  .btn-icon:active {
+    background-color: rgb(var(--color-raised));
+    color: rgb(var(--color-ink));
+  }
+
+  /* ---------- Povrchy ---------- */
+  /* Karta je plochá: povrch o stupeň světlejší než pozadí a tenký obrys.
+     Žádný přechod, žádný stín — stín má jen to, co leží nad stránkou. */
   .card {
-    /* Jemný vertikální přechod + vnitřní světlo nahoře = hloubka (elevation 1). */
-    @apply border border-line rounded-2xl p-4;
-    background-image: linear-gradient(
-      180deg,
-      rgb(var(--color-card)),
-      rgb(var(--color-card) / 0.55)
-    );
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset,
-      0 2px 6px rgb(0 0 0 / 0.35), 0 18px 34px -22px rgb(0 0 0 / 0.8);
+    @apply border border-line rounded-2xl p-4 bg-card;
   }
+  /* Sheet vyjíždějící zdola — jediný povrch se stínem. */
+  .sheet {
+    @apply bg-card rounded-t-2xl shadow-e3;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  /* Lišta s hlavní akcí přilepená dole (zóna palce). */
+  .dock {
+    @apply fixed inset-x-0 bottom-0 z-20 bg-bg border-t border-line px-4 pt-3;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  /* Řádek seznamu: nejmíň 56 px, oddělený linkou, ne vlastní kartou. */
+  .row {
+    @apply flex items-center gap-3 py-3 border-t border-line text-left w-full;
+    min-height: 56px;
+  }
+  .row:first-child {
+    border-top-width: 0;
+  }
+
+  /* Nadpis oddílu — věta, ne kapitálky. */
+  .sec-title {
+    @apply text-lg font-bold text-ink;
+  }
+  /* Nadpis obrazovky. */
+  .screen-title {
+    @apply font-num text-3xl font-extrabold text-ink;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  /* Přepínač období / filtr. Vybraný se pozná výplní I tučností,
+     ne jen barvou. */
+  .chip {
+    @apply inline-flex items-center justify-center rounded-xl px-3 border border-line
+           text-sm font-semibold text-ink2 whitespace-nowrap;
+    min-height: 44px;
+  }
+  .chip-on {
+    @apply bg-ink text-bg border-ink font-bold;
+  }
+
+  /* ---------- Pole ---------- */
   .input {
-    @apply w-full bg-bg border border-line rounded-xl px-4 py-3
-           text-white placeholder-gray-500 outline-none transition;
+    @apply w-full bg-bg border border-line rounded-xl px-4
+           text-ink placeholder-ink3 outline-none transition;
+    min-height: 48px;
   }
   .input:focus {
     border-color: rgb(var(--color-accent));
-    box-shadow: 0 0 0 3px rgb(var(--color-accent) / 0.15);
+    box-shadow: 0 0 0 3px rgb(var(--color-accent) / 0.18);
   }
 
   /* Pole série (váha / opakování / RIR). Větší a tučnější než obecný
      .input: v posilovně se na čísla kouká letmo, z dálky a pod ostrým
      světlem. Pevná výška 44 px = cíl pro palec a řádek nepovyskočí. */
   .set-input {
-    @apply h-11 w-full rounded-xl border border-line px-1 text-center text-[1.05rem]
-           font-bold text-white placeholder-gray-600 outline-none;
-    background-color: rgb(255 255 255 / 0.035);
+    @apply h-11 w-full rounded-xl border border-line px-1 text-center
+           font-bold text-ink placeholder-ink3 outline-none bg-raised;
+    font-size: 1.06rem;
     font-variant-numeric: tabular-nums;
     transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out),
       box-shadow 160ms var(--ease-out), color 160ms var(--ease-out);
@@ -371,25 +522,24 @@ body {
   }
   /* Šipky number inputu (web/desktop) ukrajovaly z úzkého pole číslo. */
   .set-input::-webkit-inner-spin-button,
-  .set-input::-webkit-outer-spin-button {
+  .set-input::-webkit-outer-spin-button,
+  .num-field::-webkit-inner-spin-button,
+  .num-field::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
-  .set-input[type='number'] {
+  .set-input[type='number'],
+  .num-field[type='number'] {
     -moz-appearance: textfield;
     appearance: textfield;
   }
   .set-input:focus {
     border-color: rgb(var(--color-accent));
-    background-color: rgb(var(--color-accent) / 0.06);
-    box-shadow: 0 0 0 3px rgb(var(--color-accent) / 0.14);
+    box-shadow: 0 0 0 3px rgb(var(--color-accent) / 0.18);
   }
-  /* Odškrtnutá série: celý řádek zezelená. Inputy splynou s podkladem
-     a čísla nesou barvu úspěchu — dřív se jen ztlumila na 60 % a hotová
-     série vypadala spíš jako vypnutá než jako splněná. */
+  /* Hotová série: zelený nádech řádku + fajfka (barva není jediný znak). */
   .set-row-done {
     background-color: rgb(var(--color-success) / 0.1);
-    box-shadow: inset 0 0 0 1px rgb(var(--color-success) / 0.18);
   }
   .set-row-done .set-input {
     border-color: transparent;
@@ -397,37 +547,105 @@ body {
     color: rgb(var(--color-success));
   }
   .set-row {
-    transition: background-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+    transition: background-color 220ms var(--ease-out);
+  }
+
+  /* Velká číslice s kroky − / + (váha, opakování). Číslo je zároveň pole:
+     ťuknutím se dá přepsat ručně. */
+  .num-field {
+    @apply w-full bg-transparent text-center text-ink outline-none font-num font-extrabold;
+    font-variant-numeric: tabular-nums;
+    font-size: 3.76rem;
+    line-height: 1;
+    height: 56px;
+    border-radius: 8px;
+    min-width: 0;
+  }
+  .num-field:focus {
+    background-color: rgb(var(--color-accent) / 0.12);
+  }
+  .num-field::placeholder {
+    color: rgb(var(--color-ink3));
+  }
+  .step-btn {
+    @apply inline-flex items-center justify-center rounded-xl border border-line bg-raised
+           text-ink font-bold select-none;
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    font-size: 1.647rem;
+    line-height: 1;
+    transition: background-color 120ms var(--ease-out), transform 120ms var(--ease-out);
+  }
+  .step-btn:active {
+    background-color: rgb(var(--color-line));
+    transform: translateY(1px);
   }
 }
 
 /* ---- Designové utility ---- */
 @layer utilities {
-  /* Text vyplněný gradientem (nadpisy, čísla). */
+  /* Velká číslice: úzké tučné písmo, číslice stejně široké, ať při změně
+     hodnoty neposkakuje okolí. */
+  .t-num {
+    font-family: 'Sofia Sans Extra Condensed Variable', system-ui, sans-serif;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.95;
+  }
+  /* Dřív text vyplněný přechodem. Přechod na písmu byl ozdoba, která
+     snižovala čitelnost; třída zůstává jen kvůli starým místům v kódu. */
   .text-gradient {
-    background-image: linear-gradient(
-      120deg,
-      rgb(var(--color-accent)),
-      rgb(var(--color-accent-dim))
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: rgb(var(--color-ink));
   }
-  /* Skleněný (glass) povrch — pro lišty a hero. */
+  /* Dřív skleněný povrch s rozostřením. Teď plný povrch — sklo pod ostrým
+     světlem posilovny nečte a rozmazává obsah pod lištou. */
   .glass {
-    background-color: rgb(var(--color-card) / 0.6);
-    backdrop-filter: blur(14px) saturate(140%);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    background-color: rgb(var(--color-card));
   }
-  /* Tenké světlo po horním okraji karty. */
   .edge-light {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+    box-shadow: none;
   }
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+  /* Okraj obrazovky — jedna hodnota pro celou appku. */
+  .screen {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
 }
+
+/* ---------- Osa s kotouči (components/PlateBar.jsx) ----------
+   Podpis appky: vedle váhy série je nakreslené, co naložit na jednu
+   stranu osy, v barvách skutečných kotoučů. Barvy jsou data (označují
+   hmotnost), ne výzdoba, a proto nejdou přes akcent ani přes témata. */
+.plate {
+  display: block;
+  border-radius: 3px;
+  margin-right: 3px;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgb(var(--color-ink) / 0.3);
+}
+@keyframes plateOn {
+  from {
+    transform: translateX(14px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.plate-in {
+  animation: plateOn 200ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .plate-in {
+    animation: none;
+  }
+}
+
 
 /* Čisté prolnutí bez posunu — pro fixed vrstvy (oslava ranku), kde by
    transform udělal z kořene containing block pro fixed potomky. */
@@ -462,17 +680,9 @@ body {
   }
 }
 .aura {
-  position: absolute;
-  inset: -40%;
-  background: conic-gradient(
-    from 0deg,
-    transparent,
-    rgb(var(--color-accent) / 0.12),
-    transparent 40%
-  );
-  /* Velmi pomalé, sotva znatelné otáčení — ambient, ne blikačka. */
-  animation: auraSpin 42s linear infinite;
-  pointer-events: none;
+  /* Rotující záře za kartou byla čistá ozdoba — vypnuto, prvek zůstává,
+     ať se nemusí sahat do každé obrazovky. */
+  display: none;
 }
 
 /* ===========================================================
@@ -631,13 +841,9 @@ label {
    tedy každá dostávat inline.
    =========================================================== */
 .card-day {
+  /* Barva dne jen jako obrys karty. Dřív ji nesl i pruh po levé straně
+     a barevný přeliv — obojí byla ozdoba, která se prala s akcentem. */
   border-color: var(--day-line);
-  /* Nádech barvy shora PŘES původní přechod karty — ten musí zůstat,
-     jinak karta ztratí hloubku a splyne s pozadím. */
-  background-image: linear-gradient(180deg, var(--day-wash), transparent 55%),
-    linear-gradient(180deg, rgb(var(--color-card)), rgb(var(--color-card) / 0.55));
-  box-shadow: inset 2px 0 0 var(--day-edge), 0 1px 0 rgb(255 255 255 / 0.05) inset,
-    0 2px 6px rgb(0 0 0 / 0.35), 0 18px 34px -22px rgb(0 0 0 / 0.8);
 }
 
 /* ===========================================================
@@ -688,15 +894,15 @@ label {
    =========================================================== */
 @layer utilities {
   .tap {
-    transition: transform 180ms var(--ease-spring), filter 180ms var(--ease-out);
+    transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out);
   }
   .tap:active {
-    transform: scale(0.963);
-    filter: brightness(1.07);
+    transform: scale(0.98);
+    opacity: 0.85;
   }
   /* Větší plochy (karty) se smí zmáčknout jen decentně, ať to necuká. */
   .tap-soft:active {
-    transform: scale(0.985);
+    transform: scale(0.99);
   }
 }
 
@@ -704,28 +910,6 @@ label {
 @keyframes breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.06); }
-}
-
-/* ===========================================================
-   TAKTILNÍ ZPĚTNÁ VAZBA — jemný zdvih na myši, stlačení prstem.
-   Karty i tlačítka reagují na dotek pružně a plynule.
-   =========================================================== */
-.card {
-  transition: transform var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
-}
-@media (hover: hover) {
-  .card:hover {
-    transform: translateY(-2px);
-    border-color: rgb(var(--color-accent) / 0.35);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset,
-      0 6px 14px rgb(0 0 0 / 0.4), 0 26px 46px -24px rgb(0 0 0 / 0.85),
-      0 0 0 1px rgb(var(--color-accent) / 0.12);
-  }
-  .btn-primary:hover {
-    filter: brightness(1.06);
-    box-shadow: 0 14px 34px -10px rgb(var(--color-accent) / 0.75);
-  }
 }
 
 /* Jemnější, značkový scrollbar (desktop). */
@@ -767,9 +951,6 @@ label {
   }
   .glyph-tilt,
   .tap:active .glyph-tilt {
-    transform: none;
-  }
-  .card:hover {
     transform: none;
   }
   /* Bez pohybu zůstane jen prosvětlení — stisk je pořád poznat. */

@@ -101,14 +101,14 @@ export default function Nutrition() {
     setEditingGoal(false)
   }
 
-  if (loading) return <p className="p-6 text-gray-400">Loading…</p>
+  if (loading) return <p className="p-6 text-ink2">Loading…</p>
 
   return (
-    <div className="route-view mx-auto max-w-md space-y-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-7">
+    <div className="route-view mx-auto max-w-md space-y-6 p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-6">
       <header>
         <button
           onClick={() => navigate(-1)}
-          className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
+          className="mb-3 flex items-center gap-1 text-sm text-ink2 active:scale-95"
         >
           <ChevronRight size={16} className="rotate-180" /> back
         </button>
@@ -121,18 +121,18 @@ export default function Nutrition() {
       <div className="flex items-center justify-between">
         <button
           onClick={() => shiftDay(-1)}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-gray-400 active:scale-95"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink2 active:scale-95"
           aria-label="Previous day"
         >
           <ChevronRight size={16} className="rotate-180" />
         </button>
-        <span className="text-sm font-semibold text-white">
+        <span className="text-sm font-semibold text-ink">
           {isToday ? 'Today' : new Date(date).toLocaleDateString('en')}
         </span>
         <button
           onClick={() => shiftDay(1)}
           disabled={isToday}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-gray-400 active:scale-95 disabled:opacity-30"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-ink2 active:scale-95 disabled:opacity-30"
           aria-label="Next day"
         >
           <ChevronRight size={16} />
@@ -143,22 +143,22 @@ export default function Nutrition() {
       <section className="card space-y-4">
         <div className="flex items-end justify-between">
           <div>
-            <p className="text-xs uppercase tracking-wide text-gray-500">Calories</p>
-            <p className="text-3xl font-black text-white tabular-nums">
+            <p className="text-xs text-ink2">Calories</p>
+            <p className="text-3xl font-black text-ink tabular-nums">
               {kcalShown}
-              <span className="text-base font-semibold text-gray-500"> / {goal.calories}</span>
+              <span className="text-base font-semibold text-ink2"> / {goal.calories}</span>
             </p>
           </div>
           <div className="text-right">
             {totals.kcal <= goal.calories ? (
               <p className="text-sm font-bold text-emerald-400">
                 {goal.calories - totals.kcal}
-                <span className="text-xs font-medium text-gray-500"> kcal left</span>
+                <span className="text-xs font-medium text-ink2"> kcal left</span>
               </p>
             ) : (
               <p className="text-sm font-bold text-red-400">
                 +{totals.kcal - goal.calories}
-                <span className="text-xs font-medium text-gray-500"> kcal over</span>
+                <span className="text-xs font-medium text-ink2"> kcal over</span>
               </p>
             )}
           </div>
@@ -174,7 +174,7 @@ export default function Nutrition() {
         {/* Výrazné tlačítko — vlastní denní cíl (kcal + makra) */}
         <button
           onClick={() => setEditingGoal(true)}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl border py-2.5 text-sm font-bold text-accent active:scale-[0.98]"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold text-accent active:scale-[0.98]"
           style={{ borderColor: 'rgb(var(--color-accent) / 0.5)', background: 'rgb(var(--color-accent) / 0.08)' }}
         >
           <Gl name="target" size={15} /> Set your daily goal (calories & macros)
@@ -187,7 +187,7 @@ export default function Nutrition() {
       {/* Přidat jídlo */}
       <button
         onClick={() => setAdding(true)}
-        className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-3 text-gray-300 active:scale-95"
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-3 text-ink active:scale-95"
       >
         <PlusIcon size={18} /> Add food
       </button>
@@ -196,20 +196,20 @@ export default function Nutrition() {
       {dayFoods.length === 0 ? (
         // Prázdný den má vést k akci, ne jen konstatovat prázdno.
         <div className="flex flex-col items-center gap-2 py-8 text-center">
-          <p className="text-sm font-semibold text-gray-300">
+          <p className="text-sm font-semibold text-ink">
             {isToday ? 'Nothing logged today' : 'Nothing logged this day'}
           </p>
           {isToday ? (
             <>
-              <p className="max-w-[17rem] text-xs leading-relaxed text-gray-500">
+              <p className="max-w-[17rem] text-xs leading-relaxed text-ink2">
                 Scan a barcode or search the database — the ring above fills as you go.
               </p>
-              <button onClick={() => setAdding(true)} className="btn-primary mt-1 px-5 text-sm">
+              <button onClick={() => setAdding(true)} className="btn-primary mt-1 px-4 text-sm">
                 Log your first food
               </button>
             </>
           ) : (
-            <p className="max-w-[17rem] text-xs leading-relaxed text-gray-500">
+            <p className="max-w-[17rem] text-xs leading-relaxed text-ink2">
               Pick another day above, or add what you ate — past days can be filled in too.
             </p>
           )}
@@ -217,26 +217,26 @@ export default function Nutrition() {
       ) : (
         <section className="space-y-2">
           {dayFoods.map((f) => (
-            <div key={f.id} className="card flex items-center gap-3 py-2.5">
+            <div key={f.id} className="card flex items-center gap-3 py-3">
               <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-white/5 text-2xl"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-ink/5 text-2xl"
                 aria-hidden
               >
                 <FoodGlyph name={foodGlyph(f.name)} size={26} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-white">
+                <p className="truncate font-medium text-ink">
                   {f.name}
-                  {f.grams && <span className="text-gray-500"> · {f.grams} g</span>}
+                  {f.grams && <span className="text-ink2"> · {f.grams} g</span>}
                 </p>
-                <p className="text-xs text-gray-500">
-                  <span className="font-semibold text-gray-300">{f.kcal} kcal</span> · P {f.protein}{' '}
+                <p className="text-xs text-ink2">
+                  <span className="font-semibold text-ink">{f.kcal} kcal</span> · P {f.protein}{' '}
                   · C {f.carbs} · F {f.fat}
                 </p>
               </div>
               <button
                 onClick={() => onDelete(f.id)}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:text-red-400"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink2 hover:text-red-400"
                 aria-label="Delete food"
               >
                 <TrashIcon size={15} />
@@ -264,7 +264,7 @@ function Bar({ value, max, color }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0
   const over = value > max
   return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+    <div className="h-2.5 w-full overflow-hidden rounded-full bg-ink/10">
       <div
         className="h-full rounded-full transition-all"
         style={{ width: `${pct}%`, background: over ? '#ef4444' : color }}
@@ -279,10 +279,10 @@ function Macro({ label, value, max, color }) {
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between text-xs">
-        <span className="text-gray-400">{label}</span>
-        <span className="font-semibold text-white">
+        <span className="text-ink2">{label}</span>
+        <span className="font-semibold text-ink">
           {v}
-          <span className="text-gray-500">/{max}</span>
+          <span className="text-ink2">/{max}</span>
         </span>
       </div>
       <Bar value={value} max={max} color={color} />
@@ -367,12 +367,12 @@ function AddFoodModal({ onAdd, onClose }) {
       <header className="glass flex items-center gap-3 border-b border-line p-4">
         <button
           onClick={onClose}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-gray-400 active:scale-95"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-ink2 active:scale-95"
           aria-label="Close"
         >
           <XIcon size={18} />
         </button>
-        <h2 className="text-lg font-bold text-white">Add food</h2>
+        <h2 className="text-lg font-bold text-ink">Add food</h2>
       </header>
 
       <div className="flex-1 overflow-y-auto p-4">
@@ -381,7 +381,7 @@ function AddFoodModal({ onAdd, onClose }) {
           <div className="space-y-4">
             <button
               onClick={() => setSelected(null)}
-              className="flex items-center gap-1 text-sm text-gray-400 active:scale-95"
+              className="flex items-center gap-1 text-sm text-ink2 active:scale-95"
             >
               <ChevronRight size={15} className="rotate-180" /> back to list
             </button>
@@ -390,9 +390,9 @@ function AddFoodModal({ onAdd, onClose }) {
                 <span className="text-5xl" aria-hidden>
                   <FoodGlyph name={foodGlyph(selected.name)} size={40} />
                 </span>
-                <p className="text-center font-bold text-white">{selected.name}</p>
+                <p className="text-center font-bold text-ink">{selected.name}</p>
               </div>
-              <label className="block text-xs text-gray-500">Amount (g)</label>
+              <label className="block text-xs text-ink2">Amount (g)</label>
               <input
                 autoFocus
                 className="input text-center text-xl font-bold"
@@ -402,8 +402,8 @@ function AddFoodModal({ onAdd, onClose }) {
                 onChange={(e) => setGrams(e.target.value)}
               />
               {preview && (
-                <p className="text-center text-sm text-gray-400">
-                  <span className="font-bold text-white">{preview.kcal} kcal</span> · P{' '}
+                <p className="text-center text-sm text-ink2">
+                  <span className="font-bold text-ink">{preview.kcal} kcal</span> · P{' '}
                   {preview.protein} · C {preview.carbs} · F {preview.fat}
                 </p>
               )}
@@ -417,7 +417,7 @@ function AddFoodModal({ onAdd, onClose }) {
           <div className="space-y-3">
             <button
               onClick={() => setCustom(false)}
-              className="flex items-center gap-1 text-sm text-gray-400 active:scale-95"
+              className="flex items-center gap-1 text-sm text-ink2 active:scale-95"
             >
               <ChevronRight size={15} className="rotate-180" /> back to list
             </button>
@@ -435,7 +435,7 @@ function AddFoodModal({ onAdd, onClose }) {
                 ['fat', 'Fat (g)'],
               ].map(([k, label]) => (
                 <div key={k}>
-                  <label className="mb-1 block text-xs text-gray-500">{label}</label>
+                  <label className="mb-1 block text-xs text-ink2">{label}</label>
                   <input
                     className="input py-2 text-center"
                     type="number"
@@ -458,11 +458,11 @@ function AddFoodModal({ onAdd, onClose }) {
               <div className="relative flex-1">
                 <SearchIcon
                   size={18}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500"
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink2"
                 />
                 <input
                   autoFocus
-                  className="input pl-10"
+                  className="input pl-8"
                   placeholder="Search food…"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
@@ -470,7 +470,7 @@ function AddFoodModal({ onAdd, onClose }) {
               </div>
               <button
                 onClick={() => setScanning(true)}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line px-3 text-sm font-semibold text-accent active:scale-95"
+                className="flex shrink-0 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-accent active:scale-95"
                 aria-label="Scan barcode"
                 title="Scan barcode"
               >
@@ -490,7 +490,7 @@ function AddFoodModal({ onAdd, onClose }) {
 
               {/* Online výsledky z Open Food Facts */}
               {(searching || online.length > 0) && (
-                <p className="px-1 pt-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                <p className="px-1 pt-3 text-xs font-semibold text-ink2">
                   {searching ? 'Searching online…' : 'Online results'}
                 </p>
               )}
@@ -504,7 +504,7 @@ function AddFoodModal({ onAdd, onClose }) {
               ))}
 
               {list.length === 0 && online.length === 0 && !searching && query.trim().length >= 2 && (
-                <p className="text-center text-sm text-gray-500">Nothing found.</p>
+                <p className="text-center text-sm text-ink2">Nothing found.</p>
               )}
             </div>
           </>
@@ -515,16 +515,16 @@ function AddFoodModal({ onAdd, onClose }) {
 
       {/* Nenalezený čárový kód — hláška v UI, ne systémové okno. */}
       {barcodeMiss && (
-        <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-md px-5 animate-fade-up">
+        <div className="fixed inset-x-0 bottom-24 z-40 mx-auto max-w-md px-4 animate-fade-up">
           <div className="card flex items-start gap-3 p-3">
-            <p className="flex-1 text-sm text-gray-200">
+            <p className="flex-1 text-sm text-ink">
               Nothing found for barcode{' '}
-              <span className="font-bold tabular-nums text-white">{barcodeMiss}</span>. Add the food
+              <span className="font-bold tabular-nums text-ink">{barcodeMiss}</span>. Add the food
               by name instead.
             </p>
             <button
               onClick={() => setBarcodeMiss('')}
-              className="shrink-0 text-xs text-gray-500 active:scale-95"
+              className="shrink-0 text-xs text-ink2 active:scale-95"
             >
               dismiss
             </button>
@@ -543,15 +543,15 @@ function FoodResult({ food, online, onPick }) {
       className="card flex w-full items-center gap-3 text-left active:scale-[0.98]"
     >
       <span
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-white/5 text-xl"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-ink/5 text-xl"
         aria-hidden
       >
         <FoodGlyph name={foodGlyph(food.name)} size={24} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-white">{food.name}</span>
+        <span className="block truncate font-medium text-ink">{food.name}</span>
         {online && (
-          <span className="text-[0.65rem] uppercase tracking-wide text-gray-500">
+          <span className="text-xs text-ink2">
             Open Food Facts
           </span>
         )}
@@ -560,8 +560,8 @@ function FoodResult({ food, online, onPick }) {
           místa, že se ořezávaly i krátké názvy jídel. Dva řádky = o třetinu
           užší sloupec a čitelnější číslo. */}
       <span className="shrink-0 text-right leading-tight">
-        <span className="block text-xs font-semibold text-gray-300">{food.kcal} kcal</span>
-        <span className="block text-[0.6rem] uppercase tracking-wide text-gray-500">per 100 g</span>
+        <span className="block text-xs font-semibold text-ink">{food.kcal} kcal</span>
+        <span className="block text-xs text-ink2">per 100 g</span>
       </span>
     </button>
   )
@@ -589,12 +589,12 @@ function GoalModal({ goal, bodyweight, onSave, onClose }) {
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
-      <div className="glass w-full max-w-md rounded-t-2xl border border-line p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-2xl">
+      <div className="glass w-full max-w-md rounded-t-2xl border border-line p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-2xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white">Daily goal</h2>
+          <h2 className="text-lg font-bold text-ink">Daily goal</h2>
           <button
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-gray-400 active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-ink2 active:scale-95"
             aria-label="Close"
           >
             <XIcon size={16} />
@@ -602,7 +602,7 @@ function GoalModal({ goal, bodyweight, onSave, onClose }) {
         </div>
 
         {/* Ruční zadání vlastního cíle (hlavní) */}
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+        <p className="mb-2 text-xs font-semibold text-ink2">
           Enter your own targets
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -613,9 +613,9 @@ function GoalModal({ goal, bodyweight, onSave, onClose }) {
             ['fat', 'Fat (g)'],
           ].map(([k, label]) => (
             <div key={k}>
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-400">{label}</label>
+              <label className="mb-1 block text-xs font-semibold text-ink2">{label}</label>
               <input
-                className="input py-3.5 text-center text-2xl font-black"
+                className="input py-4 text-center text-2xl font-black"
                 type="number"
                 inputMode="decimal"
                 value={g[k]}
@@ -631,7 +631,7 @@ function GoalModal({ goal, bodyweight, onSave, onClose }) {
 
         {/* Volitelně: dopočítat z tělesné váhy */}
         <div className="mt-4 rounded-xl border border-line p-3">
-          <p className="mb-2 text-xs text-gray-500">
+          <p className="mb-2 text-xs text-ink2">
             or auto-calculate from body weight
             {bodyweight ? ` (${bodyweight} kg)` : ' (add it in “Body”)'}
           </p>
@@ -647,7 +647,7 @@ function GoalModal({ goal, bodyweight, onSave, onClose }) {
             </select>
             <button
               onClick={autoCalc}
-              className="shrink-0 rounded-lg border border-line px-4 text-sm text-gray-200 active:scale-95"
+              className="shrink-0 rounded-lg border border-line px-4 text-sm text-ink active:scale-95"
             >
               Fill in
             </button>

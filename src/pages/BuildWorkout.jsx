@@ -55,11 +55,11 @@ export default function BuildWorkout() {
   }
 
   return (
-    <div className="mx-auto max-w-md p-5 pt-7">
-      <header className="mb-5">
-        <p className="text-sm text-gray-500">New workout</p>
+    <div className="mx-auto max-w-md p-4 pt-6">
+      <header className="mb-4">
+        <p className="text-sm text-ink2">New workout</p>
         <input
-          className="w-full bg-transparent text-2xl font-extrabold text-white outline-none"
+          className="w-full bg-transparent text-2xl font-extrabold text-ink outline-none"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Workout name"
@@ -68,7 +68,7 @@ export default function BuildWorkout() {
 
       {/* Seznam vybraných cviků */}
       {exercises.length === 0 ? (
-        <div className="card flex flex-col items-center gap-2 py-10 text-center text-gray-500">
+        <div className="card flex flex-col items-center gap-2 py-8 text-center text-ink2">
           <DumbbellIcon size={28} />
           <p className="text-sm">No exercises yet.</p>
           <p className="text-xs">Add some exercises, then hit Start.</p>
@@ -78,7 +78,7 @@ export default function BuildWorkout() {
           {exercises.map((ex, i) => (
             <div key={ex.exercise_id} className="card flex items-center gap-3">
               {/* Pořadí (přesun nahoru/dolů) */}
-              <div className="flex flex-col text-gray-500">
+              <div className="flex flex-col text-ink2">
                 <button
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
@@ -98,27 +98,27 @@ export default function BuildWorkout() {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-white">{ex.name}</p>
-                <p className="text-xs text-gray-500">
+                <p className="truncate font-bold text-ink">{ex.name}</p>
+                <p className="text-xs text-ink2">
                   {MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}
                 </p>
               </div>
 
               {/* Počet sérií */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   onClick={() => setSets(i, -1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-gray-300 active:scale-90"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink active:scale-90"
                   aria-label="Fewer sets"
                 >
                   −
                 </button>
-                <span className="w-10 text-center text-sm text-white">
-                  {ex.sets}<span className="text-gray-500"> sets</span>
+                <span className="w-10 text-center text-sm text-ink">
+                  {ex.sets}<span className="text-ink2"> sets</span>
                 </span>
                 <button
                   onClick={() => setSets(i, 1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-gray-300 active:scale-90"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink active:scale-90"
                   aria-label="More sets"
                 >
                   +
@@ -127,7 +127,7 @@ export default function BuildWorkout() {
 
               <button
                 onClick={() => removeExercise(i)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 active:scale-90 hover:text-red-400"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink2 active:scale-90 hover:text-red-400"
                 aria-label="Remove exercise"
               >
                 <TrashIcon size={16} />
@@ -140,7 +140,7 @@ export default function BuildWorkout() {
       {/* Přidat cvik */}
       <button
         onClick={() => setPickerOpen(true)}
-        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-3 text-gray-300 active:scale-95"
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-3 text-ink active:scale-95"
       >
         <PlusIcon size={18} /> Add exercise
       </button>
@@ -149,14 +149,14 @@ export default function BuildWorkout() {
       <button
         onClick={start}
         disabled={exercises.length === 0}
-        className="btn-primary mt-5 flex w-full items-center justify-center gap-2 text-lg disabled:opacity-40"
+        className="btn-primary mt-4 flex w-full items-center justify-center gap-2 text-lg disabled:opacity-40"
       >
         <PlayIcon size={20} />
         Start
       </button>
       <button
         onClick={() => navigate('/dashboard')}
-        className="mt-2 w-full rounded-xl border border-line py-2.5 text-sm text-gray-400 active:scale-95"
+        className="mt-2 w-full rounded-xl border border-line py-3 text-sm text-ink2 active:scale-95"
       >
         Back
       </button>

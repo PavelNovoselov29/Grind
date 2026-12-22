@@ -63,18 +63,18 @@ export default function ProgressCharts() {
     })
   }, [userId])
 
-  if (loading) return <p className="text-gray-400">Loading…</p>
+  if (loading) return <p className="text-ink2">Loading…</p>
   // Prázdný stav není jen hlášení „nic tu není" — má jednu cestu dál,
   // aby se z něj dalo odejít klepnutím, ne přes spodní lištu.
   if (workouts.length === 0)
     return (
-      <div className="card flex flex-col items-center gap-3 py-10 text-center">
-        <ChartIcon size={32} className="text-gray-600" />
-        <p className="font-semibold text-gray-300">Nothing to chart yet</p>
-        <p className="max-w-[16rem] text-xs leading-relaxed text-gray-500">
+      <div className="card flex flex-col items-center gap-3 py-8 text-center">
+        <ChartIcon size={32} className="text-ink3" />
+        <p className="font-semibold text-ink">Nothing to chart yet</p>
+        <p className="max-w-[16rem] text-xs leading-relaxed text-ink2">
           Volume per session and weekly frequency show up here after your first finished workout.
         </p>
-        <button onClick={() => navigate('/dashboard')} className="btn-primary mt-1 px-5 text-sm">
+        <button onClick={() => navigate('/dashboard')} className="btn-primary mt-1 px-4 text-sm">
           Start a workout
         </button>
       </div>
@@ -110,7 +110,7 @@ export default function ProgressCharts() {
   const totalXp = workouts.reduce((s, w) => s + (Number(w.xp_earned) || 0), 0)
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Souhrn */}
       <section className="grid grid-cols-3 gap-3">
         <Mini icon={<DumbbellIcon size={16} />} label="Workouts" value={workouts.length} />
@@ -120,7 +120,7 @@ export default function ProgressCharts() {
 
       {/* Graf objemu */}
       <section className="card">
-        <h3 className="mb-3 text-sm font-semibold text-white">
+        <h3 className="mb-3 text-sm font-semibold text-ink">
           Volume per workout (kg)
         </h3>
         <ResponsiveContainer width="100%" height={200}>
@@ -146,7 +146,7 @@ export default function ProgressCharts() {
 
       {/* Graf frekvence */}
       <section className="card">
-        <h3 className="mb-3 text-sm font-semibold text-white">
+        <h3 className="mb-3 text-sm font-semibold text-ink">
           Workouts per week
         </h3>
         <ResponsiveContainer width="100%" height={180}>
@@ -174,8 +174,8 @@ function Mini({ icon, label, value, gold }) {
   return (
     <div className="card flex flex-col items-center gap-1 py-3 text-center">
       <span className={gold ? 'text-gold' : 'text-accent'}>{icon}</span>
-      <p className={`text-lg font-bold leading-none ${gold ? 'text-gold' : 'text-white'}`}>{value}</p>
-      <p className="text-[0.65rem] text-gray-500">{label}</p>
+      <p className={`text-lg font-bold leading-none ${gold ? 'text-gold' : 'text-ink'}`}>{value}</p>
+      <p className="text-xs text-ink2">{label}</p>
     </div>
   )
 }

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Grind Fit: три направления редизайна</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;700;800&family=Sofia+Sans+Condensed:wght@500;700;800&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;700&family=Unbounded:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #e9e7e2; color: #18181a; padding: 32px; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  .lead { color: #55555a; max-width: 900px; margin-bottom: 32px; }
+  section.dir { margin-bottom: 56px; }
+  section.dir h2 { font-size: 22px; }
+  .meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 24px; max-width: 1240px; margin: 8px 0 20px; color: #3b3b40; font-size: 13.5px; }
+  .meta b { color: #18181a; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 3px; border: 1px solid #0002; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; }
+  .cap { font-size: 12px; color: #55555a; margin: 0 0 6px 4px; }
+
+  /* ---------- телефон ---------- */
+  .phone { width: 300px; height: 640px; border-radius: 34px; overflow: hidden; position: relative; background: var(--bg); color: var(--text); border: 6px solid #111; display: flex; flex-direction: column; }
+  .phone .scr { flex: 1; padding: 18px 16px 0; overflow: hidden; display: flex; flex-direction: column; }
+  .phone .dock { padding: 12px 16px 18px; background: var(--bg); }
+  .sec { color: var(--text2); }
+  .num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+  .btn { display: flex; align-items: center; justify-content: center; height: 56px; width: 100%; border: 0; background: var(--accent); color: var(--on-accent); font: 700 18px var(--ui); border-radius: var(--r2); letter-spacing: var(--btn-ls, 0); text-transform: var(--btn-tt, none); }
+  .ghost { display: flex; align-items: center; justify-content: center; height: 44px; border: 1.5px solid var(--line); border-radius: var(--r2); font: 600 15px var(--ui); color: var(--text); }
+  .surface { background: var(--surface); border-radius: var(--r3); }
+  .hair { border-top: 1px solid var(--line); }
+
+  /* ================= 1. ЖЕЛЕЗО ================= */
+  .iron { --ui: system-ui, -apple-system, "Segoe UI", sans-serif; --num: "Sofia Sans Extra Condensed", sans-serif; --r1: 6px; --r2: 12px; --r3: 18px; }
+  .iron.dark { --bg: #121315; --surface: #1c1e21; --raised: #272a2e; --text: #f3f1ec; --text2: #a3a39e; --line: #2f3236; --accent: #ff5a2e; --on-accent: #1a0a04; --ok: #5fd08a; --pr: #f2c14e; }
+  .iron.light { --bg: #f1efe9; --surface: #ffffff; --raised: #ffffff; --text: #17181a; --text2: #5d5e61; --line: #d9d6cd; --accent: #d93a12; --on-accent: #ffffff; --ok: #177a45; --pr: #8a6100; }
+  .iron .h { font: 800 40px/0.95 var(--num); letter-spacing: .01em; text-transform: uppercase; }
+  .iron .big { font: 800 72px/0.85 var(--num); }
+  .iron .lbl { font: 600 13px var(--ui); color: var(--text2); }
+  /* гриф с блинами: что повесить на одну сторону */
+  .bar { display: flex; align-items: center; height: 46px; }
+  .bar .sleeve { height: 8px; flex: 1; background: var(--text2); opacity: .55; border-radius: 2px; }
+  .bar .collar { width: 8px; height: 18px; background: var(--text2); border-radius: 2px; }
+  .pl { width: 11px; margin-right: 2px; border-radius: 3px; display: block; }
+  .p25 { height: 46px; background: #d6362b; } .p20 { height: 46px; background: #2e62c9; } .p15 { height: 40px; background: #e5b62a; }
+  .p10 { height: 34px; background: #2f9a55; } .p5 { height: 26px; background: #f2f2f2; border: 1px solid #0003; } .p2 { height: 20px; background: #3a3d42; border: 1px solid #fff3; width: 8px; } .p1 { height: 16px; background: #b9bcc1; width: 6px; }
+  .iron .setrow { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; height: 36px; font: 600 15px var(--ui); border-top: 1px solid var(--line); }
+  .iron .setrow .v { font: 700 24px var(--num); }
+  .iron .tick { width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: var(--bg); display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+
+  /* ================= 2. ЖУРНАЛ ================= */
+  .book { --ui: "PT Serif", Georgia, serif; --num: "JetBrains Mono", ui-monospace, monospace; --r1: 2px; --r2: 4px; --r3: 6px; --btn-ls: .02em; }
+  .book.light { --bg: #f4efe2; --surface: #fbf8ef; --text: #1d2433; --text2: #5c6170; --line: #cfc7b3; --accent: #1f3f8f; --on-accent: #ffffff; --ok: #1f6b3a; --pr: #9a2a1b; }
+  .book.dark { --bg: #171a1f; --surface: #1f232a; --text: #ece7d9; --text2: #a09d92; --line: #343944; --accent: #8fb0ff; --on-accent: #0c1530; --ok: #7fd09a; --pr: #ff9a7f; }
+  .book .scr { background-image: repeating-linear-gradient(transparent 0 35px, var(--line) 35px 36px); background-position: 0 14px; }
+  .book .h { font: 700 28px/36px var(--ui); }
+  .book .big { font: 700 54px/72px var(--num); letter-spacing: -.04em; }
+  .book .lbl { font: italic 400 14px/36px var(--ui); color: var(--text2); }
+  .book .line { height: 36px; display: flex; align-items: center; justify-content: space-between; font: 400 15px var(--ui); }
+  .book .line .v { font: 700 16px var(--num); }
+  .tally { display: inline-flex; gap: 5px; align-items: center; height: 24px; }
+  .tally i { width: 2.5px; height: 22px; background: var(--text); transform: rotate(8deg); border-radius: 2px; }
+  .tally i.todo { background: var(--line); }
+  .book .margin { position: absolute; left: 40px; top: 0; bottom: 0; width: 1px; background: var(--pr); opacity: .35; }
+
+  /* ================= 3. ТАБЛО ================= */
+  .board { --ui: "Sofia Sans Condensed", system-ui, sans-serif; --num: "Unbounded", sans-serif; --r1: 10px; --r2: 28px; --r3: 28px; --btn-tt: uppercase; --btn-ls: .04em; }
+  .board.dark { --bg: #000000; --surface: #121212; --text: #ffffff; --text2: #9a9a9a; --line: #2a2a2a; --accent: #d4ff3a; --on-accent: #0b0f00; --ok: #ffffff; --pr: #d4ff3a; }
+  .board.light { --bg: #ffffff; --surface: #f0f0ee; --text: #000000; --text2: #5a5a5a; --line: #d6d6d2; --accent: #0a0a0a; --on-accent: #d4ff3a; --ok: #0a0a0a; --pr: #5a7a00; }
+  .board .h { font: 800 30px/1 var(--num); letter-spacing: -.03em; }
+  .board .big { font: 800 60px/1 var(--num); letter-spacing: -.05em; }
+  .board .lbl { font: 700 14px var(--ui); color: var(--text2); text-transform: uppercase; letter-spacing: .06em; }
+  .lights { display: flex; gap: 8px; }
+  .lights i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); }
+  .lights i.on { background: var(--ok); border-color: var(--ok); }
+  .lights i.now { border-color: var(--accent); box-shadow: inset 0 0 0 4px var(--bg), inset 0 0 0 14px var(--accent); }
+  .board .pillrow { display: flex; justify-content: space-between; align-items: center; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--surface); font: 700 16px var(--ui); margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>Grind Fit: три направления</h1>
+<p class="lead">Каждое показано на главном экране и на экране тренировки, в тёмной и светлой теме. Упражнения и веса настоящие (жим над головой 35 кг на 8, прошлый раз 35×8). Направления отличаются характером, а не цветом.</p>
+
+<!-- =================================================== 1 -->
+<section class="dir">
+  <h2>1. Железо</h2>
+  <div class="meta">
+    <div><b>Идея:</b> приложение как стойка с блинами: матовый металл, мел, крупные штампованные цифры.</div>
+    <div><b>Шрифты:</b> системный для текста, Sofia Sans Extra Condensed для цифр и заголовков (есть кириллица).</div>
+    <div><b>Форма:</b> срезанные, «точёные» радиусы 6 / 12 / 18, плоские поверхности, тени только у шторок.</div>
+    <div><b>Тёмная:</b> <span class="sw" style="background:#121315"></span>#121315 <span class="sw" style="background:#1c1e21"></span>#1C1E21 <span class="sw" style="background:#f3f1ec"></span>#F3F1EC <span class="sw" style="background:#ff5a2e"></span>#FF5A2E</div>
+    <div><b>Светлая:</b> <span class="sw" style="background:#f1efe9"></span>#F1EFE9 <span class="sw" style="background:#fff"></span>#FFFFFF <span class="sw" style="background:#17181a"></span>#17181A <span class="sw" style="background:#d93a12"></span>#D93A12</div>
+    <div><b>Движение:</b> тяжёлое и короткое, без отскока: блин «садится» на гриф за 200 мс.</div>
+    <div style="grid-column: span 3"><b>Деталь:</b> гриф с блинами. Рядом с весом подхода нарисовано, что повесить на одну сторону, в цветах настоящих блинов (25 красный, 20 синий, 15 жёлтый, 10 зелёный). Не нужно считать в уме между подходами. Тот же гриф показывает прогресс недели на главном.</div>
+  </div>
+  <div class="row" id="iron"></div>
+</section>
+
+<!-- =================================================== 2 -->
+<section class="dir">
+  <h2>2. Журнал</h2>
+  <div class="meta">
+    <div><b>Идея:</b> бумажный дневник тренировок: линованная страница, чернила, записи строками.</div>
+    <div><b>Шрифты:</b> PT Serif для текста и заголовков, JetBrains Mono для цифр (оба с кириллицей).</div>
+    <div><b>Форма:</b> почти прямые углы 2 / 4 / 6, волосяные линии вместо карточек.</div>
+    <div><b>Светлая:</b> <span class="sw" style="background:#f4efe2"></span>#F4EFE2 <span class="sw" style="background:#fbf8ef"></span>#FBF8EF <span class="sw" style="background:#1d2433"></span>#1D2433 <span class="sw" style="background:#1f3f8f"></span>#1F3F8F</div>
+    <div><b>Тёмная:</b> <span class="sw" style="background:#171a1f"></span>#171A1F <span class="sw" style="background:#1f232a"></span>#1F232A <span class="sw" style="background:#ece7d9"></span>#ECE7D9 <span class="sw" style="background:#8fb0ff"></span>#8FB0FF</div>
+    <div><b>Движение:</b> спокойное: строка «дописывается» слева направо за 250 мс.</div>
+    <div style="grid-column: span 3"><b>Деталь:</b> счёт подходов палочками, как на полях тетради. Сделанные подходы видны одним взглядом без цифр; вся тренировка читается как страница журнала.</div>
+  </div>
+  <div class="row" id="book"></div>
+</section>
+
+<!-- =================================================== 3 -->
+<section class="dir">
+  <h2>3. Табло</h2>
+  <div class="meta">
+    <div><b>Идея:</b> соревновательное табло: чёрное поле, огромные широкие цифры, один сигнальный цвет.</div>
+    <div><b>Шрифты:</b> Unbounded для цифр и заголовков, Sofia Sans Condensed для текста (оба с кириллицей).</div>
+    <div><b>Форма:</b> капсулы, радиусы 10 / 28, никаких рамок.</div>
+    <div><b>Тёмная:</b> <span class="sw" style="background:#000"></span>#000000 <span class="sw" style="background:#121212"></span>#121212 <span class="sw" style="background:#fff"></span>#FFFFFF <span class="sw" style="background:#d4ff3a"></span>#D4FF3A</div>
+    <div><b>Светлая:</b> <span class="sw" style="background:#fff"></span>#FFFFFF <span class="sw" style="background:#f0f0ee"></span>#F0F0EE <span class="sw" style="background:#000"></span>#000000 <span class="sw" style="background:#0a0a0a"></span>#0A0A0A + <span class="sw" style="background:#d4ff3a"></span>#D4FF3A</div>
+    <div><b>Движение:</b> резкое: цифры перещёлкиваются, как на табло, 150 мс.</div>
+    <div style="grid-column: span 3"><b>Деталь:</b> судейские огни. Подходы упражнения показаны рядом огней, как три лампы судей в пауэрлифтинге: зажёгся огонь, значит подход засчитан.</div>
+  </div>
+  <div class="row" id="board"></div>
+</section>
+
+<script>
+// ---------- общие данные макета (настоящие упражнения и веса) ----------
+const plates = '<span class="bar"><span class="collar"></span><i class="pl p5"></i><i class="pl p2"></i><span class="sleeve"></span></span>'
+
+const iron = {
+  home: `
+    <div class="lbl">Wednesday · week 3 of 4 done</div>
+    <div class="h" style="margin-top:6px">Push day</div>
+    <div class="lbl" style="margin-top:6px">5 exercises · about 55 min · last time 4,280 kg</div>
+    <div class="surface" style="margin-top:16px;padding:14px 14px 10px">
+      <div class="lbl">Opens with</div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:2px">
+        <div><div style="font:700 17px var(--ui)">Bench Press</div><div class="num" style="font:800 44px/1 var(--num)">62.5 <span style="font-size:22px;color:var(--text2)">kg × 8</span></div></div>
+        <span class="bar" style="width:96px"><span class="collar"></span><i class="pl p20"></i><i class="pl p1"></i><span class="sleeve"></span></span>
+      </div>
+    </div>
+    <div style="margin-top:16px">
+      <div class="setrow" style="grid-template-columns:1fr auto"><span>Last workout</span><span class="sec">Pull · Monday · 4,095 kg</span></div>
+      <div class="setrow" style="grid-template-columns:1fr auto"><span>Body weight</span><span class="sec">81.6 kg · in deficit</span></div>
+      <div class="setrow" style="grid-template-columns:1fr auto"><span>Streak</span><span class="sec">9 days</span></div>
+    </div>`,
+  homeDock: `<div class="btn">Start Push</div>`,
+  work: `
+    <div style="display:flex;justify-content:space-between" class="lbl"><span>Push · 24:10</span><span>Exercise 2 of 5</span></div>
+    <div class="h" style="margin-top:8px;font-size:34px">Overhead Press</div>
+    <div class="lbl" style="margin-top:4px">Last time 35 kg × 8, 8, 7</div>
+    <div class="setrow" style="margin-top:12px"><span class="tick">✓</span><span>Set 1</span><span class="v num">35 × 8</span></div>
+    <div class="surface" style="margin-top:8px;padding:12px 14px 14px">
+      <div style="display:flex;justify-content:space-between" class="lbl"><span>Set 2 of 3</span><span>each side</span></div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px">
+        <div class="big num">35<span style="font-size:26px;color:var(--text2)"> kg</span></div>
+        <span class="bar" style="width:92px">${'<span class="collar"></span><i class="pl p5"></i><i class="pl p2"></i><span class="sleeve"></span>'}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;margin-top:10px">
+        <div class="ghost">−</div><div style="text-align:center"><span class="num" style="font:800 44px/1 var(--num)">8</span> <span class="lbl">reps</span></div><div class="ghost">+</div>
+      </div>
+    </div>
+    <div class="setrow" style="margin-top:8px;opacity:.5"><span></span><span>Set 3</span><span class="v num">35 × 8</span></div>`,
+  workDock: `<div class="btn">Log set · 35 × 8</div>`,
+}
+
+const tallyDone = '<span class="tally"><i></i><i class="todo"></i><i class="todo"></i></span>'
+const book = {
+  home: `
+    <span class="margin"></span>
+    <div class="lbl">Wednesday, 23 December</div>
+    <div class="h">Today: Push</div>
+    <div class="line"><span>Bench Press</span><span class="v">62.5 × 8</span></div>
+    <div class="line"><span>Overhead Press</span><span class="v">35 × 8</span></div>
+    <div class="line"><span>Incline Dumbbell Press</span><span class="v">22 × 10</span></div>
+    <div class="line sec"><span>and 2 more</span><span></span></div>
+    <div class="line"></div>
+    <div class="lbl">Earlier</div>
+    <div class="line"><span>Mon · Pull</span><span class="v">4,095 kg</span></div>
+    <div class="line"><span>Sat · Legs</span><span class="v">7,410 kg</span></div>
+    <div class="line"><span>Body weight</span><span class="v">81.6 kg</span></div>`,
+  homeDock: `<div class="btn">Start Push</div>`,
+  work: `
+    <span class="margin"></span>
+    <div class="lbl" style="display:flex;justify-content:space-between"><span>Push, 24 min</span><span>2 of 5</span></div>
+    <div class="h">Overhead Press</div>
+    <div class="line"><span class="sec">Last time</span><span class="v">35 × 8, 8, 7</span></div>
+    <div class="line"><span>Sets ${tallyDone}</span><span class="v">1 of 3</span></div>
+    <div class="line"><span>1.</span><span class="v">35 × 8 ✓</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;height:72px">
+      <span>2.</span><span class="big num">35<span style="font-size:22px"> × </span>8</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;height:72px;align-items:center">
+      <div class="ghost">− 2.5 kg +</div><div class="ghost">− rep +</div>
+    </div>
+    <div class="line sec"><span>3.</span><span class="v">35 × 8</span></div>`,
+  workDock: `<div class="btn">Write down set 2</div>`,
+}
+
+const board = {
+  home: `
+    <div class="lbl">Wed · next up</div>
+    <div class="h" style="margin-top:10px;font-size:54px">PUSH</div>
+    <div style="margin-top:10px;font:500 17px var(--ui)" class="sec">5 exercises · 55 min</div>
+    <div class="pillrow" style="margin-top:20px"><span>Bench Press</span><span class="num" style="font-size:14px">62.5×8</span></div>
+    <div class="pillrow"><span>Overhead Press</span><span class="num" style="font-size:14px">35×8</span></div>
+    <div class="pillrow"><span>Incline DB Press</span><span class="num" style="font-size:14px">22×10</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:22px">
+      <div><div class="lbl">Streak</div><div class="num" style="font:800 26px var(--num)">9</div></div>
+      <div><div class="lbl">Week</div><div class="lights" style="margin-top:6px"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+      <div><div class="lbl">Weight</div><div class="num" style="font:800 26px var(--num)">81.6</div></div>
+    </div>`,
+  homeDock: `<div class="btn">Start Push</div>`,
+  work: `
+    <div class="lbl" style="display:flex;justify-content:space-between"><span>Push · 24:10</span><span>2 / 5</span></div>
+    <div class="h" style="margin-top:10px">Overhead Press</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+      <div class="lights"><i class="on"></i><i class="now"></i><i></i></div><div class="lbl">Set 2 of 3</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px">
+      <div class="surface" style="padding:14px 12px;text-align:center"><div class="lbl">kg</div><div class="big num" style="font-size:52px;margin-top:6px">35</div></div>
+      <div class="surface" style="padding:14px 12px;text-align:center"><div class="lbl">reps</div><div class="big num" style="font-size:52px;margin-top:6px">8</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-top:8px">
+      <div class="ghost">−2.5</div><div class="ghost">+2.5</div><div class="ghost">−1</div><div class="ghost">+1</div>
+    </div>
+    <div class="pillrow" style="margin-top:16px"><span class="sec">Last time</span><span class="num" style="font-size:14px">35×8 · 8 · 7</span></div>`,
+  workDock: `<div class="btn">Log set</div>`,
+}
+
+function frames(cls, d, order) {
+  const out = []
+  for (const theme of order) {
+    for (const [scr, dock, cap] of [[d.home, d.homeDock, 'главный'], [d.work, d.workDock, 'тренировка']]) {
+      out.push(`<div><p class="cap">${theme === 'dark' ? 'Тёмная' : 'Светлая'} · ${cap}</p><div class="phone ${cls} ${theme}"><div class="scr" style="position:relative">${scr}</div><div class="dock">${dock}</div></div></div>`)
+    }
+  }
+  return out.join('')
+}
+document.getElementById('iron').innerHTML = frames('iron', iron, ['dark', 'light'])
+document.getElementById('book').innerHTML = frames('book', book, ['light', 'dark'])
+document.getElementById('board').innerHTML = frames('board', board, ['dark', 'light'])
+</script>
+</body>
+</html>

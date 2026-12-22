@@ -115,10 +115,10 @@ export default function Tutorial() {
       />
 
       <div className="relative flex items-center justify-between px-6 pt-6">
-        <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <span className="text-xs font-semibold text-ink2">
           How Grind works · {step + 1}/{STEPS.length}
         </span>
-        <button onClick={close} className="px-2 py-1 text-sm text-gray-500 active:scale-95">
+        <button onClick={close} className="px-2 py-1 text-sm text-ink2 active:scale-95">
           Skip
         </button>
       </div>
@@ -131,11 +131,11 @@ export default function Tutorial() {
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-line bg-card">
           <Gl name={s.glyph} size={28} />
         </div>
-        <h1 className="text-3xl font-black leading-tight tracking-tight text-white">{s.title}</h1>
-        <p className="mt-2 text-gray-400">{s.text}</p>
+        <h1 className="text-3xl font-black leading-tight tracking-tight text-ink">{s.title}</h1>
+        <p className="mt-2 text-ink2">{s.text}</p>
       </div>
 
-      <div className="relative space-y-4 p-6 pb-10">
+      <div className="relative space-y-4 p-6 pb-8">
         <div className="flex items-center justify-center gap-2">
           {STEPS.map((_, i) => (
             <button
@@ -154,7 +154,7 @@ export default function Tutorial() {
           {step > 0 && (
             <button
               onClick={() => setStep(step - 1)}
-              className="rounded-2xl border border-line px-5 py-3 font-semibold text-gray-300 active:scale-95"
+              className="rounded-2xl border border-line px-4 py-3 font-semibold text-ink active:scale-95"
             >
               Back
             </button>
@@ -182,16 +182,16 @@ function Frame({ children }) {
 function PreviewNextUp() {
   return (
     <Frame>
-      <p className="text-[0.65rem] font-bold uppercase tracking-wide text-gray-500">Next up</p>
+      <p className="text-xs font-bold text-ink2">Next up</p>
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-line">
           <Gl name="barbell" size={24} />
         </span>
         <div className="flex-1">
-          <p className="font-extrabold text-white">Push</p>
-          <p className="text-xs text-gray-500">6 exercises · 18 sets</p>
+          <p className="font-extrabold text-ink">Push</p>
+          <p className="text-xs text-ink2">6 exercises · 18 sets</p>
         </div>
-        <span className="rounded-xl px-4 py-2 text-sm font-bold text-bg" style={{ background: accent(1) }}>
+        <span className="rounded-xl px-4 py-2 text-sm font-bold text-onAccent" style={{ background: accent(1) }}>
           Start
         </span>
       </div>
@@ -206,14 +206,14 @@ function ExerciseLine({ name, sub, arrows, highlight }) {
       style={{ borderColor: highlight ? accent(0.7) : 'rgb(var(--color-line))', background: highlight ? accent(0.08) : undefined }}
     >
       {arrows && (
-        <span className="flex flex-col text-gray-500">
+        <span className="flex flex-col text-ink2">
           <ChevronRight size={12} className="-rotate-90" />
           <ChevronRight size={12} className="rotate-90" />
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-white">{name}</p>
-        {sub && <p className="text-[11px] text-gray-500">{sub}</p>}
+        <p className="truncate text-sm font-semibold text-ink">{name}</p>
+        {sub && <p className="text-xs text-ink2">{sub}</p>}
       </div>
     </div>
   )
@@ -223,12 +223,12 @@ function PreviewSplit() {
   return (
     <Frame>
       <div className="flex items-center justify-between">
-        <p className="font-extrabold text-white">Push / Pull / Legs</p>
-        <span className="text-xs text-gray-500">3 days</span>
+        <p className="font-extrabold text-ink">Push / Pull / Legs</p>
+        <span className="text-xs text-ink2">3 days</span>
       </div>
       <ExerciseLine name="Machine Chest Press" sub="3 sets · 8–12 reps" arrows />
       <ExerciseLine name="Pec Deck" sub="3 sets · 8–12 reps" arrows />
-      <div className="rounded-xl border border-dashed border-line py-2 text-center text-xs text-gray-400">
+      <div className="rounded-xl border border-dashed border-line py-2 text-center text-xs text-ink2">
         + Add exercise
       </div>
     </Frame>
@@ -241,11 +241,11 @@ function SetRow({ label, kg, reps, done }) {
       className="grid grid-cols-[2rem_1fr_1fr_2.5rem] items-center gap-2 rounded-xl px-1 py-1"
       style={done ? { background: 'rgb(var(--color-success) / 0.15)' } : undefined}
     >
-      <span className={`text-center text-xs font-bold ${done ? 'text-success' : 'text-gray-400'}`}>{label}</span>
-      <span className="rounded-lg border border-line py-1.5 text-center text-sm text-white">{kg}</span>
-      <span className="rounded-lg border border-line py-1.5 text-center text-sm text-white">{reps}</span>
+      <span className={`text-center text-xs font-bold ${done ? 'text-success' : 'text-ink2'}`}>{label}</span>
+      <span className="rounded-lg border border-line py-2 text-center text-sm text-ink">{kg}</span>
+      <span className="rounded-lg border border-line py-2 text-center text-sm text-ink">{reps}</span>
       <span
-        className={`flex h-8 items-center justify-center rounded-lg ${done ? 'text-black' : 'border border-line text-gray-500'}`}
+        className={`flex h-8 items-center justify-center rounded-lg ${done ? 'text-black' : 'border border-line text-ink2'}`}
         style={done ? { background: 'rgb(var(--color-success))' } : undefined}
       >
         <CheckIcon size={16} />
@@ -257,8 +257,8 @@ function SetRow({ label, kg, reps, done }) {
 function PreviewSets() {
   return (
     <Frame>
-      <p className="font-extrabold text-white">Lat Pulldown</p>
-      <div className="grid grid-cols-[2rem_1fr_1fr_2.5rem] gap-2 px-1 text-[0.6rem] font-bold uppercase tracking-wide text-gray-500">
+      <p className="font-extrabold text-ink">Lat Pulldown</p>
+      <div className="grid grid-cols-[2rem_1fr_1fr_2.5rem] gap-2 px-1 text-xs font-bold text-ink2">
         <span className="text-center">Set</span>
         <span className="text-center">kg</span>
         <span className="text-center">Reps</span>
@@ -277,9 +277,9 @@ function PreviewUnilateral() {
   return (
     <Frame>
       <div className="flex items-center gap-2">
-        <p className="flex-1 font-extrabold text-white">Single-Arm Cable Row</p>
+        <p className="flex-1 font-extrabold text-ink">Single-Arm Cable Row</p>
         <span
-          className="rounded-full border px-2 py-0.5 text-[0.6rem] font-bold uppercase"
+          className="rounded-full border px-2 py-1 text-xs font-bold"
           style={{ borderColor: accent(0.7), color: accent(1), background: accent(0.12) }}
         >
           L / R
@@ -299,7 +299,7 @@ function PreviewOrder() {
       <ExerciseLine name="Lat Pulldown" arrows />
       <ExerciseLine name="Machine Chest Press" arrows />
       <div
-        className="flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-semibold"
+        className="flex items-center justify-center gap-2 rounded-xl border py-2 text-xs font-semibold"
         style={{ borderColor: accent(0.6), color: accent(1) }}
       >
         <Gl name="save" size={13} /> Save these exercises and order to Push
@@ -316,14 +316,14 @@ function PreviewRanks() {
           <Gl name="trophy" size={26} />
         </span>
         <div className="flex-1">
-          <p className="font-extrabold text-white">+120 XP</p>
-          <p className="text-xs text-gray-500">Workout · volume · streak · PR</p>
+          <p className="font-extrabold text-ink">+120 XP</p>
+          <p className="text-xs text-ink2">Workout · volume · streak · PR</p>
         </div>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-white/10">
+      <div className="h-2 overflow-hidden rounded-full bg-ink/10">
         <div className="h-full rounded-full" style={{ width: '64%', background: accent(1) }} />
       </div>
-      <p className="text-right text-[11px] text-gray-500">64% to the next rank</p>
+      <p className="text-right text-xs text-ink2">64% to the next rank</p>
     </Frame>
   )
 }

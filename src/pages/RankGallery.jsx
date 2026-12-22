@@ -60,10 +60,10 @@ export default function RankGallery() {
   const myTier = tiers[myTierIdx]
 
   return (
-    <div className="mx-auto max-w-md p-5 pt-7">
+    <div className="mx-auto max-w-md p-4 pt-6">
       <button
         onClick={() => navigate(-1)}
-        className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
+        className="mb-3 flex items-center gap-1 text-sm text-ink2 active:scale-95"
       >
         <ChevronRight size={16} className="rotate-180" /> back
       </button>
@@ -71,7 +71,7 @@ export default function RankGallery() {
       {/* HRDINA — tmavá karta, barva tieru jen jako světlo za odznakem
           (celá karta v barvě tieru dávala hořčicovou plochu bez kontrastu). */}
       <section
-        className="card relative overflow-hidden px-5 pb-6 pt-8 text-center animate-fade-up"
+        className="card relative overflow-hidden px-4 pb-6 pt-8 text-center animate-fade-up"
         style={{ borderColor: tint(me.color, 0.45) }}
       >
         <span
@@ -79,8 +79,8 @@ export default function RankGallery() {
           className="pointer-events-none absolute left-1/2 top-8 h-56 w-56 -translate-x-1/2 rounded-full blur-2xl"
           style={{ background: `radial-gradient(circle, ${tint(me.color, 0.35)}, transparent 70%)` }}
         />
-        <p className="relative text-[11px] font-bold uppercase tracking-[0.3em] text-gray-400">Your rank</p>
-        <div className="relative mt-5 flex justify-center">
+        <p className="relative text-xs font-bold text-ink2">Your rank</p>
+        <div className="relative mt-4 flex justify-center">
           <RankBadge rank={me} size={150} showName={false} />
         </div>
         <h1 className="relative mt-6 text-3xl font-black tracking-tight" style={{ color: me.color }}>
@@ -98,7 +98,7 @@ export default function RankGallery() {
                     <span className="h-0.5 w-8" style={{ background: got ? me.color : 'rgb(var(--color-line))' }} />
                   )}
                   <span
-                    className="flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[10px] font-black"
+                    className="flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-black"
                     style={
                       isMe
                         ? { background: me.color, color: 'rgb(var(--color-bg))', boxShadow: `0 0 12px ${tint(me.color, 0.6)}` }
@@ -116,10 +116,10 @@ export default function RankGallery() {
         )}
 
         <div className="relative mt-6 text-left">
-          <div className="mb-1.5 flex items-baseline justify-between text-xs">
-            <span className="font-semibold text-white tabular-nums">{shownXp.toLocaleString('en')} XP</span>
+          <div className="mb-2 flex items-baseline justify-between text-xs">
+            <span className="font-semibold text-ink tabular-nums">{shownXp.toLocaleString('en')} XP</span>
             {info.next ? (
-              <span className="text-gray-400">
+              <span className="text-ink2">
                 <span className="font-bold text-gold tabular-nums">{info.xpToNext.toLocaleString('en')} XP</span> to{' '}
                 {info.next.name}
               </span>
@@ -140,7 +140,7 @@ export default function RankGallery() {
       </section>
 
       {/* ŽEBŘÍK TIERŮ — časová osa */}
-      <h2 className="mb-3 mt-8 text-xs font-bold uppercase tracking-[0.2em] text-gray-500">The ladder</h2>
+      <h2 className="mb-3 mt-8 text-xs font-bold text-ink2">The ladder</h2>
       <ol className="relative">
         {tiers.map((t, i) => {
           const reached = info.totalXp >= t.items[0].minXp
@@ -152,7 +152,7 @@ export default function RankGallery() {
             <li
               key={t.tier}
               ref={isMine ? myTierRef : undefined}
-              className="relative flex gap-4 pb-5 animate-fade-up"
+              className="relative flex gap-4 pb-4 animate-fade-up"
               style={{ animationDelay: `${80 + i * 40}ms` }}
             >
               {!last && (
@@ -168,7 +168,7 @@ export default function RankGallery() {
                 <RankBadge rank={isMine ? me : top} size={isMine ? 52 : 44} emblemOnly glow={isMine} dim={!reached} />
               </div>
               <div
-                className={`min-w-0 flex-1 ${isMine ? 'rounded-2xl border p-3.5' : 'pt-1'}`}
+                className={`min-w-0 flex-1 ${isMine ? 'rounded-2xl border p-4' : 'pt-1'}`}
                 style={
                   isMine
                     ? { borderColor: tint(t.color, 0.5), background: tint(t.color, 0.08), boxShadow: `0 0 22px ${tint(t.color, 0.18)}` }
@@ -176,24 +176,24 @@ export default function RankGallery() {
                 }
               >
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-extrabold tracking-wide" style={{ color: reached ? t.color : 'rgb(156 163 175)' }}>
+                  <h3 className="text-base font-extrabold" style={{ color: reached ? t.color : 'rgb(156 163 175)' }}>
                     {t.tier.toUpperCase()}
                   </h3>
                   {isMine && (
-                    <span className="rounded-full px-2 py-0.5 text-[10px] font-black" style={{ background: t.color, color: 'rgb(var(--color-bg))' }}>
+                    <span className="rounded-full px-2 py-1 text-xs font-black" style={{ background: t.color, color: 'rgb(var(--color-bg))' }}>
                       YOU
                     </span>
                   )}
                   {reached && !isMine && <CheckIcon size={15} className="text-success" />}
-                  {!reached && <LockIcon size={14} className="text-gray-500" />}
+                  {!reached && <LockIcon size={14} className="text-ink2" />}
                 </div>
-                <p className="mt-0.5 text-xs font-semibold text-gray-400">
+                <p className="mt-1 text-xs font-semibold text-ink2">
                   {reached ? `from ${t.items[0].minXp.toLocaleString('en')} XP` : `Unlocks at ${t.items[0].minXp.toLocaleString('en')} XP`}
                   {t.items.length > 1 ? ` · ${t.items.length} divisions` : ' · MAX'}
                 </p>
-                {(isMine || isNext || !reached) && <p className="mt-1 text-xs leading-snug text-gray-500">{TIER_META[t.tier]}</p>}
+                {(isMine || isNext || !reached) && <p className="mt-1 text-xs leading-snug text-ink2">{TIER_META[t.tier]}</p>}
                 {isNext && (
-                  <p className="mt-1.5 text-xs font-bold" style={{ color: t.color }}>
+                  <p className="mt-2 text-xs font-bold" style={{ color: t.color }}>
                     Next tier · {(t.items[0].minXp - info.totalXp).toLocaleString('en')} XP away
                   </p>
                 )}
@@ -204,7 +204,7 @@ export default function RankGallery() {
                       return (
                         <div key={r.name} className="flex flex-col items-center gap-1">
                           <RankBadge rank={r} size={38} emblemOnly glow={r.name === me.name} dim={!got} />
-                          <span className="text-[10px] font-bold" style={{ color: r.name === me.name ? t.color : 'rgb(107 114 128)' }}>
+                          <span className="text-xs font-bold" style={{ color: r.name === me.name ? t.color : 'rgb(107 114 128)' }}>
                             {r.division}
                           </span>
                         </div>

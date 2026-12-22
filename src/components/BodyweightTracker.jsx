@@ -90,14 +90,14 @@ export default function BodyweightTracker() {
   const first = log.length ? log[0].weight : null
   const change = current != null && first != null ? Math.round((current - first) * 10) / 10 : 0
 
-  if (loading) return <p className="text-gray-400">Loading…</p>
+  if (loading) return <p className="text-ink2">Loading…</p>
 
   return (
     <>
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Rychlé přidání */}
       <section className="card space-y-3">
-        <label className="text-sm font-medium text-gray-300">Log today’s weight (kg)</label>
+        <label className="text-sm font-medium text-ink">Log today’s weight (kg)</label>
         <div className="flex gap-2">
           <input
             className="input flex-1 text-center text-lg font-bold"
@@ -107,31 +107,31 @@ export default function BodyweightTracker() {
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
-          <button onClick={add} disabled={saving} className="btn-primary shrink-0 px-5">
+          <button onClick={add} disabled={saving} className="btn-primary shrink-0 px-4">
             {saving ? '…' : 'Add'}
           </button>
         </div>
         {error && <p className="text-sm text-red-400">{error}</p>}
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-ink2">
           One entry per day — logging again overwrites today’s value.
         </p>
       </section>
 
       {log.length === 0 ? (
-        <div className="card py-10 text-center text-gray-400">
+        <div className="card py-8 text-center text-ink2">
           <p>No entries yet.</p>
-          <p className="mt-1 text-xs text-gray-500">Log your weight and a chart appears!</p>
+          <p className="mt-1 text-xs text-ink2">Log your weight and a chart appears!</p>
         </div>
       ) : (
         <>
           {/* Souhrn */}
           <section className="grid grid-cols-2 gap-3">
             <div className="card text-center">
-              <p className="text-xs uppercase tracking-wide text-gray-500">Current</p>
-              <p className="text-2xl font-bold text-white">{current} kg</p>
+              <p className="text-xs text-ink2">Current</p>
+              <p className="text-2xl font-bold text-ink">{current} kg</p>
             </div>
             <div className="card text-center">
-              <p className="text-xs uppercase tracking-wide text-gray-500">Total change</p>
+              <p className="text-xs text-ink2">Total change</p>
               <p
                 className="text-2xl font-bold"
                 style={{ color: change > 0 ? '#f59e0b' : change < 0 ? '#34d399' : '#fff' }}
@@ -144,7 +144,7 @@ export default function BodyweightTracker() {
 
           {/* Graf */}
           <section className="card">
-            <h3 className="mb-3 text-sm font-semibold text-white">Weight over time</h3>
+            <h3 className="mb-3 text-sm font-semibold text-ink">Weight over time</h3>
             <ResponsiveContainer width="100%" height={220}>
               <AreaChart data={chartData} margin={{ top: 5, right: 6, left: -8, bottom: 0 }}>
                 <defs>
@@ -181,20 +181,20 @@ export default function BodyweightTracker() {
 
           {/* Seznam záznamů (nejnovější první) */}
           <section className="space-y-2">
-            <h3 className="text-sm font-semibold text-white">Entries</h3>
+            <h3 className="text-sm font-semibold text-ink">Entries</h3>
             {[...log].reverse().map((e) => (
               <div
                 key={e.date}
-                className="card flex items-center justify-between py-2.5"
+                className="card flex items-center justify-between py-3"
               >
-                <span className="text-sm text-gray-400">
+                <span className="text-sm text-ink2">
                   {new Date(e.date).toLocaleDateString('en')}
                 </span>
                 <span className="flex items-center gap-3">
-                  <span className="font-semibold text-white">{e.weight} kg</span>
+                  <span className="font-semibold text-ink">{e.weight} kg</span>
                   <button
                     onClick={() => setAskDelete(e.date)}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 hover:text-red-400"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg text-ink2 hover:text-red-400"
                     aria-label="Delete entry"
                   >
                     <TrashIcon size={15} />
