@@ -1,9 +1,8 @@
-// Úvodní obrazovka — první, co člověk po zapnutí vidí. Celoobrazovková,
-// bez spodní lišty. Stavěná podle toho, jak to dělají Hevy, Strong a
-// LiftOff: pozdrav s rankem → týden a streak → HLAVNÍ AKCE „další trénink"
-// jedním ťuknutím → pár čísel → poslední trénink → vstup do celého Tréninku.
-// Dřív tu byla jen obří dlaždice „Training", která vedla na další
-// obrazovku — půl displeje na to, aby řekla „jdi jinam".
+// Úvodní obrazovka. Odpovídá na jedinou otázku: „co mám dnes dělat?"
+// Nahoře další trénink s jedním hlavním tlačítkem, pod ním to, co pomáhá
+// se rozhodnout (týden, poslední trénink, váha), a nic dalšího.
+// Dřív tu byla řada stejně velkých karet a obrazovka neměla spodní lištu,
+// takže do historie vedla cesta přes další obrazovku.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -15,25 +14,17 @@ import {
   getSplitPrefs,
   allSplits,
   pickActiveSplit,
+  getLastPerformance,
+  loadDraft,
 } from '../lib/backend'
 import { DEFAULT_ROUTINES, routineTint } from '../lib/routines'
 import { pickNextRoutine } from '../lib/splits'
 import { isOwner } from '../lib/owner'
 import { getRank } from '../lib/ranks'
-import { useTapLaunch } from '../lib/useTapLaunch'
-import { useCountUp } from '../lib/useCountUp'
 import RankBadge from '../components/RankBadge'
-import { Gl, RoutineGlyph } from '../components/glyphs'
+import BottomNav from '../components/BottomNav'
 import { haptic } from '../lib/native'
-import {
-  ChevronRight,
-  FlameIcon,
-  PlayIcon,
-  PlusIcon,
-  CheckIcon,
-  ChartIcon,
-  TrophyIcon,
-} from '../components/icons'
+import { ChevronRight, CheckIcon } from '../components/icons'
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -76,34 +67,33 @@ export default function Home() {
   const { user } = useAuth()
   const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const owner = isOwner(user)
-  const [data, setData] = useState(null) // { profile, workouts, splits }
+  const [data, setData] = useState(null) // { profile, workouts, splits, prev }
+  // Rozdělaný trénink leží jen v telefonu — čte se hned, bez čekání na síť.
+  const [draft] = useState(() => (userId ? loadDraft(userId) : null))
 
   useEffect(() => {
     if (!userId) return
-    Promise.all([getProfile(userId), listWorkouts(userId), listSplits(userId)]).then(([p, w, s]) => {
-      const list = w.data || []
-      // Počítá se tady, ne v renderu: Date.now() v renderu by dával při
-      // každém překreslení jiný výsledek (a lint to právem hlídá).
-      const weekAgo = Date.now() - 7 * 86400000
-      setData({
-        profile: p.data || {},
-        workouts: list,
-        splits: s.data || [],
-        thisWeekCount: list.filter((x) => new Date(x.finished_at) >= weekAgo).length,
-      })
-    })
+    Promise.all([getProfile(userId), listWorkouts(userId), listSplits(userId), getLastPerformance(userId)]).then(
+      ([p, w, s, prev]) => {
+        setData({
+          profile: p.data || {},
+          workouts: w.data || [],
+          splits: s.data || [],
+          prev: prev || {},
+        })
+      }
+    )
   }, [userId])
 
   const profile = data?.profile || {}
   const workouts = data?.workouts || []
   const rankInfo = getRank(profile.total_xp ?? 0)
-  const streak = useCountUp(profile.current_streak ?? 0)
-  const toNext = useCountUp(rankInfo.xpToNext)
 
   const week = thisWeek()
   const trainedDays = new Set(workouts.map((w) => new Date(w.finished_at).toDateString()))
-  const thisWeekCount = data?.thisWeekCount ?? 0
+  const weekCount = week.filter((d) => trainedDays.has(d.key)).length
   const last = workouts[0]
+  const streakDays = profile.current_streak ?? 0
 
   // „Next up" jde z aktivního splitu (volí se v Tréninku). Bez volby je
   // aktivní první split — u majitele Upper/Lower, dokud ho nesmaže.
@@ -122,246 +112,192 @@ export default function Home() {
   // Aktivní split bez cviků se má doplnit, ne zakládat vedle něj další.
   const fillActive = active && !next ? (active.builtin ? '/split/builtin' : `/split/${active.id}`) : null
 
-  // Postupný nástup bloků — krátký, ať se dá hned ťuknout.
-  const rise = (i) => ({ animation: `fadeUp 0.38s ${i * 60}ms both` })
+  const draftSets = draft ? draft.exercises.reduce((n, ex) => n + ex.sets.length, 0) : 0
+  const draftDone = draft ? draft.exercises.reduce((n, ex) => n + ex.sets.filter((x) => x.done).length, 0) : 0
+
+  const start = (routine) => {
+    haptic('medium')
+    navigate('/workout/active', routine ? { state: { routine } } : undefined)
+  }
 
   return (
-    // Výška minus pruh pod hodinkami — ten už odsadil #root, jinak by
-    // úvodní obrazovka šla o kousek rolovat.
-    <div className="relative mx-auto flex min-h-[calc(100dvh-env(safe-area-inset-top))] max-w-md flex-col gap-6 overflow-hidden px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-6">
-      {/* Ambientní záře v barvě aktuálního tématu */}
-      <div
-        className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full blur-3xl"
-        style={{ background: 'rgb(var(--color-accent) / 0.16)' }}
-      />
-
-      {/* 1) Pozdrav + mini rank */}
-      <header className="relative flex items-center justify-between gap-3" style={rise(0)}>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-ink2">
-            {greeting()} · {new Date().toLocaleDateString('en', { weekday: 'long' })}
-          </p>
-          <h1 className="truncate text-2xl font-extrabold tracking-tight text-gradient">
-            {profile.username || user?.username || 'Lifter'}
-          </h1>
-        </div>
+    <div className="mx-auto max-w-md px-4 pt-6 pb-[calc(112px+env(safe-area-inset-bottom))]">
+      {/* Pozdrav + rank. Rank je tu malý: je to odměna, ne úkol dne. */}
+      <header className="flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-sm text-ink2">
+          {greeting()}, <span className="font-semibold text-ink">{profile.username || user?.username || 'lifter'}</span>
+        </p>
         <button
           onClick={() => navigate('/ranks')}
-          className="tap flex shrink-0 items-center gap-2 rounded-full border border-line bg-card py-1 pl-1 pr-3"
-          aria-label={`Rank ${rankInfo.current.name}`}
+          className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl pl-1 pr-2 active:bg-raised"
+          aria-label={`Your rank: ${rankInfo.current.name}. Open ranks.`}
         >
-          <RankBadge rank={rankInfo.current} size={34} emblemOnly />
-          <span className="text-xs font-bold text-ink">{rankInfo.current.name}</span>
+          <RankBadge rank={rankInfo.current} size={30} emblemOnly />
+          <span className="text-sm font-semibold text-ink">{rankInfo.current.name}</span>
         </button>
       </header>
 
-      {/* 2) Týden + streak — vyplní prázdno daty, která appka má */}
-      <section className="card edge-light relative" style={rise(1)}>
-        <div className="flex items-center justify-between">
-          <p className="flex items-center gap-2 text-sm font-bold text-ink">
-            <FlameIcon size={16} className="text-accent" />
-            <span className="tabular-nums">{streak}</span>
-            {(profile.current_streak ?? 0) === 1 ? 'day' : 'days'} streak
+      {/* HLAVNÍ BLOK — co dělat dnes. Jediné akcentové tlačítko obrazovky. */}
+      <section className="mt-4" aria-label="Today">
+        {!data && !draft ? (
+          // Kostra stejné výšky jako obsah, ať po načtení nic neposkočí.
+          <div className="h-[260px]" aria-hidden="true" />
+        ) : draft ? (
+          <>
+            <p className="text-sm font-semibold text-ink2">Workout in progress</p>
+            <h1 className="mt-1 break-words text-5xl uppercase text-ink">{draft.name || 'Workout'}</h1>
+            <p className="mt-2 text-base text-ink2 tabular-nums">
+              {draftDone} of {draftSets} sets done · started {relativeDay(draft.started_at).toLowerCase()}
+            </p>
+            <button onClick={() => start()} className="btn-primary mt-6 w-full">
+              Continue workout
+            </button>
+          </>
+        ) : next ? (
+          <NextUp routine={next} prev={data.prev} onStart={() => start(next)} />
+        ) : (
+          <>
+            <p className="text-sm font-semibold text-ink2">{fillActive ? 'Your plan is empty' : 'No plan yet'}</p>
+            <h1 className="mt-1 break-words text-5xl uppercase text-ink">
+              {fillActive ? `Fill ${active.name}` : 'Build your split'}
+            </h1>
+            <p className="mt-2 text-base text-ink2">
+              {fillActive
+                ? 'Add exercises to its days and the next workout will be waiting here.'
+                : 'Name your training days and pick exercises once. After that, starting a workout is one tap.'}
+            </p>
+            <button onClick={() => navigate(fillActive || '/split/new')} className="btn-primary mt-6 w-full">
+              {fillActive ? 'Add exercises' : 'Create a split'}
+            </button>
+          </>
+        )}
+        {data && !draft && (
+          <button onClick={() => navigate('/workout/new')} className="btn-text mt-2 w-full">
+            Start an empty workout instead
+          </button>
+        )}
+      </section>
+
+      {/* Týden: sedm značek, hotové dny vyplněné a s fajfkou (ne jen barvou). */}
+      <section className="mt-6 border-t border-line pt-4" aria-label="This week">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="sec-title">This week</h2>
+          <p className="text-sm text-ink2 tabular-nums">
+            {weekCount === 0 ? 'Nothing logged yet' : `${weekCount} ${weekCount === 1 ? 'workout' : 'workouts'}`}
+            {streakDays > 1 ? ` · ${streakDays}-day streak` : ''}
           </p>
-          <span className="text-xs text-ink2 tabular-nums">
-            best {profile.longest_streak ?? 0}
-          </span>
         </div>
-        <div className="mt-3 grid grid-cols-7 gap-2">
+        <ol className="mt-3 grid grid-cols-7 gap-1">
           {week.map((d) => {
             const done = trainedDays.has(d.key)
             return (
-              <div key={d.key} className="flex flex-col items-center gap-1">
-                <span className={`text-xs font-semibold ${d.isToday ? 'text-ink' : 'text-ink2'}`}>
+              <li key={d.key} className="flex flex-col items-center gap-1" aria-label={`${d.label}: ${done ? 'trained' : d.isToday ? 'today' : 'no workout'}`}>
+                <span
+                  className={`flex h-9 w-full items-center justify-center rounded-lg ${
+                    done ? 'bg-ink text-bg' : d.isToday ? 'border-2 border-ink' : 'border border-line'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {done && <CheckIcon size={16} />}
+                </span>
+                <span className={`text-xs ${d.isToday ? 'font-bold text-ink' : 'text-ink2'}`} aria-hidden="true">
                   {d.label}
                 </span>
-                <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-full ${
-                    done ? 'bg-accent text-onAccent' : 'border border-line'
-                  } ${d.isToday ? 'ring-2 ring-accent/40 ring-offset-2 ring-offset-card' : ''}`}
-                >
-                  {done && <CheckIcon size={14} />}
-                </span>
-              </div>
+              </li>
             )
           })}
-        </div>
+        </ol>
       </section>
 
-      {/* 3) HRDINA — další trénink jedním ťuknutím */}
-      {data && <NextUpCard routine={next} onStart={(r) => navigate('/workout/active', { state: { routine: r } })} onCreate={() => navigate(fillActive || '/split/new')} fillName={fillActive ? active.name : null} style={rise(2)} />}
-      {data && (
-        <button
-          onClick={() => navigate('/workout/new')}
-          className="-mt-2 self-center text-sm text-ink2 active:scale-95"
-          style={rise(3)}
-        >
-          or start an empty workout
-        </button>
-      )}
-
-      {/* Vstup do trackeru váhy. Tenký řádek jako „All training" dole, aby
-          nepřebíjel hlavní akci (Start) nad sebou. Data váhy se tu nenačítají —
-          rozcestník se kvůli tomu nezpomalí. */}
-      <button
-        onClick={() => navigate('/weight')}
-        className="tap flex h-12 w-full shrink-0 items-center gap-3 rounded-2xl border border-line bg-card/60 px-4 text-sm font-semibold text-ink"
-        style={rise(3)}
-      >
-        <Gl name="scale" size={18} />
-        <span className="flex-1 text-left">Weight</span>
-        <ChevronRight size={18} className="text-ink2" />
-      </button>
-
-      {/* 4) Dvě čísla */}
-      <section className="grid grid-cols-2 gap-3" style={rise(3)}>
-        <div className="card flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line text-accent">
-            <ChartIcon size={18} />
-          </span>
-          <div>
-            <p className="text-xl font-bold leading-none text-ink tabular-nums">{thisWeekCount}</p>
-            <p className="mt-1 text-xs text-ink2">This week</p>
-          </div>
+      {/* Řádky, ne karty: tři různé věci, které nepotřebují tři rámečky. */}
+      <section className="mt-6 border-t border-line">
+        {last && (
+          <button onClick={() => navigate(`/history/${last.id}`)} className="row">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-ink2">Last workout</span>
+              <span className="block truncate font-semibold text-ink">
+                {last.name} · {relativeDay(last.finished_at)}
+              </span>
+            </span>
+            {last.total_volume ? (
+              <span className="shrink-0 text-sm text-ink2 tabular-nums">
+                {Math.round(last.total_volume).toLocaleString('en')} kg
+              </span>
+            ) : null}
+            <ChevronRight size={18} className="shrink-0 text-ink3" />
+          </button>
+        )}
+        {/* Vstup do trackeru váhy. Data váhy se tu nenačítají (rozcestník se
+            kvůli nim nesmí zpomalit) — číslo je z profilu, který už máme. */}
+        <div className="row">
+          <button onClick={() => navigate('/weight')} className="min-w-0 flex-1 text-left">
+            <span className="block text-sm text-ink2">Body weight</span>
+            <span className="block truncate font-semibold text-ink tabular-nums">
+              {Number(profile.bodyweight) > 0 ? `${profile.bodyweight} kg · see trend` : 'Track it to see your trend'}
+            </span>
+          </button>
+          <button onClick={() => navigate('/weight', { state: { log: true } })} className="btn-secondary shrink-0 text-sm">
+            Log weight
+          </button>
         </div>
-        <button onClick={() => navigate('/ranks')} className="card tap tap-soft text-left">
-          <p className="text-xl font-bold leading-none text-gold tabular-nums">
-            {rankInfo.next ? toNext.toLocaleString('en') : 'Max'}
-            {rankInfo.next && <span className="ml-1 text-xs font-semibold">XP</span>}
-          </p>
-          <p className="mt-1 truncate text-xs text-ink2">
-            {rankInfo.next ? `to ${rankInfo.next.name}` : 'Top rank'}
-          </p>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
-            <div className="h-full rounded-full bg-gold" style={{ width: `${rankInfo.progress}%` }} />
-          </div>
+        <button onClick={() => navigate('/dashboard')} className="row">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm text-ink2">Plans</span>
+            <span className="block truncate font-semibold text-ink">
+              {active ? `${active.name} · splits and routines` : 'Splits and routines'}
+            </span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-ink3" />
         </button>
       </section>
 
-      {/* 5) Poslední trénink */}
-      {last && (
-        <button
-          onClick={() => navigate(`/history/${last.id}`)}
-          className="card tap tap-soft flex w-full items-center gap-3 text-left"
-          style={rise(4)}
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-gold">
-            <TrophyIcon size={18} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-ink">{last.name}</p>
-            <p className="text-xs text-ink2">
-              {relativeDay(last.finished_at)}
-              {last.total_volume ? ` · ${Math.round(last.total_volume).toLocaleString('en')} kg` : ''}
-            </p>
-          </div>
-          {last.xp_earned != null && (
-            <span className="shrink-0 text-sm font-bold text-gold tabular-nums">+{last.xp_earned} XP</span>
-          )}
-        </button>
-      )}
-
-      {/* 6) Vstup do celého Tréninku — mt-auto ho přilepí dolů, ať na
-          velkém iPhonu nevznikne díra uprostřed. */}
-      <button
-        onClick={() => navigate('/dashboard')}
-        className="tap mt-auto flex h-12 w-full items-center justify-between rounded-2xl border border-line bg-card/60 px-4 text-sm font-semibold text-ink"
-        style={rise(5)}
-      >
-        All training
-        <ChevronRight size={18} className="text-ink2" />
-      </button>
+      <BottomNav />
     </div>
   )
 }
 
-// Velká karta „Next up". Jediná plná barevná plocha na obrazovce: tlačítko
-// Start v barvě dne. Bez splitu nabídne jeho založení.
-// fillName: aktivní split existuje, jen nemá cviky → výzva ho doplnit.
-function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
-  const { launching, launch } = useTapLaunch()
-  const accent = routine?.accent || null
-  const groups = routine ? [...new Set(routine.exercises.map((e) => e.muscle_group).filter(Boolean))] : []
-  // Barva dne (modrá, červená…) nese bílé písmo; akcent tématu bývá
-  // světlý, tam patří tmavé.
-  const onAccent = accent ? 'text-ink' : 'text-onAccent'
-
+// Další trénink: název dne velkým písmem, první cviky s tím, co se zvedalo
+// minule, a jedno tlačítko. Čísla jsou skutečná (z posledního tréninku);
+// u cviku bez historie se ukáže plán sérií.
+function NextUp({ routine, prev, onStart }) {
+  const groups = [...new Set(routine.exercises.map((e) => e.muscle_group).filter(Boolean))]
+  const shown = routine.exercises.slice(0, 3)
+  const more = routine.exercises.length - shown.length
   return (
-    <button
-      onClick={() => {
-        // Start tréninku má „cvaknout" — stejné střední cuknutí jako odškrtnutí série.
-        haptic('medium')
-        launch(() => (routine ? onStart(routine) : onCreate()))
-      }}
-      className={`card tap tap-soft relative w-full overflow-hidden rounded-3xl p-6 text-left shadow-e2 ${
-        launching ? 'launching' : ''
-      }`}
-      style={{ ...style, borderColor: routineTint(accent, 0.35), ...(launching ? { animationDelay: '0ms' } : null) }}
-    >
-      <span
-        className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full blur-3xl"
-        style={{ background: routineTint(accent, 0.35) }}
-      />
-      <div className="relative flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <span className="text-xs font-bold" style={{ color: routineTint(accent, 1) }}>
-            {routine ? 'Next up' : 'Get started'}
-          </span>
-          <h2
-            className={`mt-1 text-4xl font-black tracking-tight text-ink ${routine ? 'truncate' : 'leading-tight'}`}
-          >
-            {routine ? routine.name : fillName || 'Build your split'}
-          </h2>
-          <p className="mt-1 truncate text-sm text-ink2">
-            {routine
-              ? `${routine.exercises.length} ${routine.exercises.length === 1 ? 'exercise' : 'exercises'} · ${groups.slice(0, 3).map((g) => g[0].toUpperCase() + g.slice(1)).join(', ')}`
-              : fillName
-                ? 'This split has no exercises yet'
-                : 'Name it, pick your days and exercises'}
-          </p>
-        </div>
-        {/* Ikona dne (ruka u Upper, noha u Lower, ikona vlastního splitu).
-            Bez splitu ji vynecháme — nadpis „Build your split" potřebuje
-            celou šířku, jinak se uřízne. */}
-        {routine && (
-          <span
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border"
-            style={{ borderColor: routineTint(accent, 0.35), background: routineTint(accent, 0.12) }}
-          >
-            <RoutineGlyph value={routine.emoji || 'barbell'} size={28} />
-          </span>
+    <>
+      <p className="flex items-center gap-2 text-sm font-semibold text-ink2">
+        {/* Barva dne jako tečka u popisku — poznávací znak, ne výzdoba. */}
+        {routine.accent && (
+          <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: routineTint(routine.accent, 1) }} />
         )}
-      </div>
-
-      {/* Náhled prvních cviků — jako rutina v Hevy: hned vidíš, co tě čeká. */}
-      {routine && (
-        <ul className="relative mt-4 space-y-2">
-          {routine.exercises.slice(0, 3).map((e, i) => (
-            <li key={`${e.name}-${i}`} className="flex items-center gap-3 text-sm text-ink">
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-full"
-                style={{ background: routineTint(accent, 0.9) }}
-              />
-              <span className="min-w-0 flex-1 truncate">{e.name}</span>
-              {e.sets ? (
-                <span className="shrink-0 text-xs text-ink2 tabular-nums">
-                  {e.sets} × {e.reps || '–'}
-                </span>
-              ) : null}
+        Next up
+      </p>
+      <h1 className="mt-1 break-words text-6xl uppercase text-ink">{routine.name}</h1>
+      <p className="mt-2 text-base text-ink2">
+        {routine.exercises.length} {routine.exercises.length === 1 ? 'exercise' : 'exercises'}
+        {groups.length ? ` · ${groups.slice(0, 3).join(', ')}` : ''}
+      </p>
+      <ul className="mt-4">
+        {shown.map((e, i) => {
+          const top = prev[e.name]?.sets?.[0]
+          return (
+            <li key={i} className="flex items-baseline justify-between gap-3 border-t border-line py-2">
+              <span className="min-w-0 break-words text-base text-ink">{e.name}</span>
+              <span className="shrink-0 text-sm text-ink2 tabular-nums">
+                {top ? `${top.weight} kg × ${top.reps}` : e.sets ? `${e.sets} sets` : ''}
+              </span>
             </li>
-          ))}
-          {routine.exercises.length > 3 && (
-            <li className="pl-4 text-xs text-ink2">+{routine.exercises.length - 3} more</li>
-          )}
-        </ul>
-      )}
-      <span
-        className={`relative mt-4 flex h-14 items-center justify-center gap-2 rounded-2xl text-base font-extrabold shadow-e1 ${onAccent}`}
-        style={{ background: routineTint(accent, 1) }}
-      >
-        {routine ? <PlayIcon size={18} /> : <PlusIcon size={18} />}
-        {routine ? 'Start workout' : fillName ? 'Add exercises' : 'Make new split'}
-      </span>
-    </button>
+          )
+        })}
+        {more > 0 && (
+          <li className="border-t border-line py-2 text-sm text-ink2">
+            and {more} more
+          </li>
+        )}
+      </ul>
+      <button onClick={onStart} className="btn-primary mt-4 w-full">
+        Start {routine.name}
+      </button>
+    </>
   )
 }

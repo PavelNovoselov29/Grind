@@ -1,0 +1,7 @@
+{ "base": "http://localhost:5174", "shots": [
+  { "name": "home-dark", "path": "/" },
+  { "name": "home-light", "path": "/", "theme": "chalk" },
+  { "name": "home-small", "path": "/", "w": 375, "h": 667 },
+  { "name": "home-empty", "path": "/", "seed": "empty", "theme": "chalk" },
+  { "name": "home-draft", "path": "/", "seed": "mid" }
+] }

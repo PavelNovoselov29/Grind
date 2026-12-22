@@ -1,6 +1,6 @@
-// Spodní navigační lišta (bottom tab bar) — mobilní standard, dosažitelná
-// palcem. Plovoucí glass panel s bílým neonovým nasvícením ikon. Zobrazuje
-// se jen v sekci Trénink (rozcestník a Výživa ji nemají).
+// Spodní navigační lišta — čtyři sekce a uprostřed rychlý start tréninku.
+// Plný povrch, bez skla a záře: aktivní záložku označuje barva textu,
+// tučnost A proužek nad ikonou (barva není jediný znak).
 import { NavLink, useNavigate } from 'react-router-dom'
 import { HomeIcon, HistoryIcon, ChartIcon, UserIcon, PlusIcon } from './icons'
 import { useI18n } from '../lib/i18n'
@@ -19,81 +19,45 @@ export default function BottomNav() {
     // Pozadí a linka jsou na celém <nav>, ne jen na vnitřním řádku: pruh
     // safe-area pod ním (domovská linka iPhonu, ~34 px) byl jinak průhledný,
     // obsah pod ním při scrollu projížděl a lišta vypadala, že visí ve vzduchu.
-    <nav className="glass fixed inset-x-0 bottom-0 z-20 border-t border-line pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex max-w-md items-center px-2 py-3">
-        {/* Levá skupina */}
-        <div className="flex flex-1 items-center justify-around">
-          {tabs.slice(0, 2).map((tab) => (
-            <Tab key={tab.to} to={tab.to} Icon={tab.Icon} label={t(tab.labelKey)} />
-          ))}
+    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]" aria-label="Main">
+      <div className="mx-auto grid max-w-md grid-cols-5 items-stretch px-1">
+        {tabs.slice(0, 2).map((tab) => (
+          <Tab key={tab.to} to={tab.to} Icon={tab.Icon} label={t(tab.labelKey)} />
+        ))}
+
+        {/* Prostřední akce — „+" spustí rovnou trénink (nebo vrátí do
+            rozdělaného). Není akcentová: akcent patří hlavnímu tlačítku
+            obrazovky, a dvě oranžové plochy pod sebou by se praly. */}
+        <div className="flex items-center justify-center">
+          <button
+            onClick={() => navigate('/workout/active')}
+            className="tap flex h-12 w-14 items-center justify-center rounded-xl bg-ink text-bg"
+            aria-label={t('nav.startWorkout')}
+          >
+            <PlusIcon size={26} />
+          </button>
         </div>
 
-        {/* Prostřední akce — „+" spustí rovnou aktivní trénink. */}
-        <button
-          onClick={() => navigate('/workout/active')}
-          className="group -mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-onAccent transition-transform duration-200 ease-out will-change-transform hover:scale-105 active:scale-90"
-          style={{
-            backgroundImage:
-              'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
-            boxShadow: '0 10px 28px -6px rgb(var(--color-accent) / 0.65)',
-            transitionTimingFunction: 'var(--ease-spring)',
-          }}
-          aria-label={t('nav.startWorkout')}
-        >
-          <PlusIcon
-            size={28}
-            className="transition-transform duration-300 group-hover:rotate-90"
-          />
-        </button>
-
-        {/* Pravá skupina */}
-        <div className="flex flex-1 items-center justify-around">
-          {tabs.slice(2).map((tab) => (
-            <Tab key={tab.to} to={tab.to} Icon={tab.Icon} label={t(tab.labelKey)} />
-          ))}
-        </div>
+        {tabs.slice(2).map((tab) => (
+          <Tab key={tab.to} to={tab.to} Icon={tab.Icon} label={t(tab.labelKey)} />
+        ))}
       </div>
     </nav>
   )
 }
 
-// Jedna záložka v bílém neonu — ve výchozím stavu jemná záře, aktivní tab
-// svítí naplno (silnější glow ikony i popisku).
 function Tab({ to, label, Icon }) {
   return (
-    <NavLink
-      to={to}
-      end={to === '/'}
-      className="relative flex w-16 flex-col items-center gap-1 text-xs font-semibold"
-    >
+    <NavLink to={to} end={to === '/'} className="relative flex min-h-[56px] flex-col items-center justify-center gap-1">
       {({ isActive }) => (
-        <span
-          className="flex flex-col items-center gap-1 transition-all duration-300"
-          style={{
-            color: isActive ? '#ffffff' : 'rgb(255 255 255 / 0.6)',
-            transform: isActive ? 'translateY(-2px)' : 'none',
-            filter: isActive
-              ? 'drop-shadow(0 0 6px rgb(255 255 255 / 0.95)) drop-shadow(0 0 14px rgb(255 255 255 / 0.55))'
-              : 'drop-shadow(0 0 4px rgb(255 255 255 / 0.35))',
-            textShadow: isActive
-              ? '0 0 8px rgb(255 255 255 / 0.8)'
-              : '0 0 6px rgb(255 255 255 / 0.25)',
-            transitionTimingFunction: 'var(--ease-spring)',
-          }}
-        >
-          <Icon size={22} />
-          <span>{label}</span>
-          {/* Animovaný indikátor aktivní záložky — tečka, která pružně naskočí. */}
+        <>
           <span
-            className="h-1 w-1 rounded-full bg-ink transition-all duration-300"
-            style={{
-              opacity: isActive ? 1 : 0,
-              transform: isActive ? 'scale(1)' : 'scale(0)',
-              boxShadow: '0 0 6px rgb(255 255 255 / 0.9)',
-              transitionTimingFunction: 'var(--ease-spring)',
-            }}
+            aria-hidden="true"
+            className={`absolute inset-x-4 top-0 h-[3px] rounded-b ${isActive ? 'bg-ink' : 'bg-transparent'}`}
           />
-        </span>
+          <Icon size={22} className={isActive ? 'text-ink' : 'text-ink2'} />
+          <span className={`text-xs ${isActive ? 'font-bold text-ink' : 'font-medium text-ink2'}`}>{label}</span>
+        </>
       )}
     </NavLink>
   )
