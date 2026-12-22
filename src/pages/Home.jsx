@@ -180,8 +180,8 @@ export default function Home() {
 
       {/* Týden: sedm značek, hotové dny vyplněné a s fajfkou (ne jen barvou). */}
       <section className="mt-6 border-t border-line pt-4" aria-label="This week">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="sec-title">This week</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="sec-title whitespace-nowrap">This week</h2>
           <p className="text-sm text-ink2 tabular-nums">
             {weekCount === 0 ? 'Nothing logged yet' : `${weekCount} ${weekCount === 1 ? 'workout' : 'workouts'}`}
             {streakDays > 1 ? ` · ${streakDays}-day streak` : ''}
@@ -244,7 +244,7 @@ export default function Home() {
           <span className="min-w-0 flex-1">
             <span className="block text-sm text-ink2">Plans</span>
             <span className="block truncate font-semibold text-ink">
-              {active ? `${active.name} · splits and routines` : 'Splits and routines'}
+              {active ? active.name : 'Splits and routines'}
             </span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-ink3" />

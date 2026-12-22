@@ -1,0 +1,5 @@
+{ "base": "http://localhost:5174", "shots": [
+  { "name": "big-aw", "path": "/workout/active", "seed": "mid", "fontScale": 1.35 },
+  { "name": "big-aw-small", "path": "/workout/active", "seed": "mid", "fontScale": 1.35, "w": 375, "h": 667 },
+  { "name": "big-home", "path": "/", "fontScale": 1.35, "w": 375, "h": 667, "full": true }
+] }

@@ -557,7 +557,10 @@ h1 {
     font-variant-numeric: tabular-nums;
     font-size: 3.76rem;
     line-height: 1;
-    height: 56px;
+    /* Výška roste s písmem: pevných 56 px při velkém textu (kořen 23 px)
+       číslo nahoře ořízlo. */
+    min-height: 56px;
+    height: 1.05em;
     border-radius: 8px;
     min-width: 0;
   }

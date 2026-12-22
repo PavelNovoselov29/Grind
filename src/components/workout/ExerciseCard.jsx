@@ -164,7 +164,7 @@ export default function ExerciseCard({
                       </span>
                     )}
                   </p>
-                  <button type="button" onClick={() => onHistory(j)} className="btn-text -my-2 -mr-2 text-sm tabular-nums">
+                  <button type="button" onClick={() => onHistory(j)} className="btn-text -my-2 -mr-2 shrink-0 whitespace-nowrap text-right text-sm tabular-nums">
                     {p ? `Last time ${p.weight} × ${p.reps}` : 'No earlier set'}
                   </button>
                 </div>
