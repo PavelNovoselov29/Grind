@@ -11,9 +11,11 @@
 //  čísla koukáš.
 // =============================================================
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getSetHistory, setFormReset, clearFormReset } from '../lib/backend'
 import { epley1RM } from '../lib/xp'
-import { XIcon, HistoryIcon, TrophyIcon } from './icons'
+import { XIcon, TrophyIcon } from './icons'
+import { formatDay } from '../lib/progressSummary'
 
 const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
 
@@ -95,49 +97,43 @@ export default function SetHistorySheet({
     onResetChange?.(exerciseName, null)
   }
 
-  return (
+  const now = new Date()
+
+  // Portál do <body> ze stejného důvodu jako ConfirmSheet: uvnitř
+  // .route-view by list skončil pod spodní lištou s hlavním tlačítkem.
+  return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-up"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 animate-fade-up"
       onClick={onClose}
       role="presentation"
     >
       <div
-        className="card flex w-full max-w-md flex-col overflow-hidden p-0"
-        style={{ maxHeight: '78vh' }}
+        className="sheet flex max-h-[88vh] w-full max-w-md flex-col"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={`Set history — ${exerciseName}`}
+        aria-label={`Set history: ${exerciseName}`}
       >
         {/* Hlavička */}
-        <div className="flex items-start gap-3 border-b border-line px-4 pb-3 pt-4">
-          <span className="mt-1 text-accent">
-            <HistoryIcon size={16} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-bold text-ink">{exerciseName}</p>
-            <p className="text-xs text-ink2">Set by set, newest first</p>
+        <div className="flex items-start gap-2 pl-4 pr-2 pt-4">
+          <div className="min-w-0 flex-1 pt-1">
+            <p className="break-words text-lg font-bold text-ink">{exerciseName}</p>
+            <p className="text-sm text-ink2">Set by set, newest first</p>
           </div>
-          <button
-            onClick={onClose}
-            className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink2 active:scale-90"
-            aria-label="Close"
-          >
-            <XIcon size={14} />
+          <button onClick={onClose} className="btn-icon" aria-label="Close set history">
+            <XIcon size={20} />
           </button>
         </div>
 
-        {/* Přepínač série */}
+        {/* Přepínač série: čipy, vybraný výplní i tučností. */}
         {maxSets > 1 && (
-          <div className="flex gap-2 overflow-x-auto border-b border-line px-4 py-3">
+          <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pt-3" role="group" aria-label="Set number">
             {Array.from({ length: maxSets }, (_, i) => (
               <button
                 key={i}
                 onClick={() => setSetIdx(i)}
-                className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition active:scale-95 ${
-                  i === setIdx ? 'text-black' : 'border border-line text-ink2'
-                }`}
-                style={i === setIdx ? { background: 'rgb(var(--color-accent))' } : undefined}
+                aria-pressed={i === setIdx}
+                className={`chip shrink-0 ${i === setIdx ? 'chip-on' : ''}`}
               >
                 Set {i + 1}
               </button>
@@ -145,119 +141,119 @@ export default function SetHistorySheet({
           </div>
         )}
 
-        {/* Řádky historie */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {history === null && <p className="py-6 text-center text-sm text-ink2">Loading…</p>}
+        {/* Řádky historie jako tabulka: čísla pod sebou se dají porovnat. */}
+        <div className="mt-3 min-h-0 flex-1 overflow-y-auto border-t border-line px-4">
+          {history === null && <p className="py-6 text-sm text-ink2">Loading…</p>}
 
           {history !== null && rows.length === 0 && (
-            <p className="py-6 text-center text-sm text-ink2">
-              Nothing logged in set {setIdx + 1} yet.
-            </p>
+            <p className="py-6 text-sm text-ink2">Nothing logged in set {setIdx + 1} yet.</p>
           )}
 
-          {rows.map((r, i) => {
-            const isBest = best && r === best
-            // Porovnání s nejbližším starším výskytem téže série.
-            const older = rows[i + 1]
-            const diff = older ? r.e1rm - older.e1rm : 0
-            return (
-              <div
-                key={`${r.date}-${i}`}
-                className={`flex items-center gap-3 border-b border-line/60 py-3 last:border-0 ${
-                  r.stale ? 'opacity-40' : ''
-                }`}
-              >
-                <span className="w-[4.5rem] shrink-0 text-xs text-ink2">
-                  {new Date(r.date).toLocaleDateString('en')}
-                </span>
-                <span className="flex-1 font-bold text-ink">
-                  {kg(r.weight)} <span className="text-ink2">×</span> {r.reps}
-                </span>
-                {isBest && (
-                  <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-gold">
-                    <TrophyIcon size={10} /> best
-                  </span>
-                )}
-                {!isBest && older && diff !== 0 && (
-                  <span
-                    className="shrink-0 text-xs font-bold"
-                    style={{
-                      color:
-                        diff > 0 ? 'rgb(var(--color-success))' : 'rgb(var(--color-danger) / 0.8)',
-                    }}
-                  >
-                    {diff > 0 ? '↑' : '↓'} {kg(Math.abs(diff))}
-                  </span>
-                )}
-                <span className="w-14 shrink-0 text-right text-xs text-ink2">
-                  {kg(r.e1rm)} 1RM
-                </span>
-              </div>
-            )
-          })}
+          {rows.length > 0 && (
+            <table className="w-full border-collapse tabular-nums">
+              <caption className="sr-only">
+                Set {setIdx + 1} of {exerciseName}, newest first
+              </caption>
+              <thead>
+                <tr className="text-xs text-ink2">
+                  <th scope="col" className="py-2 text-left font-medium">Date</th>
+                  <th scope="col" className="py-2 text-right font-medium">kg × reps</th>
+                  <th scope="col" className="py-2 text-right font-medium">Est. 1RM</th>
+                  <th scope="col" className="py-2 text-right font-medium">Change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => {
+                  const isBest = best && r === best
+                  // Porovnání s nejbližším starším výskytem téže série.
+                  const older = rows[i + 1]
+                  const diff = older ? r.e1rm - older.e1rm : 0
+                  return (
+                    // Série starší než form reset zůstávají čitelné, jen
+                    // vedlejší barvou a s poznámkou — průhlednost by z nich
+                    // udělala šedý text na šedém.
+                    <tr key={`${r.date}-${i}`} className={`border-t border-line ${r.stale ? 'text-ink2' : 'text-ink'}`}>
+                      <th scope="row" className="py-3 pr-2 text-left text-sm font-normal text-ink2">
+                        {formatDay(r.date, now)}
+                        {r.stale && <span className="block text-xs">before reset</span>}
+                      </th>
+                      <td className="py-3 text-right font-bold">
+                        {kg(r.weight)} × {r.reps}
+                      </td>
+                      <td className="py-3 text-right text-sm text-ink2">{kg(r.e1rm)}</td>
+                      <td className="py-3 pl-2 text-right text-sm">
+                        {isBest ? (
+                          // Rekord: značka i slovo, ne jen barva.
+                          <span className="inline-flex items-center gap-1 font-bold text-pr">
+                            <TrophyIcon size={14} aria-hidden="true" /> Best
+                          </span>
+                        ) : older && diff !== 0 && !r.stale ? (
+                          <span className={`font-semibold ${diff > 0 ? 'text-success' : 'text-danger'}`}>
+                            {diff > 0 ? '+' : '−'}
+                            {kg(Math.abs(diff))}
+                            <span className="sr-only"> kg estimated 1RM</span>
+                          </span>
+                        ) : (
+                          <span className="text-ink2" aria-hidden="true">
+                            —
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
 
         {/* Form reset */}
-        <div className="border-t border-line px-4 pb-4 pt-3">
+        <div className="border-t border-line px-4 pt-3">
           {resetAt ? (
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-accent">Form reset active</p>
-                <p className="truncate text-xs text-ink2">
-                  Counting from {new Date(resetAt).toLocaleDateString('en')}. Older sets are greyed
-                  out and ignored.
+                <p className="text-sm font-bold text-ink">Form reset is on</p>
+                <p className="text-sm text-ink2">
+                  Counting from {formatDay(resetAt, now)}. Older sets stay listed but are not compared.
                 </p>
               </div>
-              <button
-                onClick={undoReset}
-                disabled={busy}
-                className="shrink-0 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink active:scale-95 disabled:opacity-50"
-              >
+              <button onClick={undoReset} disabled={busy} className="btn-secondary shrink-0">
                 Undo
               </button>
             </div>
           ) : askReset ? (
             <div>
-              <p className="text-xs text-ink">
+              <p className="text-sm text-ink">
                 Start counting this exercise from today?
                 {best
-                  ? ` The record baseline (${kg(best.weight)} × ${best.reps}, est. ${kg(
-                      best.e1rm
-                    )} kg 1RM) is cleared.`
+                  ? ` The record baseline (${kg(best.weight)} × ${best.reps}, est. ${kg(best.e1rm)} kg 1RM) is cleared.`
                   : ' The record baseline is cleared.'}{' '}
                 Logged workouts, XP and stats stay untouched.
               </p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  onClick={doReset}
-                  disabled={busy}
-                  className="flex-1 rounded-xl py-3 text-sm font-bold text-black active:scale-[0.97] disabled:opacity-50"
-                  style={{ background: 'rgb(var(--color-accent))' }}
-                >
-                  Reset form baseline
+              <div className="mt-3 flex flex-col gap-2">
+                <button onClick={doReset} disabled={busy} className="btn-primary w-full">
+                  {busy ? 'Saving…' : 'Reset form baseline'}
                 </button>
-                <button
-                  onClick={() => setAskReset(false)}
-                  className="flex-1 rounded-xl border border-line py-3 text-sm font-semibold text-ink active:scale-[0.97]"
-                >
+                <button onClick={() => setAskReset(false)} className="btn-secondary w-full">
                   Cancel
                 </button>
               </div>
             </div>
           ) : (
-            <button
-              onClick={() => setAskReset(true)}
-              className="w-full text-left active:scale-[0.99]"
-            >
-              <p className="text-xs font-bold text-ink">Cleaned up your technique?</p>
-              <p className="text-xs leading-snug text-ink2">
-                Fewer reps at the same load is progress, not a drop. Tap to count this exercise
-                from today — history stays, only the comparison moves.
+            <>
+              <p className="text-sm font-bold text-ink">Cleaned up your technique?</p>
+              <p className="text-sm text-ink2">
+                Fewer reps at the same load is progress, not a drop. A form reset counts this exercise from today.
+                History stays, only the comparison moves.
               </p>
-            </button>
+              <button onClick={() => setAskReset(true)} className="btn-secondary mt-3 w-full">
+                Reset form baseline…
+              </button>
+            </>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

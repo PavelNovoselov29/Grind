@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { THEMES, applyTheme, getSavedTheme } from '../lib/theme'
 import { useAuth } from '../context/AuthContext'
-import { listWorkouts, getBodyweightLog, getMeasurements } from '../lib/backend'
+import { listWorkouts, getBodyweightLog, getMeasurements, listSplits, listRoutines, loadDraft } from '../lib/backend'
 import { downloadFile, workoutsToCSV, stamp } from '../lib/exportData'
 import { ChevronLeft, ChevronRight, CheckIcon } from '../components/icons'
 import { replayTutorial } from '../lib/tutorial'
@@ -41,16 +41,23 @@ export default function Settings() {
     setExporting('json')
     setExportMsg(null)
     try {
-      const [w, bw, m] = await Promise.all([
+      // Záloha má obsahovat všechno, co si člověk v appce vytvořil — dřív
+      // v ní chyběly splity, rutiny i rozdělaný trénink.
+      const [w, bw, m, sp, ro] = await Promise.all([
         listWorkouts(user.id),
         getBodyweightLog(user.id),
         getMeasurements(user.id),
+        listSplits(user.id),
+        listRoutines(user.id),
       ])
       const data = {
         exported_at: new Date().toISOString(),
         workouts: w.data || [],
         bodyweight: bw.data || [],
         measurements: m.data || [],
+        splits: sp.data || [],
+        routines: ro.data?.custom || [],
+        workout_in_progress: loadDraft(user.id),
       }
       const name = stamp('grind-export', 'json')
       downloadFile(name, JSON.stringify(data, null, 2), 'application/json')
@@ -156,7 +163,7 @@ export default function Settings() {
               <span className="block font-semibold text-ink">
                 {exporting === 'json' ? 'Exporting…' : 'Export all data (JSON)'}
               </span>
-              <span className="block text-sm text-ink2">Full backup: workouts, body weight, measurements</span>
+              <span className="block text-sm text-ink2">Full backup: workouts, plans, body weight, measurements</span>
             </span>
           </button>
           <button onClick={exportCSV} disabled={!!exporting} className="row disabled:opacity-45">

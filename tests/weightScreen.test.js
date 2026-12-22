@@ -178,6 +178,29 @@ describe('texty: čísla', () => {
     assert.equal(tx.rangeText(null), '')
   })
 
+  test('rozsah po částech: slovo, velké číslo a jednotka dají dohromady stejnou větu', () => {
+    assert.deepEqual(tx.rangeParts({ kind: 'range', lo: 300, hi: 500 }), { prefix: 'about', figure: '300\u2013500', unit: 'kcal/day' })
+    assert.deepEqual(tx.rangeParts({ kind: 'about', hi: 400 }), { prefix: 'about', figure: '400', unit: 'kcal/day' })
+    assert.deepEqual(tx.rangeParts({ kind: 'upTo', hi: 150 }), { prefix: 'up to', figure: '150', unit: 'kcal/day' })
+    assert.deepEqual(tx.rangeParts({ kind: 'within', hi: 100 }), { prefix: 'within', figure: '\u00b1100', unit: 'kcal/day' })
+    assert.equal(tx.rangeParts(null), null)
+    for (const r of [{ kind: 'range', lo: 300, hi: 500 }, { kind: 'about', hi: 400 }, { kind: 'upTo', hi: 150 }, { kind: 'within', hi: 100 }]) {
+      const p = tx.rangeParts(r)
+      assert.equal(`${p.prefix} ${p.figure} ${p.unit}`, tx.rangeText(r))
+      assert.doesNotMatch(p.figure, /NaN|undefined|-|\u2212/, 'číslo rozsahu nemá znaménko minus — směr říká slovo statusu')
+    }
+  })
+
+  test('tlačítka říkají, co se stane, a jedna akce se jmenuje všude stejně', () => {
+    assert.equal(tx.LOG_BUTTON, 'Log weight')
+    assert.equal(tx.SHEET_ADD_TITLE, 'Log weight')
+    assert.equal(tx.SAVE, 'Save weight')
+    assert.equal(tx.UPDATE, 'Update weight')
+    assert.equal(tx.DELETE, 'Delete')
+    assert.equal(tx.CANCEL, 'Cancel')
+    assert.equal(tx.RETRY, 'Try again')
+  })
+
   test('rozsah z výpočtu má vždy text (kcalRange → rangeText)', () => {
     for (const [status, balance, error] of [['deficit', -385, 0], ['deficit', -400, 100], ['deficit', -120, 110], ['surplus', 231, 8], ['maintenance', 0, 233], ['maintenance', 40, 0]]) {
       const text = tx.rangeText(wt.kcalRange(status, balance, error))
@@ -558,6 +581,42 @@ describe('graf: osa váhy', () => {
     for (const p of view.points) assert.ok(p.trend >= min && p.trend <= max, `trend ${p.trend} mimo osu ${min}–${max}`)
   })
 
+  test('trend vysoko nad vahami (po skoku dolů) se do osy vejde taky', () => {
+    const entries = [...entriesAt(range(-60, -31), () => 95), ...entriesAt(range(-29, 0), () => 84)]
+    const view = log.chartView(seriesFrom(entries), '1m', TODAY)
+    const [min, max] = view.yDomain
+    assert.ok(Math.max(...view.points.map((p) => p.trend)) > 89, 'kontrola testu: trend má být vysoko nad 84')
+    for (const p of view.points) assert.ok(p.trend > min && p.trend < max && p.weight > min && p.weight < max, `bod mimo osu ${min}–${max}`)
+  })
+
+  test('jakákoli data a období: každý bod i trend leží uvnitř osy a dílků je rozumně', () => {
+    // Malý generátor se semínkem — stejná data při každém běhu.
+    let seed = 987654321
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296)
+    let drawn = 0
+    for (let run = 0; run < 400; run++) {
+      const jumpAt = -Math.floor(rnd() * 200)
+      const jump = (rnd() - 0.5) * 60 // skok váhy: trend zůstane daleko od vah
+      const base = 60 + rnd() * 180
+      const entries = entriesAt(range(-220, 0).filter(() => rnd() < 0.6), (o) => Math.min(300, Math.max(30, Math.round((base + (o > jumpAt ? jump : 0) + (rnd() - 0.5) * 2) * 10) / 10)))
+      const series = seriesFrom(entries)
+      for (const id of ['1m', '3m', '1y', 'all']) {
+        const view = log.chartView(series, id, TODAY)
+        if (!view.points.length) continue
+        drawn++
+        const [min, max] = view.yDomain
+        assert.ok(Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > min, `osa ${min}–${max}`)
+        for (const p of view.points) {
+          assert.ok(p.weight >= min && p.weight <= max, `${id}: váha ${p.weight} mimo osu ${min}–${max}`)
+          assert.ok(p.trend >= min && p.trend <= max, `${id}: trend ${p.trend} mimo osu ${min}–${max}`)
+        }
+        assert.ok(view.yTicks.length >= 2 && view.yTicks.length <= 6, `${id}: ${view.yTicks.length} dílků`)
+        assert.ok(view.yTicks.every((t) => Number.isFinite(t)), `${id}: ${view.yTicks}`)
+      }
+    }
+    assert.ok(drawn > 1000, `nakresleno jen ${drawn} grafů`)
+  })
+
   test('stálá váha a jediný záznam: osa má výšku a bod neleží na jejím okraji', () => {
     for (const entries of [entriesAt(range(-20, 0), () => 80), entriesAt([0], () => 82.4)]) {
       const view = axisOf(entries)
@@ -650,6 +709,24 @@ describe('zdrojáky trackeru', () => {
     for (const path of [...UI, 'src/lib/weightTexts.js']) {
       assert.doesNotMatch(read(path), /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u, `${path}: emoji`)
     }
+  })
+
+  test('nový vzhled: žádné staré barvy ani velikosti v px, akcent jen na hlavním tlačítku', () => {
+    for (const path of UI) {
+      const src = code(path)
+      assert.doesNotMatch(src, /text-\[\d+px\]|fontSize: \d/, `${path}: velikost písma v px`)
+      assert.doesNotMatch(src, /\b(text|bg|border)-(white|black|gray|slate|zinc|amber|red|green)(-\d+)?(?!\/60\b)\b(?!\/)/, `${path}: barva mimo tokeny`)
+      assert.doesNotMatch(src, /text-gradient|glass|shadow-lg|backdrop-blur|transition-all/, `${path}: zakázaný styl`)
+      assert.doesNotMatch(src, /(bg|text|border|stroke|fill)-accent|--color-accent/, `${path}: akcent patří jen třídě .btn-primary`)
+    }
+    assert.match(code('src/components/WeightChart.jsx'), /rgb\(var\(--color-ink\)\)/, 'čára trendu je barvou textu')
+    assert.match(code('src/components/WeightChart.jsx'), /rgb\(var\(--color-ink3\)\)/, 'tečky dnů jsou tlumené')
+  })
+
+  test('zápis otevřený z úvodní obrazovky: příznak z navigace se hned zahodí', () => {
+    const src = code('src/pages/Weight.jsx')
+    assert.match(src, /location\.state\?\.log/)
+    assert.match(src, /navigate\(location\.pathname, \{ replace: true, state: null \}\)/)
   })
 
   test('všechna čísla výpočtu jsou pojmenované konstanty na jednom místě', () => {

@@ -1,13 +1,14 @@
-// Uvítací onboarding pro nový účet: 3 kroky (vítej → tělesná váha → cíl výživy).
-// Ukáže se jen jednou (localStorage flag). Rovnou nastaví váhu (pro ranky síly)
-// a denní kalorický cíl (spočítaný z váhy), ať appka není po registraci prázdná.
+// Uvítání nového účtu: JEDNA obrazovka (dřív tři kroky: vítej → váha → cíl).
+// Ptá se jen na tělesnou váhu a směr (cut / maintain / bulk) — z nich se
+// spočítá výchozí denní cíl kalorií. Obojí je nepovinné a jde přeskočit;
+// k prvnímu tréninku nic z toho potřeba není.
+// Ukáže se jen jednou (localStorage flag).
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { updateProfile, setNutritionGoal } from '../lib/backend'
 import { calcGoal } from '../lib/foods'
-import { DumbbellIcon, AppleIcon, TrophyIcon } from './icons'
-import { Gl } from './glyphs'
 import { notifyOnboarded } from '../lib/tutorial'
+import { useKeyboardInset } from '../lib/useKeyboardInset'
 
 function seen(userId) {
   try {
@@ -17,25 +18,39 @@ function seen(userId) {
   }
 }
 
+const MODES = [
+  ['cut', 'Lose fat'],
+  ['maintain', 'Maintain'],
+  ['bulk', 'Build muscle'],
+]
+
 export default function Onboarding() {
   const { user } = useAuth()
   const [dismissed, setDismissed] = useState(false)
-  const [step, setStep] = useState(0)
   const [weight, setWeight] = useState('')
   const [mode, setMode] = useState('maintain')
+  const keyboard = useKeyboardInset()
 
   // Vyhodnocuje se při KAŽDÉM renderu — reaguje na to, až se user (session)
   // načte. (Kdyby to bylo v useState, uzamklo by se to na null user při startu.)
   if (dismissed || !user || user.id === 'guest' || seen(user.id)) return null
 
-  function finish() {
+  // Čárka místo tečky je na evropské klávesnici běžná; bez převodu by
+  // „81,5" tiše skončilo jako neplatné číslo.
+  const w = Number(String(weight).replace(',', '.'))
+  // Stejné rozumné meze jako u trackeru váhy: překlep „815" nemá nastavit
+  // cíl 27 000 kcal.
+  const valid = w >= 20 && w <= 400
+  const goal = valid ? calcGoal(w, mode) : null
+
+  function finish(save) {
     try {
       localStorage.setItem('grind_onboarded_' + user.id, '1')
     } catch {
       /* ignore */
     }
-    const w = Number(weight)
-    if (w > 0) {
+    // „Skip" neukládá nic, ani rozepsanou váhu — přeskočit znamená přeskočit.
+    if (save && valid) {
       updateProfile(user.id, { bodyweight: w })
       setNutritionGoal(user.id, calcGoal(w, mode))
     }
@@ -44,163 +59,78 @@ export default function Onboarding() {
     notifyOnboarded()
   }
 
-  const goal = Number(weight) > 0 ? calcGoal(Number(weight), mode) : null
-
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-bg pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-      {/* Ambientní záře */}
-      <div
-        className="pointer-events-none absolute -top-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full blur-3xl"
-        style={{ background: 'rgb(var(--color-accent) / 0.2)' }}
-      />
+    <div
+      className="fixed inset-0 z-[60] overflow-y-auto bg-bg pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Set up Grind"
+      // Klávesnice na iPhonu stránku nezmenší, jen překryje: odsazení dovolí
+      // dorolovat k tlačítkům, i když je vysunutá.
+      style={keyboard ? { paddingBottom: keyboard } : undefined}
+    >
+      <form
+        className="mx-auto max-w-md px-4 pb-6 pt-8"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (valid) finish(true)
+        }}
+      >
+        <h1 className="screen-title">Welcome to Grind</h1>
+        <p className="mt-2 text-base text-ink2">
+          Optional setup before your first workout. Your body weight and goal set a starting calorie and
+          protein target.
+        </p>
 
-      {/* Krokový indikátor */}
-      <div className="relative flex items-center justify-center gap-2 pt-8">
-        {[0, 1, 2].map((s) => (
-          <span
-            key={s}
-            className="h-1.5 rounded-full transition-all"
-            style={{
-              width: s === step ? 28 : 8,
-              background: s <= step ? 'rgb(var(--color-accent))' : 'rgb(255 255 255 / 0.15)',
-            }}
-          />
-        ))}
-      </div>
+        <label htmlFor="onb-weight" className="mt-8 block text-sm font-semibold text-ink">
+          Body weight (kg)
+        </label>
+        <input
+          id="onb-weight"
+          className="input mt-1 text-xl font-bold tabular-nums"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="e.g. 80"
+          value={weight}
+          onChange={(e) => setWeight(e.target.value)}
+          aria-describedby="onb-weight-hint"
+        />
+        <p id="onb-weight-hint" className={`mt-1 text-sm ${weight && !valid ? 'text-danger' : 'text-ink2'}`}>
+          {weight && !valid ? 'Enter a weight between 20 and 400 kg, or skip.' : 'You can change it any time.'}
+        </p>
 
-      <div className="relative flex flex-1 flex-col justify-center px-6">
-        {step === 0 && (
-          <div className="animate-fade-up">
-            <div
-              className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl text-onAccent"
-              style={{
-                backgroundImage:
-                  'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
-                boxShadow: '0 14px 34px -10px rgb(var(--color-accent) / 0.7)',
-              }}
-            >
-              <DumbbellIcon size={32} />
-            </div>
-            <h1 className="text-4xl font-black tracking-tight text-ink">
-              Welcome to <span className="text-gradient">Grind</span>
-            </h1>
-            <p className="mt-2 text-ink2">Log hard. Eat right. Climb the ranks.</p>
-            <div className="mt-8 space-y-4">
-              <Feature icon={<DumbbellIcon size={20} />} title="Log every workout"
-                sub="Sets, reps, RIR, PRs and progressive-overload targets." />
-              <Feature icon={<AppleIcon size={20} />} title="Track your food"
-                sub="Calories & macros with a huge online food database." />
-              <Feature icon={<TrophyIcon size={20} />} title="Rank up every lift"
-                sub="Each exercise has its own ranks — Bronze all the way to the top 1%." />
-            </div>
+        <fieldset className="mt-6">
+          <legend className="text-sm font-semibold text-ink">Goal</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {MODES.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setMode(id)}
+                aria-pressed={mode === id}
+                className={`chip flex-1 ${mode === id ? 'chip-on' : ''}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-        )}
+        </fieldset>
 
-        {step === 1 && (
-          <div className="animate-fade-up">
-            <h1 className="text-3xl font-black tracking-tight text-ink">Your body weight</h1>
-            <p className="mt-2 text-ink2">
-              Used for your calorie and protein targets, and for the weight trend. You can skip
-              and add it later.
-            </p>
-            <div className="mt-8">
-              <label className="mb-1 block text-xs text-ink2">Body weight (kg)</label>
-              <input
-                autoFocus
-                className="input text-center text-2xl font-bold"
-                type="number"
-                inputMode="decimal"
-                placeholder="e.g. 80"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-              />
-            </div>
-          </div>
-        )}
+        {/* Výsledek výpočtu: skutečná čísla, která se uloží, ne ukázka. */}
+        <p className="mt-4 text-sm text-ink2 tabular-nums" aria-live="polite">
+          {goal
+            ? `Starting target: ${goal.calories.toLocaleString('en')} kcal a day · protein ${goal.protein} g · carbs ${goal.carbs} g · fat ${goal.fat} g`
+            : 'Enter your weight to see a starting calorie target.'}
+        </p>
 
-        {step === 2 && (
-          <div className="animate-fade-up">
-            <h1 className="text-3xl font-black tracking-tight text-ink">What’s your goal?</h1>
-            <p className="mt-2 text-ink2">We’ll set a starting daily calorie target.</p>
-            <div className="mt-8 grid grid-cols-3 gap-3">
-              {[
-                ['cut', 'Cut', 'down'],
-                ['maintain', 'Maintain', 'scale'],
-                ['bulk', 'Bulk', 'up'],
-              ].map(([id, label, glyph]) => (
-                <button
-                  key={id}
-                  onClick={() => setMode(id)}
-                  className="card tap flex flex-col items-center gap-1 py-4"
-                  style={
-                    mode === id
-                      ? {
-                          borderColor: 'rgb(var(--color-accent))',
-                          boxShadow:
-                            '0 0 0 1px rgb(var(--color-accent)), 0 10px 30px -12px rgb(var(--color-accent) / 0.5)',
-                        }
-                      : { opacity: 0.9 }
-                  }
-                >
-                  <Gl name={glyph} size={28} className="glyph-tilt" />
-                  <span className="text-sm font-semibold text-ink">{label}</span>
-                </button>
-              ))}
-            </div>
-            {goal ? (
-              <p className="mt-6 text-center text-sm text-ink2">
-                Starting target:{' '}
-                <span className="font-bold text-accent">{goal.calories} kcal</span> · P{' '}
-                {goal.protein} · C {goal.carbs} · F {goal.fat}
-              </p>
-            ) : (
-              <p className="mt-6 text-center text-xs text-ink2">
-                Add your body weight to auto-calculate a target.
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Akce */}
-      <div className="relative space-y-3 p-6 pb-8">
-        {step < 2 ? (
-          <button onClick={() => setStep(step + 1)} className="btn-primary w-full text-lg">
-            {step === 0 ? 'Get started' : 'Continue'}
-          </button>
-        ) : (
-          <button onClick={finish} className="btn-primary w-full text-lg">
-            Start lifting
-          </button>
-        )}
-        <div className="flex items-center justify-between text-sm">
-          <button
-            onClick={() => (step === 0 ? finish() : setStep(step - 1))}
-            className="px-2 py-1 text-ink2 active:scale-95"
-          >
-            {step === 0 ? 'Skip' : 'Back'}
-          </button>
-          {step > 0 && (
-            <button onClick={finish} className="px-2 py-1 text-ink2 active:scale-95">
-              Skip
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function Feature({ icon, title, sub }) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-accent">
-        {icon}
-      </span>
-      <div>
-        <p className="font-semibold text-ink">{title}</p>
-        <p className="text-sm text-ink2">{sub}</p>
-      </div>
+        <button type="submit" disabled={!valid} className="btn-primary mt-8 w-full">
+          Save and start
+        </button>
+        <button type="button" onClick={() => finish(false)} className="btn-text mt-2 w-full">
+          Skip for now
+        </button>
+      </form>
     </div>
   )
 }

@@ -16,6 +16,9 @@ const VERDICT = {
   new: { label: 'New', cls: 'text-ink2' },
 }
 
+// Cvik s vlastní vahou má váhu 0 — „0 kg × 8" by vypadalo jako chyba.
+const best = (n) => (Number(n.weight) > 0 ? `${kg(n.weight)} kg × ${n.reps}` : `${n.reps} reps`)
+
 // „+2.5 kg, +1 rep" — o kolik se nejlepší série pohnula.
 function change(i) {
   const parts = []
@@ -58,7 +61,7 @@ export default function SessionReview({ review, showAdded = true }) {
                 <span className="block break-words font-semibold text-ink">{i.name}</span>
                 <span className="block text-sm text-ink2 tabular-nums">
                   {/* Když se nic nezměnilo (nebo je cvik poprvé), promluví celá věta. */}
-                  {i.dWeight || i.dReps ? `${change(i)} → ${kg(i.now.weight)} kg × ${i.now.reps}` : i.note}
+                  {i.dWeight || i.dReps ? `${change(i)} → ${best(i.now)}` : i.note}
                 </span>
               </span>
               <span className={`shrink-0 text-right text-sm font-semibold tabular-nums ${v.cls}`}>

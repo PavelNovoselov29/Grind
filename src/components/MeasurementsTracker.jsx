@@ -1,22 +1,15 @@
 // Míry těla — obvody (pas, hrudník, biceps, stehno, boky) v čase.
-// Zadáš aktuální hodnoty, uloží se datovaný snapshot; graf ukáže vývoj
-// vybrané míry. Data drží backend (localStorage).
-import { useEffect, useMemo, useState } from 'react'
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+// Nahoře poslední hodnoty a vývoj vybrané míry (věta + graf), pod tím
+// formulář na nový záznam a historie. Data drží backend.
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { getMeasurements, addMeasurement, deleteMeasurement } from '../lib/backend'
 import { TrashIcon } from './icons'
 import ConfirmSheet from './ConfirmSheet'
+import { SeriesChart } from './ProgressCharts'
+import { changeSentence, formatDay, formatDayShort, trimNum } from '../lib/progressSummary'
 
-// Sledované míry (klíč = pole v datech, label = český popisek).
+// Sledované míry (klíč = pole v datech, label = popisek v appce).
 const FIELDS = [
   { key: 'waist', label: 'Waist' },
   { key: 'chest', label: 'Chest' },
@@ -25,22 +18,12 @@ const FIELDS = [
   { key: 'hips', label: 'Hips' },
 ]
 
-const TOOLTIP_STYLE = {
-  background: 'rgb(var(--color-card))',
-  border: '1px solid rgb(var(--color-line))',
-  borderRadius: 12,
-  color: '#fff',
-  boxShadow: '0 8px 24px -12px #000',
-}
-
-function dm(iso) {
-  const d = new Date(iso)
-  return `${d.getDate()}.${d.getMonth() + 1}.`
-}
+const FIRST_PAGE = 5
 
 export default function MeasurementsTracker() {
   const { user } = useAuth()
   const userId = user?.id // efekty potřebují jen id, ne celý objekt
+  const formId = useId()
   const [log, setLog] = useState([])
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState({})
@@ -48,6 +31,7 @@ export default function MeasurementsTracker() {
   const [error, setError] = useState('')
   const [metric, setMetric] = useState('waist') // míra zobrazená v grafu
   const [askDelete, setAskDelete] = useState(null) // datum měření k smazání
+  const [showAll, setShowAll] = useState(false)
 
   function reload() {
     return getMeasurements(user.id).then(({ data }) => setLog(data || []))
@@ -61,13 +45,16 @@ export default function MeasurementsTracker() {
     })
   }, [userId])
 
-  async function save() {
+  async function save(e) {
+    e?.preventDefault()
     setError('')
     setSaving(true)
-    const { error } = await addMeasurement(user.id, form)
+    // Desetinná čárka → tečka; tvar odesílaných dat se nemění.
+    const clean = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, String(v).replace(',', '.')]))
+    const { error } = await addMeasurement(user.id, clean)
     setSaving(false)
     if (error) {
-      setError(error.message)
+      setError(error.message || 'Couldn’t save the measurements. Try again.')
       return
     }
     setForm({})
@@ -87,177 +74,161 @@ export default function MeasurementsTracker() {
       const withVal = log.filter((e) => e[f.key] != null)
       if (withVal.length === 0) return { ...f, current: null }
       const current = withVal[withVal.length - 1][f.key]
-      const first = withVal[0][f.key]
-      const change = Math.round((current - first) * 10) / 10
-      return { ...f, current, change }
+      const first = withVal[0]
+      const change = Math.round((current - first[f.key]) * 10) / 10
+      return { ...f, current, change, since: withVal.length > 1 ? first.date : null }
     })
   }, [log])
 
-  // Data grafu pro vybranou míru (jen dny, kde hodnota je).
-  const chartData = useMemo(
+  // Řada pro vybranou míru (jen dny, kde hodnota je).
+  const series = useMemo(() => log.filter((e) => e[metric] != null), [log, metric])
+  const sentence = useMemo(
     () =>
-      log
-        .filter((e) => e[metric] != null)
-        .map((e) => ({ label: dm(e.date), hodnota: e[metric] })),
-    [log, metric]
+      changeSentence(
+        series.map((e) => ({ date: e.date, value: e[metric] })),
+        { unit: 'cm', flat: 0.5, need: 'measurements', minPoints: 2 }
+      ),
+    [series, metric]
   )
-
-  const hasAny = summary.some((s) => s.current != null)
 
   if (loading) return <p className="text-ink2">Loading…</p>
 
+  const now = new Date()
+  const known = summary.filter((s) => s.current != null)
+  const metricLabel = FIELDS.find((f) => f.key === metric).label
+  const chartData = series.map((e) => ({
+    x: formatDayShort(e.date),
+    y: Number(e[metric]),
+    title: formatDay(e.date, now),
+    detail: `${metricLabel} ${trimNum(e[metric], 1)} cm`,
+  }))
+  const entries = [...log].reverse()
+  const visible = showAll ? entries : entries.slice(0, FIRST_PAGE)
+
   return (
-    <>
-    <div className="space-y-6">
-      {/* Zadání měr */}
-      <section className="card space-y-3">
-        <label className="text-sm font-medium text-ink">Log measurements (cm)</label>
-        <div className="grid grid-cols-2 gap-2">
+    <section>
+      <h2 className="sec-title">Measurements</h2>
+
+      {known.length === 0 ? (
+        <p className="mt-1 text-base text-ink2">
+          Nothing measured yet. Log a circumference below to follow it over time.
+        </p>
+      ) : (
+        <>
+          {/* Poslední hodnoty jako řádky seznamu, ne mřížka dlaždic. */}
+          <dl className="mt-2">
+            {known.map((s) => (
+              <div key={s.key} className="flex items-baseline gap-3 border-t border-line py-2 first:border-t-0">
+                <dt className="min-w-0 flex-1 text-ink">{s.label}</dt>
+                <dd className="text-sm text-ink2 tabular-nums">
+                  {s.since && s.change !== 0
+                    ? `${s.change > 0 ? '+' : '−'}${trimNum(Math.abs(s.change), 1)} cm since ${formatDay(s.since, now)}`
+                    : ''}
+                </dd>
+                <dd className="w-20 shrink-0 text-right font-semibold text-ink tabular-nums">{trimNum(s.current, 1)} cm</dd>
+              </div>
+            ))}
+          </dl>
+
+          {/* Vývoj jedné míry: výběr čipy, věta, graf. */}
+          <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Measurement to chart">
+            {FIELDS.map((f) => (
+              <button
+                key={f.key}
+                onClick={() => setMetric(f.key)}
+                aria-pressed={metric === f.key}
+                className={`chip ${metric === f.key ? 'chip-on' : ''}`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-base text-ink">
+            {series.length === 0 ? `No ${metricLabel.toLowerCase()} measurements yet.` : `${metricLabel}: ${sentence.text}`}
+          </p>
+          {chartData.length >= 2 && (
+            <div className="mt-3">
+              <SeriesChart data={chartData} label={`${metricLabel}, cm`} format={(v) => trimNum(v, 1)} height={180} />
+            </div>
+          )}
+        </>
+      )}
+
+      <form onSubmit={save} className="mt-6">
+        <h3 className="text-base font-bold text-ink">Log measurements, cm</h3>
+        <div className="mt-2 grid grid-cols-2 gap-3">
           {FIELDS.map((f) => (
             <div key={f.key}>
-              <label className="mb-1 block text-xs text-ink2">{f.label}</label>
+              <label htmlFor={`${formId}-${f.key}`} className="mb-1 block text-sm text-ink2">
+                {f.label}
+              </label>
               <input
-                className="input py-2 text-center"
-                type="number"
+                id={`${formId}-${f.key}`}
+                className="input tabular-nums"
+                type="text"
                 inputMode="decimal"
-                placeholder="–"
                 value={form[f.key] ?? ''}
-                onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))}
+                onChange={(e) =>
+                  setForm((s) => ({ ...s, [f.key]: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 6) }))
+                }
               />
             </div>
           ))}
         </div>
-        <button onClick={save} disabled={saving} className="btn-primary w-full">
+        <button type="submit" disabled={saving} className="btn-secondary mt-4 w-full">
           {saving ? 'Saving…' : 'Save measurements'}
         </button>
-        {error && <p className="text-sm text-red-400">{error}</p>}
-        <p className="text-xs text-ink2">
-          Fill in only what you measure — empty fields are ignored. One entry per day.
+        {error && (
+          <p className="mt-2 text-sm text-danger" role="alert">
+            {error}
+          </p>
+        )}
+        <p className="mt-2 text-sm text-ink2">
+          Fill in only what you measure. Empty fields are ignored. One entry per day.
         </p>
-      </section>
+      </form>
 
-      {!hasAny ? (
-        <div className="card py-8 text-center text-ink2">
-          <p>No measurements yet.</p>
-          <p className="mt-1 text-xs text-ink2">Log your circumferences and track them over time.</p>
-        </div>
-      ) : (
-        <>
-          {/* Souhrn posledních hodnot */}
-          <section className="grid grid-cols-2 gap-3">
-            {summary
-              .filter((s) => s.current != null)
-              .map((s) => (
-                <div key={s.key} className="card text-center">
-                  <p className="text-xs text-ink2">{s.label}</p>
-                  <p className="text-xl font-bold text-ink">{s.current} cm</p>
-                  {s.change !== 0 && (
-                    <p
-                      className="text-xs font-semibold"
-                      style={{ color: s.change > 0 ? '#f59e0b' : '#34d399' }}
-                    >
-                      {s.change > 0 ? '+' : ''}
-                      {s.change} cm
-                    </p>
-                  )}
-                </div>
-              ))}
-          </section>
-
-          {/* Graf vybrané míry */}
-          <section className="card">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-ink">Over time</h3>
-              <select
-                className="rounded-lg border border-line bg-bg px-2 py-1 text-sm text-ink outline-none"
-                value={metric}
-                onChange={(e) => setMetric(e.target.value)}
-              >
-                {FIELDS.map((f) => (
-                  <option key={f.key} value={f.key}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {chartData.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink2">
-                No data for this measurement yet.
-              </p>
-            ) : (
-              <ResponsiveContainer width="100%" height={200}>
-                <AreaChart data={chartData} margin={{ top: 5, right: 6, left: -8, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="mFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="rgb(var(--color-accent))" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="rgb(var(--color-accent))" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#ffffff14" vertical={false} />
-                  <XAxis dataKey="label" stroke="#888" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis
-                    stroke="#888"
-                    fontSize={11}
-                    width={46}
-                    domain={['dataMin - 2', 'dataMax + 2']}
-                    tickCount={5}
-                    tickFormatter={(v) => Math.round(v)}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ stroke: '#ffffff22' }} />
-                  <Area
-                    type="monotone"
-                    dataKey="hodnota"
-                    stroke="rgb(var(--color-accent))"
-                    strokeWidth={2.5}
-                    fill="url(#mFill)"
-                    dot={{ r: 3, fill: 'rgb(var(--color-accent))' }}
-                    activeDot={{ r: 5 }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </section>
-
-          {/* Historie záznamů */}
-          <section className="space-y-2">
-            <h3 className="text-sm font-semibold text-ink">Entries</h3>
-            {[...log].reverse().map((e) => (
-              <div key={e.date} className="card flex items-center justify-between py-3">
-                <div className="min-w-0">
-                  <p className="text-sm text-ink2">
-                    {new Date(e.date).toLocaleDateString('en')}
-                  </p>
-                  <p className="truncate text-xs text-ink2">
+      {entries.length > 0 && (
+        <div className="mt-6">
+          <h3 className="text-base font-bold text-ink">Past measurements</h3>
+          <ul className="mt-1">
+            {visible.map((e) => (
+              <li key={e.date} className="row">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-ink">{formatDay(e.date, now)}</span>
+                  <span className="block break-words text-sm text-ink2 tabular-nums">
                     {FIELDS.filter((f) => e[f.key] != null)
-                      .map((f) => `${f.label} ${e[f.key]}`)
+                      .map((f) => `${f.label} ${trimNum(e[f.key], 1)}`)
                       .join(' · ')}
-                  </p>
-                </div>
+                  </span>
+                </span>
                 <button
                   onClick={() => setAskDelete(e.date)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink2 hover:text-red-400"
-                  aria-label="Delete entry"
+                  className="btn-icon -mr-3"
+                  aria-label={`Delete measurements from ${formatDay(e.date, now)}`}
                 >
-                  <TrashIcon size={15} />
+                  <TrashIcon size={18} />
                 </button>
-              </div>
+              </li>
             ))}
-          </section>
-        </>
+          </ul>
+          {entries.length > FIRST_PAGE && (
+            <button onClick={() => setShowAll((v) => !v)} aria-expanded={showAll} className="btn-text -ml-3">
+              {showAll ? 'Show fewer' : `Show all ${entries.length} entries`}
+            </button>
+          )}
+        </div>
       )}
-    </div>
 
       {askDelete && (
         <ConfirmSheet
           title="Delete these measurements?"
-          note={`Everything logged on ${askDelete} will be removed.`}
-          confirmLabel="Delete"
+          note={`Everything measured on ${formatDay(askDelete, now)} will be removed. This cannot be undone.`}
+          confirmLabel="Delete measurements"
           onConfirm={() => remove(askDelete)}
           onCancel={() => setAskDelete(null)}
         />
       )}
-    </>
+    </section>
   )
 }

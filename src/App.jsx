@@ -53,7 +53,9 @@ function ProtectedLayout() {
   const { pathname } = useLocation()
   // Editor splitu má vlastní lištu s uložením dole — spodní navigace by ji
   // překryla a odvedla z rozdělané úpravy.
-  const hideNav = pathname === '/workout/active' || pathname.startsWith('/split/')
+  // Obrazovky s vlastní spodní lištou akce (dock): dvě lišty nad sebou by
+  // ubraly místo a palec by nevěděl, která je hlavní.
+  const hideNav = pathname === '/workout/active' || pathname === '/workout/new' || pathname.startsWith('/split/')
   return (
     <RequireAuth>
       {/* Odsazení musí počítat i se safe-area: lišta si ji přičítá ke své

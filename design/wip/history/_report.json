@@ -1,0 +1,27 @@
+[
+ {
+  "name": "detail-dark",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "detail-light",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "detail-small-large",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "detail-delete",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "detail-missing",
+  "overflowX": 0,
+  "errors": []
+ }
+]

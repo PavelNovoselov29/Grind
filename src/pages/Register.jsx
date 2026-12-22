@@ -2,7 +2,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { TrophyIcon } from '../components/icons'
 import { onWaking, warmUp } from '../lib/api'
 import GoogleSignIn from '../components/GoogleSignIn'
 
@@ -29,19 +28,19 @@ export default function Register() {
     setError('')
     setInfo('')
     if (password.length < 6) {
-      setError('Password must be at least 6 characters.')
+      setError('That password is too short. Use at least 6 characters.')
       return
     }
     setLoading(true)
     const { data, error } = await register(email, password, username)
     setLoading(false)
     if (error) {
-      setError(error.message)
+      setError(errorText(error))
       return
     }
-    // Podle nastavení Supabase může být nutné potvrdit e-mail.
+    // Podle nastavení serveru může být nutné potvrdit e-mail.
     if (data.session) navigate('/')
-    else setInfo('Done! Check your email and confirm your registration.')
+    else setInfo('Account created. Check your email and confirm it, then log in.')
   }
 
   // Registrace přes Google — server účet buď najde, nebo rovnou založí.
@@ -51,81 +50,99 @@ export default function Register() {
     setLoading(true)
     const { error } = await loginWithGoogle(credential)
     setLoading(false)
-    if (error) setError(error.message)
+    if (error) setError(errorText(error))
     else navigate('/')
   }
 
   return (
-    <div className="relative mx-auto flex min-h-full max-w-md flex-col justify-center overflow-hidden p-6">
-      {/* Záře v pozadí */}
-      <div
-        className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full blur-3xl"
-        style={{ background: 'rgb(var(--color-accent) / 0.18)' }}
-      />
+    <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-4 py-8">
+      <h1 className="screen-title">Create account</h1>
+      <p className="mt-1 text-base text-ink2">Your workouts and records are saved to it.</p>
 
-      <div className="relative animate-fade-up">
-        <div
-          className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-onAccent"
-          style={{
-            backgroundImage:
-              'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
-            boxShadow: '0 12px 30px -8px rgb(var(--color-accent) / 0.6)',
-          }}
-        >
-          <TrophyIcon size={30} />
-        </div>
-        <h1 className="text-4xl font-extrabold tracking-tight text-ink">
-          Create your <span className="text-gradient">account</span>
-        </h1>
-        <p className="mb-8 mt-1 text-ink2">Start building your rank.</p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="relative space-y-3 animate-fade-up" style={{ animationDelay: '60ms' }}>
+      <form onSubmit={handleSubmit} className="mt-6">
+        <label htmlFor="reg-username" className="block text-sm font-semibold text-ink">
+          Username
+        </label>
         <input
-          className="input"
+          id="reg-username"
+          className="input mt-1"
           type="text"
-          placeholder="Username"
+          autoComplete="username"
+          autoCapitalize="none"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
         />
+        <label htmlFor="reg-email" className="mt-4 block text-sm font-semibold text-ink">
+          Email
+        </label>
         <input
-          className="input"
+          id="reg-email"
+          className="input mt-1"
           type="email"
-          placeholder="E-mail"
+          autoComplete="email"
+          autoCapitalize="none"
+          placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
+        <label htmlFor="reg-password" className="mt-4 block text-sm font-semibold text-ink">
+          Password
+        </label>
         <input
-          className="input"
+          id="reg-password"
+          className="input mt-1"
           type="password"
-          placeholder="Password (min. 6 characters)"
+          autoComplete="new-password"
+          aria-describedby="reg-password-hint"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        {error && <p className="text-sm text-accent">{error}</p>}
-        {info && <p className="text-sm text-gold">{info}</p>}
-        {waking && !error && (
-          <p className="text-sm text-ink2">
-            Waking up the server… this can take up to a minute on the first try.
+        <p id="reg-password-hint" className="mt-1 text-sm text-ink2">
+          At least 6 characters.
+        </p>
+        {error && (
+          <p className="mt-3 text-sm text-danger" role="alert">
+            {error}
           </p>
         )}
-        <button className="btn-primary w-full" disabled={loading}>
-          {loading ? (waking ? 'Waking up server…' : 'Creating…') : 'Sign up'}
+        {info && (
+          <p className="mt-3 text-sm text-ink" role="status">
+            {info}
+          </p>
+        )}
+        {waking && !error && (
+          <p className="mt-3 text-sm text-ink2" role="status">
+            Waking up the server. The first try can take up to a minute.
+          </p>
+        )}
+        <button className="btn-primary mt-6 w-full" disabled={loading}>
+          {loading ? (waking ? 'Waking up server…' : 'Creating account…') : 'Create account'}
         </button>
       </form>
 
       {/* Registrace Googlem (jen když má server nastavené Client ID). */}
       <GoogleSignIn onCredential={handleGoogle} text="signup_with" />
 
-      <p className="mt-6 text-center text-sm text-ink2">
-        Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-accent">
-          Log in
-        </Link>
-      </p>
+      <Link to="/login" className="btn-text mt-3 w-full text-center">
+        Already have an account? Log in
+      </Link>
     </div>
   )
+}
+
+// Chyba má říct, co se stalo a co s tím. Server posílá hlášky česky a appka
+// je anglicky, proto se nejčastější případy překládají tady; neznámá hláška
+// projde beze změny, ať se neztratí informace.
+function errorText(error) {
+  const msg = error?.message || ''
+  if (error?.offline) return 'Can’t reach the server. Check your connection and try again.'
+  if (msg.includes('already registered') || msg.includes('už je registrovaný'))
+    return 'This email already has an account. Log in instead, or use another email.'
+  if (msg.includes('přezdívku')) return 'That username is taken. Pick another one.'
+  if (msg.includes('Google')) return 'Google sign-up didn’t go through. Try again, or sign up with your email.'
+  if (error?.status === 400) return 'Enter your email and a password.'
+  return msg || 'Couldn’t create the account. Try again.'
 }

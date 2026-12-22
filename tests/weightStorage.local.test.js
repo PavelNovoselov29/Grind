@@ -9,7 +9,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { loadBackend, makeStorage, snapshot, changedKeys } from './helpers/loadBackend.mjs'
-import { readLogResponse, readWriteResponse, settleWrite, settleDelete } from '../src/lib/weightLog.js'
+import { readLogResponse, readWriteResponse, runDelete, runWrite, settleWrite, settleDelete } from '../src/lib/weightLog.js'
+import { analyzeWeight } from '../src/lib/weightTrend.js'
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/old-version-local.json', import.meta.url), 'utf8'))
 const A = fixture.meta.users.a
@@ -184,6 +185,91 @@ test('plné úložiště: cíl se neuloží a funkce to přizná', () => {
     globalThis.localStorage = real
   }
   assert.equal(be.getWeightGoal(A), 'cut', 'platí poslední cíl, který se opravdu uložil')
+})
+
+// Úložiště, které odmítne každý zápis (plná kvóta) nebo i čtení (zakázané
+// úložiště v soukromém režimu prohlížeče).
+function withBrokenStorage(broken, fn) {
+  const real = globalThis.localStorage
+  globalThis.localStorage = new Proxy(real, {
+    get: (target, prop) =>
+      broken.includes(prop)
+        ? () => {
+            throw new Error('QuotaExceededError')
+          }
+        : Reflect.get(target, prop),
+  })
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => {
+      globalThis.localStorage = real
+    })
+}
+
+test('úložiště vyhazuje výjimky: cíl se nenačte ani neuloží, nic nespadne a nic se nepoškodí', async () => {
+  reset()
+  assert.equal(be.setWeightGoal(A, 'cut'), true)
+  const before = snapshot(store)
+  await withBrokenStorage(['setItem', 'getItem'], () => {
+    assert.equal(be.getWeightGoal(A), null, 'nečitelné úložiště = cíl nevybrán, ne pád obrazovky')
+    for (const goal of be.WEIGHT_GOALS) assert.equal(be.setWeightGoal(A, goal), false)
+    assert.equal(be.setWeightGoal(A, 'shred'), false)
+  })
+  assert.equal(snapshot(store), before)
+  assert.equal(be.getWeightGoal(A), 'cut')
+})
+
+test('plné úložiště: zápis ani smazání váhy se nevydávají za úspěch a data zůstanou', async () => {
+  reset()
+  const before = snapshot(store)
+  const first = await be.getBodyweightLog(A)
+  await withBrokenStorage(['setItem'], async () => {
+    const written = await runWrite({ write: () => be.addBodyweight(A, 81.3, '2026-12-22'), reread: () => be.getBodyweightLog(A), currentLog: first.data })
+    assert.deepEqual(written, { ok: false, reason: 'unconfirmed', log: first.data, fresh: false })
+    const deleted = await runDelete({ remove: () => be.deleteBodyweight(A, '2026-12-17'), reread: () => be.getBodyweightLog(A), currentLog: first.data, date: '2026-12-17' })
+    assert.deepEqual(deleted, { ok: false, reason: 'unconfirmed', log: first.data, fresh: false })
+  })
+  assert.equal(snapshot(store), before, 'neúspěšný pokus nesmí v úložišti nic změnit')
+})
+
+test('celý průběh v lokálním režimu: zápis, přepis téhož dne, smazání, smazání neexistujícího dne', async () => {
+  reset()
+  const first = await be.getBodyweightLog(A)
+  const flow = { reread: () => be.getBodyweightLog(A) }
+  const added = await runWrite({ ...flow, write: () => be.addBodyweight(A, 81.3, '2026-12-22'), currentLog: first.data })
+  assert.equal(added.ok, true)
+  assert.equal(added.fresh, true)
+  const again = await runWrite({ ...flow, write: () => be.addBodyweight(A, 81.1, '2026-12-22'), currentLog: added.log })
+  assert.equal(again.log.filter((e) => e.date === '2026-12-22').length, 1)
+  assert.equal(again.log.length, first.data.length + 1)
+  // doplnění minulého dne se zařadí podle data
+  const past = await runWrite({ ...flow, write: () => be.addBodyweight(A, 82.2, '2026-11-30'), currentLog: again.log })
+  assert.deepEqual(past.log.map((e) => e.date), [...past.log.map((e) => e.date)].sort())
+  assert.equal(profileOf(A).bodyweight, 81.1, 'váha v profilu je pořád ta nejnovější podle data')
+
+  const removed = await runDelete({ ...flow, remove: () => be.deleteBodyweight(A, '2026-12-22'), currentLog: past.log, date: '2026-12-22' })
+  assert.equal(removed.ok, true)
+  assert.ok(!removed.log.some((e) => e.date === '2026-12-22'))
+  const missing = await runDelete({ ...flow, remove: () => be.deleteBodyweight(A, '2020-01-01'), currentLog: removed.log, date: '2020-01-01' })
+  assert.equal(missing.ok, true)
+  assert.deepEqual(missing.log, removed.log)
+})
+
+test('stará data s neplatnou vahou: záznam zůstane v úložišti, do výpočtu nejde a jde opravit i smazat', async () => {
+  reset()
+  const raw = (await be.getBodyweightLog(A)).data
+  assert.ok(raw.some((e) => e.weight === 5), 'kontrola testu: otisk obsahuje váhu 5 kg ze starého formuláře')
+  const a = analyzeWeight(raw, { today: '2026-12-22', goal: null })
+  assert.deepEqual(a.invalid, [{ date: '2026-12-12', weight: 5, reason: 'range' }])
+  assert.equal(a.series.length, raw.length - 1)
+  assert.equal(a.last.weight, 81.6)
+  assert.equal(store[K_BW(A)], fixture.storage[K_BW(A)], 'čtení a výpočet starý záznam nemažou ani neopravují')
+
+  // oprava: nová váha na tentýž den záznam přepíše
+  const fixed = await runWrite({ write: () => be.addBodyweight(A, 81.8, '2026-12-12'), reread: () => be.getBodyweightLog(A), currentLog: raw })
+  assert.equal(fixed.ok, true)
+  assert.deepEqual(analyzeWeight(fixed.log, { today: '2026-12-22', goal: null }).invalid, [])
+  assert.equal(profileOf(A).bodyweight, 81.6, 'oprava staršího dne váhu v profilu nemění')
 })
 
 test('smazání účtu uklidí i cíl — a jen svůj', async () => {

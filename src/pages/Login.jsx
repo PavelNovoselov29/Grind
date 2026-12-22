@@ -3,10 +3,8 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { LOCAL_MODE } from '../lib/backend'
-import { DumbbellIcon } from '../components/icons'
 import { onWaking, warmUp } from '../lib/api'
 import GoogleSignIn from '../components/GoogleSignIn'
-import { Gl } from '../components/glyphs'
 
 export default function Login() {
   const { login, guest, loginWithGoogle } = useAuth()
@@ -29,8 +27,8 @@ export default function Login() {
     setLoading(true)
     const { error } = await login(email, password)
     setLoading(false)
-    if (error) setError(přelozChybu(error.message))
-    else navigate('/') // úspěch → na Dashboard
+    if (error) setError(errorText(error))
+    else navigate('/') // úspěch → na úvodní obrazovku
   }
 
   // Google nám vrátil ID token → pošli ho serveru a přihlas se.
@@ -39,67 +37,61 @@ export default function Login() {
     setLoading(true)
     const { error } = await loginWithGoogle(credential)
     setLoading(false)
-    if (error) setError(přelozChybu(error.message))
+    if (error) setError(errorText(error))
     else navigate('/')
   }
 
   return (
-    <div className="relative mx-auto flex min-h-full max-w-md flex-col justify-center overflow-hidden p-6">
-      {/* Záře v pozadí */}
-      <div
-        className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full blur-3xl"
-        style={{ background: 'rgb(var(--color-accent) / 0.18)' }}
-      />
+    <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-4 py-8">
+      <h1 className="screen-title">Log in</h1>
+      <p className="mt-1 text-base text-ink2">Grind keeps your workouts, records and ranks.</p>
 
-      <div className="relative animate-fade-up">
-        <div
-          className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl text-onAccent"
-          style={{
-            backgroundImage:
-              'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
-            boxShadow: '0 12px 30px -8px rgb(var(--color-accent) / 0.6)',
-          }}
-        >
-          <DumbbellIcon size={30} />
-        </div>
-        <h1 className="text-4xl font-extrabold tracking-tight text-ink">
-          <span className="text-gradient">Grind</span>
-        </h1>
-        <p className="mb-6 mt-1 text-ink2">Log in and let’s lift.</p>
-      </div>
-
-      {/* Upozornění na lokální režim (bez Supabase) */}
+      {/* Lokální režim: data jsou jen v tomhle zařízení. Je to informace,
+          ne varování, proto klidným textem. */}
       {LOCAL_MODE && (
-        <p className="relative mb-6 rounded-xl border border-line bg-card p-3 text-xs text-gold animate-fade-up">
-          <Gl name="flask" size={15} /> Local mode: your account and data are stored only in this browser.
-          You can connect an online database later.
+        <p className="mt-4 rounded-xl border border-line bg-card p-3 text-sm text-ink2">
+          Local mode: your account and data are stored only on this device.
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} className="mt-6">
+        <label htmlFor="login-email" className="block text-sm font-semibold text-ink">
+          Email
+        </label>
         <input
-          className="input"
+          id="login-email"
+          className="input mt-1"
           type="email"
-          placeholder="E-mail"
+          autoComplete="email"
+          autoCapitalize="none"
+          placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
+        <label htmlFor="login-password" className="mt-4 block text-sm font-semibold text-ink">
+          Password
+        </label>
         <input
-          className="input"
+          id="login-password"
+          className="input mt-1"
           type="password"
-          placeholder="Password"
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        {error && <p className="text-sm text-accent">{error}</p>}
-        {waking && !error && (
-          <p className="text-sm text-ink2">
-            Waking up the server… this can take up to a minute on the first try.
+        {error && (
+          <p className="mt-3 text-sm text-danger" role="alert">
+            {error}
           </p>
         )}
-        <button className="btn-primary w-full" disabled={loading}>
+        {waking && !error && (
+          <p className="mt-3 text-sm text-ink2" role="status">
+            Waking up the server. The first try can take up to a minute.
+          </p>
+        )}
+        <button className="btn-primary mt-6 w-full" disabled={loading}>
           {loading ? (waking ? 'Waking up server…' : 'Logging in…') : 'Log in'}
         </button>
       </form>
@@ -112,39 +104,40 @@ export default function Login() {
           V API režimu (vlastní PostgreSQL) host nedává smysl: data by šla
           do localStorage mimo server, takže tlačítko schováme. */}
       {LOCAL_MODE && (
-        <>
-          <div className="my-4 flex items-center gap-3 text-xs text-ink2">
-            <span className="h-px flex-1 bg-line" />
-            or
-            <span className="h-px flex-1 bg-line" />
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              guest()
-              navigate('/')
-            }}
-            className="w-full rounded-2xl border border-line py-4 font-semibold text-ink active:scale-[0.97]"
-          >
-            <Gl name="eye" size={15} /> Browse without an account
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={() => {
+            guest()
+            navigate('/')
+          }}
+          className="btn-secondary mt-3 w-full"
+        >
+          Continue without an account
+        </button>
       )}
 
-      <p className="mt-6 text-center text-sm text-ink2">
-        No account yet?{' '}
-        <Link to="/register" className="font-semibold text-accent">
-          Sign up
-        </Link>
-      </p>
+      {/* Odkaz jako tlačítko na celou šířku: „Sign up" uprostřed věty byl
+          cíl menší než 44 px. */}
+      <Link to="/register" className="btn-text mt-3 w-full text-center">
+        No account yet? Create one
+      </Link>
     </div>
   )
 }
 
-// Small translation of the most common auth errors.
-function přelozChybu(msg) {
-  if (msg.includes('Invalid login')) return 'Wrong email or password.'
-  if (msg.includes('Email not confirmed'))
-    return 'Email not confirmed yet (check your inbox).'
-  return msg
+// Chyba má říct, co se stalo a co s tím. Server posílá hlášky česky a appka
+// je anglicky, proto se nejčastější případy překládají tady; neznámá hláška
+// projde beze změny, ať se neztratí informace.
+function errorText(error) {
+  const msg = error?.message || ''
+  if (error?.offline) return 'Can’t reach the server. Check your connection and try again.'
+  if (msg.includes('Google') && error?.status === 503)
+    return 'Google sign-in isn’t available right now. Log in with your email and password.'
+  if (msg.includes('používá přihlášení přes Google'))
+    return 'This account was created with Google. Use the Google button below.'
+  if (msg.includes('Google')) return 'Google sign-in didn’t go through. Try again, or log in with your email and password.'
+  if (error?.status === 401 || msg.includes('Wrong email') || msg.includes('Invalid login'))
+    return 'Wrong email or password. Check both and try again.'
+  if (error?.status === 400) return 'Enter your email and password.'
+  return msg || 'Couldn’t log in. Try again.'
 }

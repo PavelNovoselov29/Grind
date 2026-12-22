@@ -122,7 +122,9 @@ function starPoints(n, rOut, rIn, rot = -90, cx = 50, cy = 50) {
 export default function RankBadge({
   rank,
   size = 'md',
-  glow = true,
+  // Záře kolem emblému je ve výchozím stavu vypnutá — nový vzhled ji
+  // nepoužívá. Kresba emblému se nemění.
+  glow = false,
   showName = true,
   dim = false,
   emblemOnly = false,
@@ -396,7 +398,7 @@ export default function RankBadge({
             <stop offset=".5" stopColor="#fff" stopOpacity=".5" />
             <stop offset=".65" stopColor="#fff" stopOpacity="0" />
             {/* SVG animace, ne CSS transform rodiče — nerozbije fixed modály. */}
-            <animateTransform attributeName="gradientTransform" type="translate" values="-1 0; 1.6 0; 1.6 0" keyTimes="0; 0.55; 1" dur="4.5s" repeatCount="indefinite" />
+            <animateTransform attributeName="gradientTransform" type="translate" values="-1 0; 1.6 0; 1.6 0" keyTimes="0; 0.55; 1" dur="4.5s" repeatCount="1" fill="freeze" />
           </linearGradient>
         )}
         {/* Zamčený rank: jednotná silueta (každý tier stejně „zhasnutý"). */}
@@ -418,18 +420,12 @@ export default function RankBadge({
     <div className="flex flex-col items-center gap-2">
       {svg}
       {!rank.division && !dim && (
-        <span
-          className="rounded-full px-2 py-1 text-xs font-black"
-          style={{ color: P.metal.hi, border: `1px solid ${P.glow}66`, boxShadow: `0 0 12px ${P.glow}55` }}
-        >
-          MAX
-        </span>
+        // Štítek i název v barvách tématu: světlý kov tieru (stříbrná,
+        // zlatá) nebyl na bílé kartě světlého tématu k přečtení.
+        <span className="rounded-lg border border-line px-2 py-1 text-xs font-bold text-ink2">Top tier</span>
       )}
       {showName && (
-        <span
-          className={`font-extrabold tracking-tight ${size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-sm' : 'text-xl'}`}
-          style={{ color: rank.color }}
-        >
+        <span className={`font-bold text-ink ${size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-sm' : 'text-xl'}`}>
           {rank.name}
         </span>
       )}

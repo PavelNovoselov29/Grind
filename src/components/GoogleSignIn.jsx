@@ -110,9 +110,9 @@ export default function GoogleSignIn({
   // Dokud Google tlačítko nevykreslí, je celý blok schovaný (žádné poskakování
   // layoutu ani osamělý oddělovač „or", když Google není nastavený).
   return (
-    <div className={ready ? 'animate-fade-up' : 'hidden'}>
+    <div className={ready ? undefined : 'hidden'}>
       {withDivider && (
-        <div className="my-4 flex items-center gap-3 text-xs text-ink2">
+        <div className="my-3 flex items-center gap-3 text-sm text-ink2">
           <span className="h-px flex-1 bg-line" />
           or
           <span className="h-px flex-1 bg-line" />

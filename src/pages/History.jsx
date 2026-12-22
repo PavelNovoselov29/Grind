@@ -1,11 +1,19 @@
-// Historie tréninků — seznam odcvičených tréninků (nejnovější první).
-import { useEffect, useState } from 'react'
+// Historie tréninků. Odpovídá na otázku „co jsem dělal ten a ten den":
+// nahoře kalendář (ťuknutí na den zúží seznam), pod ním tréninky po
+// měsících, nejnovější první.
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { listWorkouts } from '../lib/backend'
 import TrainingCalendar from '../components/TrainingCalendar'
-import { DumbbellIcon, ClockIcon } from '../components/icons'
-import { Gl } from '../components/glyphs'
+import { ChevronRight } from '../components/icons'
+import { countSets, dayKey, formatDay, formatDuration, groupByMonth, toLocalDate } from '../lib/progressSummary'
+
+// Kolik řádků se vykreslí napoprvé a kolik přidá „Show more". Rok tréninku
+// je kolem 150 záznamů, ale po pár letech jich je přes tisíc — vykreslit
+// je naráz zdrželo otevření obrazovky a každé další překreslení.
+const FIRST_PAGE = 40
+const NEXT_PAGE = 80
 
 export default function History() {
   const { user } = useAuth()
@@ -13,6 +21,8 @@ export default function History() {
   const navigate = useNavigate()
   const [workouts, setWorkouts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [shown, setShown] = useState(FIRST_PAGE)
+  const [day, setDay] = useState(null) // den vybraný v kalendáři („YYYY-MM-DD")
 
   useEffect(() => {
     if (!userId) return
@@ -22,71 +32,103 @@ export default function History() {
     })
   }, [userId])
 
-  if (loading) return <p className="p-6 text-ink2">Loading…</p>
+  // Skupiny se počítají jen z vykreslené části seznamu.
+  const groups = useMemo(() => groupByMonth(workouts.slice(0, shown)), [workouts, shown])
+  const dayItems = useMemo(
+    () => (day ? workouts.filter((w) => dayKey(w.finished_at) === day) : []),
+    [workouts, day]
+  )
+
+  if (loading) return <p className="mx-auto max-w-md px-4 pt-6 text-ink2">Loading…</p>
+
+  const now = new Date()
+  const left = workouts.length - shown
 
   return (
-    <div className="mx-auto max-w-md space-y-4 p-4 pt-6">
-      <h1 className="text-3xl font-extrabold tracking-tight animate-fade-up">
-        <span className="text-gradient">History</span>
-      </h1>
-
-      <div className="animate-fade-up" style={{ animationDelay: '40ms' }}>
-        <TrainingCalendar workouts={workouts} />
-      </div>
+    <div className="mx-auto max-w-md px-4 pt-6">
+      <h1 className="screen-title">History</h1>
+      <p className="mt-1 text-sm text-ink2 tabular-nums">
+        {workouts.length === 0
+          ? 'Every finished workout is kept here.'
+          : `${workouts.length.toLocaleString('en')} ${workouts.length === 1 ? 'workout' : 'workouts'} · tap a marked day to find one`}
+      </p>
 
       {workouts.length === 0 ? (
-        <div className="card flex flex-col items-center gap-2 py-8 text-center text-ink2 animate-fade-up">
-          <DumbbellIcon size={32} className="text-ink3" />
-          <p>No workouts yet.</p>
-          <p className="text-xs text-ink2">Tap <Gl name="barbell" size={16} /> below and start your first!</p>
-        </div>
-      ) : (
-        workouts.map((w, i) => (
-          <button
-            key={w.id}
-            onClick={() => navigate(`/history/${w.id}`)}
-            className="card flex w-full items-center gap-3 text-left active:scale-[0.98] animate-fade-up"
-            style={{ animationDelay: `${i * 40}ms` }}
-          >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line text-accent">
-              <DumbbellIcon size={20} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-bold text-ink">{w.name}</p>
-              <p className="text-xs text-ink2">{formatDate(w.finished_at)}</p>
-              <div className="mt-1 flex gap-3 text-xs text-ink2">
-                <span>{Math.round(w.total_volume).toLocaleString('en')} kg</span>
-                {duration(w) && (
-                  <span className="flex items-center gap-1">
-                    <ClockIcon size={12} /> {duration(w)}
-                  </span>
-                )}
-              </div>
-            </div>
-            <span className="shrink-0 text-sm font-bold text-gold">+{w.xp_earned} XP</span>
+        // Prázdný stav: jedna věta a krok, který odpovídá tomu, co je na
+        // obrazovce (dřív text posílal na ikonu činky, která dole není).
+        <section className="mt-8">
+          <h2 className="sec-title">No workouts yet</h2>
+          <p className="mt-1 text-base text-ink2">
+            Finish your first workout and it shows up here with every set you logged.
+          </p>
+          <button onClick={() => navigate('/workout/active')} className="btn-primary mt-4 w-full">
+            Start a workout
           </button>
-        ))
+          <p className="mt-3 text-sm text-ink2">The + button in the bottom bar does the same from any screen.</p>
+        </section>
+      ) : (
+        <>
+          <div className="mt-4">
+            <TrainingCalendar workouts={workouts} selectedDay={day} onSelectDay={setDay} />
+          </div>
+
+          {day ? (
+            <section className="mt-6">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="sec-title">{formatDay(toLocalDate(day), now)}</h2>
+                <button onClick={() => setDay(null)} className="btn-text -mr-3 shrink-0">
+                  Show all workouts
+                </button>
+              </div>
+              <div className="mt-2">
+                {dayItems.map((w) => (
+                  <WorkoutRow key={w.id} w={w} now={now} onOpen={() => navigate(`/history/${w.id}`)} />
+                ))}
+              </div>
+            </section>
+          ) : (
+            <>
+              {groups.map((g) => (
+                <section key={g.key} className="mt-6">
+                  <h2 className="sec-title">{g.label}</h2>
+                  <div className="mt-2">
+                    {g.items.map((w) => (
+                      <WorkoutRow key={w.id} w={w} now={now} onOpen={() => navigate(`/history/${w.id}`)} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+              {left > 0 && (
+                <button onClick={() => setShown((n) => n + NEXT_PAGE)} className="btn-secondary mt-6 w-full">
+                  Show {Math.min(NEXT_PAGE, left)} more · {left.toLocaleString('en')} older
+                </button>
+              )}
+            </>
+          )}
+        </>
       )}
     </div>
   )
 }
 
-// Trvání tréninku (z started_at → finished_at) jako "55 min" / "1 h 5 min".
-function duration(w) {
-  if (!w.started_at || !w.finished_at) return null
-  const min = Math.round((new Date(w.finished_at) - new Date(w.started_at)) / 60000)
-  if (min <= 0) return null
-  if (min < 60) return `${min} min`
-  return `${Math.floor(min / 60)} h ${min % 60} min`
-}
-
-// Date and time (e.g. "Jun 22, 2026, 2:30 PM").
-function formatDate(iso) {
-  return new Date(iso).toLocaleString('en', {
-    day: 'numeric',
-    month: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+// Řádek tréninku: název nejvýrazněji, pod ním den a fakta, vpravo objem.
+// XP je součástí vedlejšího řádku, ne zlatý štítek hlasitější než název.
+function WorkoutRow({ w, now, onOpen }) {
+  const sets = countSets(w)
+  const dur = formatDuration(w.started_at, w.finished_at)
+  const volume = Math.round(Number(w.total_volume) || 0)
+  const facts = [formatDay(w.finished_at, now), dur, sets ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : null].filter(Boolean)
+  return (
+    <button onClick={onOpen} className="row">
+      <span className="min-w-0 flex-1">
+        <span className="block break-words font-semibold text-ink">{w.name || 'Workout'}</span>
+        <span className="block text-sm text-ink2 tabular-nums">{facts.join(' · ')}</span>
+      </span>
+      <span className="shrink-0 text-right">
+        {volume > 0 && <span className="block text-base font-semibold text-ink tabular-nums">{volume.toLocaleString('en')} kg</span>}
+        {Number(w.xp_earned) > 0 && <span className="block text-xs text-ink2 tabular-nums">+{w.xp_earned} XP</span>}
+      </span>
+      <ChevronRight size={18} className="shrink-0 text-ink3" />
+    </button>
+  )
 }

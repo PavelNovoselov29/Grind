@@ -411,10 +411,12 @@ function StartRow({ routine, isNext, onStart }) {
         <span className="block break-words font-num text-2xl font-extrabold uppercase leading-none text-ink">
           {routine.name}
         </span>
-        <span className="mt-1 block break-words text-sm text-ink2">
+        <span className="mt-1 block text-pretty break-words text-sm text-ink2">
           {plural(count, 'exercise')}
           {count ? ` · ${exerciseSummary(routine.exercises)}` : ''}
         </span>
+        {/* Poznámka dne (třeba „pauzy 3 min") patří k tomu, co je uvnitř. */}
+        {routine.note && <span className="mt-1 block break-words text-sm text-ink2">{routine.note}</span>}
       </span>
       <span
         aria-hidden="true"

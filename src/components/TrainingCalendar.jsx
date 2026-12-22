@@ -1,30 +1,20 @@
 // Kalendář tréninků — měsíční mřížka s vyznačenými dny, kdy padl trénink,
-// + aktuální a nejdelší série (streak). Motivace k pravidelnosti (fits XP/rank
-// gamifikaci). Data bere z předaných tréninků (žádné další načítání).
+// a aktuální + nejdelší série dní. V historii slouží hlavně k hledání:
+// den s tréninkem je tlačítko a seznam pod kalendářem se na něj zúží.
+// Data bere z předaných tréninků (žádné další načítání).
 import { useMemo, useState } from 'react'
-import { FlameIcon, ChevronRight } from './icons'
+import { ChevronLeft, ChevronRight } from './icons'
+import { dayKey, formatDay, formatMonth } from '../lib/progressSummary'
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-]
-
-// Lokální klíč dne "YYYY-MM-DD" (bez posunu časové zóny).
-function localKey(d) {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
 
 // Spočítá aktuální a nejdelší sérii dní z množiny odtrénovaných dnů.
 function streaks(daySet) {
   // Aktuální: od dneška (nebo včerejška) zpět, dokud jsou dny v sadě.
   let current = 0
   const d = new Date()
-  if (!daySet.has(localKey(d))) d.setDate(d.getDate() - 1)
-  while (daySet.has(localKey(d))) {
+  if (!daySet.has(dayKey(d))) d.setDate(d.getDate() - 1)
+  while (daySet.has(dayKey(d))) {
     current++
     d.setDate(d.getDate() - 1)
   }
@@ -47,18 +37,24 @@ function streaks(daySet) {
   return { current, longest }
 }
 
-export default function TrainingCalendar({ workouts = [] }) {
+// selectedDay / onSelectDay: klíč dne „YYYY-MM-DD" vybraného v kalendáři
+// (nebo null). Bez onSelectDay je kalendář jen na čtení.
+export default function TrainingCalendar({ workouts = [], selectedDay = null, onSelectDay }) {
   const [cursor, setCursor] = useState(() => {
     const t = new Date()
     return { y: t.getFullYear(), m: t.getMonth() }
   })
 
-  // Dny, kdy padl aspoň jeden trénink.
-  const daySet = useMemo(
-    () => new Set(workouts.map((w) => localKey(new Date(w.finished_at)))),
-    [workouts]
-  )
-  const { current, longest } = useMemo(() => streaks(daySet), [daySet])
+  // Kolik tréninků padlo který den.
+  const perDay = useMemo(() => {
+    const m = new Map()
+    for (const w of workouts) {
+      const k = dayKey(w.finished_at)
+      m.set(k, (m.get(k) || 0) + 1)
+    }
+    return m
+  }, [workouts])
+  const { current, longest } = useMemo(() => streaks(new Set(perDay.keys())), [perDay])
 
   // Buňky měsíce (s prázdnými místy na začátku, pondělí = první sloupec).
   const cells = useMemo(() => {
@@ -71,7 +67,13 @@ export default function TrainingCalendar({ workouts = [] }) {
     return arr
   }, [cursor])
 
-  const todayKey = localKey(new Date())
+  const now = new Date()
+  const todayKey = dayKey(now)
+  const monthPrefix = `${cursor.y}-${String(cursor.m + 1).padStart(2, '0')}-`
+  let inMonth = 0
+  for (const [k, n] of perDay) if (k.startsWith(monthPrefix)) inMonth += n
+  // Do budoucna se listovat nedá — tam žádný trénink být nemůže.
+  const atNow = cursor.y === now.getFullYear() && cursor.m === now.getMonth()
 
   function shift(delta) {
     setCursor(({ y, m }) => {
@@ -81,69 +83,72 @@ export default function TrainingCalendar({ workouts = [] }) {
   }
 
   return (
-    <div className="card space-y-3">
-      {/* Streaky */}
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <FlameIcon size={16} className="text-orange-400" />
-          {current} {current === 1 ? 'day' : 'days'} streak
-        </span>
-        <span className="text-xs text-ink2">best {longest}</span>
-      </div>
-
-      {/* Navigace měsíců */}
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => shift(-1)}
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink2 active:scale-95"
-          aria-label="Previous month"
-        >
-          <ChevronRight size={15} className="rotate-180" />
+    <section className="card" aria-label="Training calendar">
+      {/* Navigace měsíců: tlačítka 44×44, nadpis hlásí i počet v měsíci. */}
+      <div className="flex items-center justify-between gap-2">
+        <button onClick={() => shift(-1)} className="btn-icon" aria-label="Previous month">
+          <ChevronLeft size={22} />
         </button>
-        <span className="text-sm font-semibold capitalize text-ink">
-          {MONTHS[cursor.m]} {cursor.y}
-        </span>
-        <button
-          onClick={() => shift(1)}
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-line text-ink2 active:scale-95"
-          aria-label="Next month"
-        >
-          <ChevronRight size={15} />
+        <div className="min-w-0 text-center" aria-live="polite">
+          <p className="font-bold text-ink">{formatMonth(cursor.y, cursor.m)}</p>
+          <p className="text-xs text-ink2 tabular-nums">
+            {inMonth === 0 ? 'No workouts' : `${inMonth} ${inMonth === 1 ? 'workout' : 'workouts'}`}
+          </p>
+        </div>
+        <button onClick={() => shift(1)} disabled={atNow} className="btn-icon disabled:opacity-30" aria-label="Next month">
+          <ChevronRight size={22} />
         </button>
       </div>
 
-      {/* Dny v týdnu */}
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-ink3">
+      <div className="mt-2 grid grid-cols-7 gap-1 text-center text-xs text-ink2" aria-hidden="true">
         {DOW.map((d) => (
           <span key={d}>{d}</span>
         ))}
       </div>
 
-      {/* Mřížka dnů */}
-      <div className="grid grid-cols-7 gap-1">
+      {/* Mřížka dnů. Buňka je 44 px vysoká (cíl pro palec). Den s tréninkem
+          je vyplněný a tučný — ne akcentem, ten patří hlavní akci. */}
+      <div className="mt-1 grid grid-cols-7 gap-1">
         {cells.map((d, i) => {
           if (!d) return <span key={i} />
-          const key = localKey(d)
-          const trained = daySet.has(key)
+          const key = dayKey(d)
+          const count = perDay.get(key) || 0
           const isToday = key === todayKey
+          const isSelected = key === selectedDay
+          const base = 'flex h-11 items-center justify-center rounded-lg text-sm tabular-nums'
+          if (!count || !onSelectDay) {
+            return (
+              <span
+                key={i}
+                className={`${base} ${count ? 'bg-ink font-bold text-bg' : 'text-ink2'} ${
+                  isToday && !count ? 'border-2 border-ink font-bold text-ink' : ''
+                }`}
+                aria-label={isToday ? `${formatDay(d, now)}, today` : undefined}
+              >
+                {d.getDate()}
+              </span>
+            )
+          }
           return (
-            <div
+            <button
               key={i}
-              className={`flex aspect-square items-center justify-center rounded-lg text-xs ${
-                trained ? 'font-bold text-black' : 'text-ink2'
+              onClick={() => onSelectDay(isSelected ? null : key)}
+              aria-pressed={isSelected}
+              aria-label={`${formatDay(d, now)}${isToday ? ', today' : ''}: ${count} ${count === 1 ? 'workout' : 'workouts'}`}
+              className={`${base} bg-ink font-bold text-bg active:opacity-70 ${
+                // Vybraný den: obrys odsazený od výplně, ať je vidět i na tmavé buňce.
+                isSelected ? 'outline outline-2 outline-offset-2 outline-ink' : ''
               }`}
-              style={{
-                background: trained ? 'rgb(var(--color-accent))' : 'transparent',
-                boxShadow: isToday && !trained ? 'inset 0 0 0 1.5px rgb(var(--color-accent))' : undefined,
-                border: isToday && trained ? '1.5px solid #fff' : undefined,
-              }}
-              title={trained ? 'Workout' : ''}
             >
-              {d.getDate()}
-            </div>
+              {isToday ? <span className="underline underline-offset-4">{d.getDate()}</span> : d.getDate()}
+            </button>
           )
         })}
       </div>
-    </div>
+
+      <p className="mt-3 border-t border-line pt-3 text-sm text-ink2 tabular-nums">
+        {current > 0 ? `${current}-day streak` : 'No streak right now'} · best {longest} {longest === 1 ? 'day' : 'days'}
+      </p>
+    </section>
   )
 }

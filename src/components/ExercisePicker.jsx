@@ -1,45 +1,74 @@
-// Výběr cviku z knihovny — překryvné okno (modal) s vyhledáváním
-// a možností přidat / smazat vlastní cvik.
+// Výběr cviku z knihovny — celoobrazovkové okno s vyhledáváním, filtry
+// a možností přidat / smazat vlastní cvik. Přidání je jedno ťuknutí na řádek.
 import { useEffect, useMemo, useState } from 'react'
-import { listExercises, addExercise, deleteExercise } from '../lib/backend'
+import { createPortal } from 'react-dom'
+import { listExercises, addExercise, deleteExercise, getLastPerformance } from '../lib/backend'
 import { MUSCLE_LABELS, EQUIPMENT_LABELS } from '../lib/exercises'
-import { SearchIcon, XIcon, PlusIcon, TrashIcon } from './icons'
+import { useKeyboardInset } from '../lib/useKeyboardInset'
+import { SearchIcon, XIcon, PlusIcon, MoreIcon } from './icons'
 import ConfirmSheet from './ConfirmSheet'
+import ActionSheet from './ActionSheet'
 
 const MUSCLE_ORDER = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core']
+// Kolik naposledy cvičených cviků ukázat nad knihovnou.
+const RECENT_COUNT = 6
 
-// Malý filtrovací „chip" (přepínatelné tlačítko).
-function FilterChip({ active, subtle, onClick, children }) {
+// Přepínatelný filtr. Vybraný se pozná výplní i tučností (třída .chip-on)
+// a čtečce to řekne aria-pressed.
+function FilterChip({ active, onClick, children }) {
   return (
-    <button
-      onClick={onClick}
-      className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition active:scale-95 ${
-        active
-          ? 'border-accent bg-accent/15 text-accent'
-          : subtle
-            ? 'border-line text-ink2'
-            : 'border-line text-ink'
-      }`}
-    >
+    <button type="button" onClick={onClick} aria-pressed={active} className={`chip shrink-0 ${active ? 'chip-on' : ''}`}>
       {children}
     </button>
   )
 }
 
 export default function ExercisePicker({ userId, onPick, onClose }) {
+  const keyboard = useKeyboardInset()
   const [all, setAll] = useState([])
+  const [loaded, setLoaded] = useState(false)
+  // Názvy cviků od naposledy cvičeného. Prázdné = bez historie (nebo ji
+  // server nedodal s datem) → oddíl „Recent" se prostě neukáže.
+  const [recentNames, setRecentNames] = useState([])
   const [query, setQuery] = useState('')
   const [muscleFilter, setMuscleFilter] = useState(null) // null = vše
   const [equipFilter, setEquipFilter] = useState(null) // null = vše
   const [adding, setAdding] = useState(false)
+  const [menuFor, setMenuFor] = useState(null) // vlastní cvik s otevřenou nabídkou „⋯"
   const [askDelete, setAskDelete] = useState(null) // vlastní cvik k smazání
 
   function reload() {
-    return listExercises().then(({ data }) => setAll(data || []))
+    return listExercises().then(({ data }) => {
+      setAll(data || [])
+      setLoaded(true)
+    })
   }
   useEffect(() => {
     reload()
   }, [])
+
+  // Naposledy cvičené: jen čtení toho, co už appka umí vrátit pro „Previous".
+  // Selhání nevadí — knihovna se ukáže i bez tohohle oddílu.
+  useEffect(() => {
+    if (!userId) return
+    let alive = true
+    Promise.resolve(getLastPerformance(userId))
+      .then((map) => {
+        if (!alive || !map) return
+        const names = Object.entries(map)
+          .filter(([, v]) => v && v.date)
+          .sort((a, b) => String(b[1].date).localeCompare(String(a[1].date)))
+          .slice(0, RECENT_COUNT)
+          .map(([n]) => n)
+        setRecentNames(names)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [userId])
+
+  const filtering = !!query.trim() || !!muscleFilter || !!equipFilter
 
   // Filtrování + seskupení podle svalové partie.
   const groups = useMemo(() => {
@@ -68,10 +97,12 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
     return keys.map((k) => [k, groups[k]])
   }, [groups])
 
-  function handleDelete(ex, e) {
-    e.stopPropagation()
-    setAskDelete(ex) // potvrzení ve vlastním listu, ne systémovým confirm()
-  }
+  // „Recent" jen bez hledání a filtrů: jakmile člověk hledá, chce výsledky.
+  const recent = useMemo(() => {
+    if (filtering) return []
+    const byName = new Map(all.map((e) => [e.name, e]))
+    return recentNames.map((n) => byName.get(n)).filter(Boolean)
+  }, [all, recentNames, filtering])
 
   async function confirmDelete() {
     const ex = askDelete
@@ -81,137 +112,156 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
     reload()
   }
 
-  return (
-    <>
-    <div className="fixed inset-0 z-30 flex flex-col bg-bg pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
-      {/* Hlavička */}
-      <header className="glass flex items-center gap-3 border-b border-line p-4">
-        <button
-          onClick={onClose}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-ink2 active:scale-95"
-          aria-label="Close"
-        >
-          <XIcon size={18} />
+  function clearFilters() {
+    setQuery('')
+    setMuscleFilter(null)
+    setEquipFilter(null)
+  }
+
+  const renderRow = (ex, keyPrefix = '') => (
+    <div key={keyPrefix + ex.id} className="row">
+      <button type="button" onClick={() => onPick(ex)} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left">
+        <span className="min-w-0 flex-1">
+          <span className="block break-words font-semibold text-ink">{ex.name}</span>
+          <span className="block text-sm text-ink2">
+            {keyPrefix ? `${MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group} · ` : ''}
+            {EQUIPMENT_LABELS[ex.equipment] || ex.equipment}
+            {ex.is_custom ? ' · custom' : ''}
+          </span>
+        </span>
+        <PlusIcon size={20} className="shrink-0 text-ink2" aria-hidden="true" />
+      </button>
+      {/* Smazání vlastního cviku je v nabídce „⋯": koš hned vedle řádku,
+          na který se ťuká pro přidání, se dal zmáčknout omylem. */}
+      {ex.is_custom && (
+        <button type="button" onClick={() => setMenuFor(ex)} className="btn-icon -mr-2" aria-label={`More actions for ${ex.name}`}>
+          <MoreIcon size={22} />
         </button>
-        <div className="relative flex-1">
-          <SearchIcon
-            size={18}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink2"
-          />
-          <input
-            autoFocus
-            className="input pl-8"
-            placeholder="Search exercise…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-      </header>
-
-      {/* Filtry: partie + náčiní */}
-      <div className="glass border-b border-line px-4 py-3">
-        <div className="-mx-1 flex gap-2 overflow-x-auto pb-1">
-          <FilterChip
-            active={!muscleFilter}
-            onClick={() => setMuscleFilter(null)}
-          >
-            All
-          </FilterChip>
-          {MUSCLE_ORDER.map((m) => (
-            <FilterChip
-              key={m}
-              active={muscleFilter === m}
-              onClick={() => setMuscleFilter(muscleFilter === m ? null : m)}
-            >
-              {MUSCLE_LABELS[m]}
-            </FilterChip>
-          ))}
-        </div>
-        <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto">
-          {Object.entries(EQUIPMENT_LABELS).map(([k, label]) => (
-            <FilterChip
-              key={k}
-              subtle
-              active={equipFilter === k}
-              onClick={() => setEquipFilter(equipFilter === k ? null : k)}
-            >
-              {label}
-            </FilterChip>
-          ))}
-        </div>
-      </div>
-
-      {/* Seznam cviků */}
-      <div className="flex-1 overflow-y-auto p-4">
-        {/* Přidat vlastní cvik */}
-        <button
-          onClick={() => setAdding(true)}
-          className="card mb-4 flex w-full items-center justify-center gap-2 border-dashed text-sm font-semibold text-accent active:scale-[0.98]"
-        >
-          <PlusIcon size={18} />
-          Add custom exercise
-        </button>
-
-        {orderedGroups.length === 0 && (
-          <p className="text-center text-ink2">Nothing found.</p>
-        )}
-        {orderedGroups.map(([muscle, list]) => (
-          <div key={muscle} className="mb-4">
-            <h3 className="mb-2 text-xs font-semibold text-ink2">
-              {MUSCLE_LABELS[muscle] || muscle}
-            </h3>
-            <div className="space-y-2">
-              {list.map((ex) => (
-                <button
-                  key={ex.id}
-                  onClick={() => onPick(ex)}
-                  className="card flex w-full items-center justify-between gap-2 text-left active:scale-[0.98]"
-                >
-                  <span className="flex items-center gap-2 font-medium text-ink">
-                    {ex.name}
-                    {ex.is_custom && (
-                      <span className="rounded bg-accent/15 px-2 py-1 text-xs font-semibold text-accent">
-                        custom
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="text-xs text-ink2">
-                      {EQUIPMENT_LABELS[ex.equipment] || ex.equipment}
-                    </span>
-                    {ex.is_custom && (
-                      <span
-                        role="button"
-                        tabIndex={0}
-                        onClick={(e) => handleDelete(ex, e)}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-ink2 hover:text-red-400"
-                        aria-label="Delete exercise"
-                      >
-                        <TrashIcon size={15} />
-                      </span>
-                    )}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {adding && (
-        <AddExerciseForm
-          userId={userId}
-          defaultName={query.trim()}
-          onClose={() => setAdding(false)}
-          onAdded={async (ex) => {
-            setAdding(false)
-            setQuery('')
-            await reload()
-            onPick(ex) // rovnou přidá nový cvik do tréninku
-          }}
-        />
       )}
     </div>
+  )
+
+  // Portál do <body>: uvnitř .route-view (vlastní vrstva) by okno nepřebilo
+  // spodní navigaci a ta by zakryla konec seznamu.
+  return createPortal(
+    <>
+      <div
+        className="fixed inset-0 z-30 flex flex-col bg-bg pt-[env(safe-area-inset-top)]"
+        style={{ paddingBottom: keyboard || 'env(safe-area-inset-bottom)' }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add exercise"
+      >
+        {/* Hlavička: zavřít + hledání, které je hned aktivní. */}
+        <header className="flex items-center gap-1 px-2 pt-2">
+          <button type="button" onClick={onClose} className="btn-icon" aria-label="Close">
+            <XIcon size={22} />
+          </button>
+          <div className="relative mr-2 flex-1">
+            <SearchIcon size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink2" />
+            <input
+              autoFocus
+              type="search"
+              enterKeyHint="search"
+              className="input pl-10"
+              placeholder="Search exercises"
+              aria-label="Search exercises"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+        </header>
+
+        {/* Filtry: partie + náčiní. Řádky se posouvají do strany; pravý okraj
+            je záměrně bez odsazení, ať je vidět, že pokračují. */}
+        <div className="border-b border-line py-2">
+          <div className="flex gap-2 overflow-x-auto px-4" role="group" aria-label="Muscle group">
+            <FilterChip active={!muscleFilter} onClick={() => setMuscleFilter(null)}>
+              All
+            </FilterChip>
+            {MUSCLE_ORDER.map((m) => (
+              <FilterChip key={m} active={muscleFilter === m} onClick={() => setMuscleFilter(muscleFilter === m ? null : m)}>
+                {MUSCLE_LABELS[m]}
+              </FilterChip>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Equipment">
+            {Object.entries(EQUIPMENT_LABELS).map(([k, label]) => (
+              <FilterChip key={k} active={equipFilter === k} onClick={() => setEquipFilter(equipFilter === k ? null : k)}>
+                {label}
+              </FilterChip>
+            ))}
+          </div>
+        </div>
+
+        {/* Seznam cviků */}
+        <div className="flex-1 overflow-y-auto px-4 pb-6">
+          {recent.length > 0 && (
+            <section className="pt-4">
+              <h3 className="sec-title">Recent</h3>
+              <div className="mt-1">{recent.map((ex) => renderRow(ex, 'recent-'))}</div>
+            </section>
+          )}
+
+          {loaded && orderedGroups.length === 0 && (
+            <section className="pt-6">
+              <h3 className="sec-title">Nothing found</h3>
+              <p className="mt-1 break-words text-sm text-ink2">
+                {query.trim()
+                  ? `No exercise matches “${query.trim()}” with these filters. Create it as your own, or clear the filters.`
+                  : 'No exercise matches these filters.'}
+              </p>
+              <button type="button" onClick={clearFilters} className="btn-secondary mt-4 w-full">
+                Clear search and filters
+              </button>
+            </section>
+          )}
+
+          {orderedGroups.map(([muscle, list]) => (
+            <section key={muscle} className="pt-6">
+              <h3 className="sec-title">{MUSCLE_LABELS[muscle] || muscle}</h3>
+              <div className="mt-1">{list.map((ex) => renderRow(ex))}</div>
+            </section>
+          ))}
+
+          {/* Vlastní cvik: na konci seznamu, kam člověk dojde, když nenašel.
+              Rozepsané hledání se předvyplní jako název. */}
+          <div className="mt-6 border-t border-line pt-4">
+            <button type="button" onClick={() => setAdding(true)} className="btn-secondary w-full">
+              <PlusIcon size={18} />
+              <span className="min-w-0 break-words">
+                {query.trim() ? `Create “${query.trim()}”` : 'Create custom exercise'}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {adding && (
+          <AddExerciseForm
+            userId={userId}
+            defaultName={query.trim()}
+            keyboard={keyboard}
+            onClose={() => setAdding(false)}
+            onAdded={async (ex) => {
+              setAdding(false)
+              setQuery('')
+              await reload()
+              onPick(ex) // rovnou přidá nový cvik do tréninku
+            }}
+          />
+        )}
+      </div>
+
+      {menuFor && (
+        <ActionSheet
+          title={menuFor.name}
+          onClose={() => setMenuFor(null)}
+          actions={[
+            { label: 'Add exercise', onSelect: () => onPick(menuFor) },
+            { label: 'Delete', danger: true, onSelect: () => setAskDelete(menuFor) },
+          ]}
+        />
+      )}
 
       {askDelete && (
         <ConfirmSheet
@@ -222,12 +272,13 @@ export default function ExercisePicker({ userId, onPick, onClose }) {
           onCancel={() => setAskDelete(null)}
         />
       )}
-    </>
+    </>,
+    document.body
   )
 }
 
 // ---- Formulář pro vlastní cvik ----
-function AddExerciseForm({ userId, defaultName, onClose, onAdded }) {
+function AddExerciseForm({ userId, defaultName, keyboard, onClose, onAdded }) {
   const [name, setName] = useState(defaultName || '')
   const [muscle, setMuscle] = useState('chest')
   const [equipment, setEquipment] = useState('barbell')
@@ -245,69 +296,86 @@ function AddExerciseForm({ userId, defaultName, onClose, onAdded }) {
     })
     setSaving(false)
     if (error) {
-      setError(error.message || 'Couldn’t add the exercise.')
+      setError(error.message || 'Couldn’t create the exercise. Check your connection and try again.')
       return
     }
     onAdded(data)
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
+    <div
+      className="fixed inset-0 z-40 flex items-end justify-center bg-black/60"
+      // Nad klávesnicí: webview na iPhonu stránku nezmenší a tlačítko
+      // formuláře by zůstalo schované pod ní.
+      style={keyboard ? { paddingBottom: keyboard } : undefined}
+      onClick={onClose}
+      role="presentation"
+    >
       <form
         onSubmit={submit}
-        className="glass w-full max-w-md rounded-t-2xl border border-line p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+        className="sheet max-h-full w-full max-w-md overflow-y-auto px-4 pt-4"
+        aria-label="New custom exercise"
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-ink">New exercise</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line text-ink2 active:scale-95"
-            aria-label="Close"
-          >
-            <XIcon size={16} />
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="sec-title">New custom exercise</h2>
+          <button type="button" onClick={onClose} className="btn-icon -mr-2" aria-label="Close">
+            <XIcon size={22} />
           </button>
         </div>
 
-        <label className="mb-1 block text-xs font-semibold text-ink2">Name</label>
+        <label htmlFor="new-ex-name" className="mt-2 block text-sm text-ink2">
+          Name
+        </label>
         <input
+          id="new-ex-name"
           autoFocus
-          className="input mb-3"
+          className="input mt-1"
           placeholder="e.g. Single-arm cable curl"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
 
-        <label className="mb-1 block text-xs font-semibold text-ink2">Muscle group</label>
-        <select
-          className="input mb-3"
-          value={muscle}
-          onChange={(e) => setMuscle(e.target.value)}
-        >
-          {MUSCLE_ORDER.map((m) => (
-            <option key={m} value={m}>
-              {MUSCLE_LABELS[m]}
-            </option>
-          ))}
-        </select>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="min-w-0">
+            <label htmlFor="new-ex-muscle" className="block text-sm text-ink2">
+              Muscle group
+            </label>
+            <select id="new-ex-muscle" className="input mt-1" value={muscle} onChange={(e) => setMuscle(e.target.value)}>
+              {MUSCLE_ORDER.map((m) => (
+                <option key={m} value={m}>
+                  {MUSCLE_LABELS[m]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="new-ex-equipment" className="block text-sm text-ink2">
+              Equipment
+            </label>
+            <select
+              id="new-ex-equipment"
+              className="input mt-1"
+              value={equipment}
+              onChange={(e) => setEquipment(e.target.value)}
+            >
+              {Object.entries(EQUIPMENT_LABELS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-        <label className="mb-1 block text-xs font-semibold text-ink2">Equipment</label>
-        <select
-          className="input mb-4"
-          value={equipment}
-          onChange={(e) => setEquipment(e.target.value)}
-        >
-          {Object.entries(EQUIPMENT_LABELS).map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
+        {error && (
+          <p className="mt-3 text-sm text-danger" role="alert">
+            {error}
+          </p>
+        )}
 
-        {error && <p className="mb-3 text-sm text-red-400">{error}</p>}
-
-        <button type="submit" disabled={saving} className="btn-primary w-full">
-          {saving ? 'Saving…' : 'Add exercise'}
+        <button type="submit" disabled={saving} className="btn-primary mt-4 w-full">
+          {saving ? 'Saving…' : 'Create and add'}
         </button>
       </form>
     </div>

@@ -1,61 +1,41 @@
-// Statistiky — přepínání mezi grafy progresu a ranky síly u cviků.
+// Statistiky — tři pohledy: pokrok (objem, frekvence), síla (ranky cviků)
+// a tělo (váha, míry).
 import { useState } from 'react'
 import ProgressCharts from '../components/ProgressCharts'
 import ExerciseRanks from '../components/ExerciseRanks'
 import { RankSafe } from '../components/ExerciseRank'
 import BodyweightTracker from '../components/BodyweightTracker'
 import MeasurementsTracker from '../components/MeasurementsTracker'
-import { ChartIcon, DumbbellIcon, UserIcon } from '../components/icons'
 
 const TABS = [
-  { id: 'progres', label: 'Progress', Icon: ChartIcon },
-  { id: 'sila', label: 'Strength', Icon: DumbbellIcon },
-  { id: 'telo', label: 'Body', Icon: UserIcon },
+  { id: 'progres', label: 'Progress' },
+  { id: 'sila', label: 'Strength' },
+  { id: 'telo', label: 'Body' },
 ]
 
 export default function Stats() {
   const [tab, setTab] = useState('progres')
 
   return (
-    <div className="mx-auto max-w-md space-y-6 p-4 pt-6">
-      <h1 className="text-3xl font-extrabold tracking-tight animate-fade-up">
-        <span className="text-gradient">Stats</span>
-      </h1>
+    <div className="mx-auto max-w-md px-4 pt-6">
+      <h1 className="screen-title">Stats</h1>
 
-      {/* Přepínač karet */}
-      <div
-        className="flex gap-1 rounded-2xl border border-line bg-card p-1 animate-fade-up"
-        style={{ animationDelay: '60ms' }}
-      >
-        {TABS.map((t) => {
-          const active = tab === t.id
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-all duration-300 active:scale-95 ${
-                active ? 'text-onAccent' : 'text-ink2 hover:text-ink'
-              }`}
-              style={
-                active
-                  ? {
-                      backgroundImage:
-                        'linear-gradient(135deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
-                      boxShadow: '0 6px 16px -8px rgb(var(--color-accent) / 0.7)',
-                      transitionTimingFunction: 'var(--ease-spring)',
-                    }
-                  : undefined
-              }
-            >
-              <t.Icon size={16} />
-              {t.label}
-            </button>
-          )
-        })}
+      {/* Přepínač pohledů. Vybraný se pozná výplní i tučností (.chip-on)
+          a čtečce to řekne aria-pressed. */}
+      <div className="mt-4 flex gap-2" role="group" aria-label="Stats view">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            aria-pressed={tab === t.id}
+            className={`chip flex-1 ${tab === t.id ? 'chip-on' : ''}`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* Klíč = aktivní záložka → obsah se při přepnutí plynule přehraje. */}
-      <div key={tab} className="animate-fade-up">
+      <div className="mt-6">
         {tab === 'progres' && <ProgressCharts />}
         {tab === 'sila' && (
           <RankSafe>
@@ -63,9 +43,11 @@ export default function Stats() {
           </RankSafe>
         )}
         {tab === 'telo' && (
-          <div className="space-y-6">
+          <div className="space-y-8">
             <BodyweightTracker />
-            <MeasurementsTracker />
+            <div className="border-t border-line pt-6">
+              <MeasurementsTracker />
+            </div>
           </div>
         )}
       </div>

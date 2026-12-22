@@ -1,5 +1,6 @@
 // Obrazovka Weight — tracker váhy.
-// Shora dolů: cíl → odhad bilance → graf → zápis → historie.
+// Shora dolů: odhad bilance slovy → cíl → graf → historie; zápis je
+// v liště u spodního okraje (zóna palce).
 //
 // Obrazovka jen skládá stav a kreslí:
 //   výpočet                        lib/weightTrend  (řídí se skillem weight-trend)
@@ -11,7 +12,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { addBodyweight, deleteBodyweight, getBodyweightLog, getProfile, getWeightGoal, setWeightGoal, WEIGHT_GOALS } from '../lib/backend'
 import { analyzeWeight, dayKeyFromDate, HISTORY_PAGE_SIZE, MIN_ENTRIES_IN_WINDOW, MIN_SPAN_DAYS } from '../lib/weightTrend'
-import { historyRows, prefillWeight, profileWeightAfterDelete, readLogResponse, readWriteResponse, settleDelete, settleWrite } from '../lib/weightLog'
+import { historyRows, prefillWeight, profileWeightAfterDelete, readLogResponse, runDelete, runWrite } from '../lib/weightLog'
+import { haptic } from '../lib/native'
 import {
   BACK,
   COLLECTING_PROGRESS_LABEL,
@@ -45,6 +47,7 @@ import {
   LOADING,
   LOG_BUTTON,
   paceText,
+  rangeParts,
   rangeText,
   RETRY,
   savedNotice,
@@ -58,12 +61,10 @@ import {
   UNKNOWN_DATE,
 } from '../lib/weightTexts'
 import ConfirmSheet from '../components/ConfirmSheet'
-import Glyph from '../components/glyphs'
-import { CheckIcon, ChevronRight, PencilIcon, PlusIcon, TrashIcon } from '../components/icons'
+import { ChevronLeft, ChevronRight, TrashIcon } from '../components/icons'
 import WeightChart from '../components/WeightChart'
 import WeightEntrySheet from '../components/WeightEntrySheet'
 
-const LABEL = 'text-xs font-bold text-ink2'
 const CLOCK_CHECK_MS = 60000 // jak často se ověřuje, jestli už není další den
 const todayKey = () => dayKeyFromDate(new Date())
 
@@ -84,14 +85,24 @@ function WeightScreen({ userId }) {
   const [goal, setGoal] = useState(() => getWeightGoal(userId))
   const [goalError, setGoalError] = useState(false)
   const [today, setToday] = useState(todayKey)
-  const [profileWeight, setProfileWeight] = useState(null)
+  // undefined = profil se ještě nenačetl, null = váha v něm není
+  const [profileWeight, setProfileWeight] = useState(undefined)
   const [sheet, setSheet] = useState(null) // { kind: 'add' | 'edit' | 'delete', … }
+  // Úvodní obrazovka sem posílá s { log: true }: zápis se má otevřít rovnou.
+  const [autoLog, setAutoLog] = useState(() => Boolean(location.state?.log))
   const [deleting, setDeleting] = useState(false)
   const [pageError, setPageError] = useState('')
   const [notice, setNotice] = useState('') // oznámení pro čtečku obrazovky
   const [shown, setShown] = useState(HISTORY_PAGE_SIZE)
   const requestRef = useRef(0) // platí jen odpověď na poslední dotaz
   const writingRef = useRef(false) // během zápisu se seznam na pozadí nenačítá
+
+  // Příznak z navigace se hned zahodí — jinak by obnovení stránky nebo návrat
+  // z jiné obrazovky otevřely zápis znovu.
+  const openedWithLog = Boolean(location.state?.log)
+  useEffect(() => {
+    if (openedWithLog) navigate(location.pathname, { replace: true, state: null })
+  }, [openedWithLog, navigate, location.pathname])
 
   const loadLog = useCallback(async () => {
     if (writingRef.current) return
@@ -138,6 +149,7 @@ function WeightScreen({ userId }) {
   const analysis = useMemo(() => analyzeWeight(view.log || [], { today, goal }), [view.log, today, goal])
   const rows = useMemo(() => historyRows(analysis.series, analysis.invalid), [analysis])
   const hasEntries = Boolean(analysis.last)
+  const ready = view.phase === 'ready'
 
   // Prázdný log: pole se předvyplní vahou z profilu (z úvodního dotazníku).
   useEffect(() => {
@@ -147,11 +159,23 @@ function WeightScreen({ userId }) {
       .then((res) => {
         if (alive) setProfileWeight(res?.data?.bodyweight ?? null)
       })
-      .catch(() => {})
+      .catch(() => {
+        if (alive) setProfileWeight(null)
+      })
     return () => {
       alive = false
     }
   }, [view.phase, hasEntries, userId])
+
+  // Zápis otevřený z úvodní obrazovky čeká, až je čím pole předvyplnit —
+  // list si číslo bere jen jednou, při otevření.
+  const autoSheet = autoLog && ready && (hasEntries || profileWeight !== undefined) ? { kind: 'add', today } : null
+  const activeSheet = sheet || autoSheet
+
+  function closeSheet() {
+    setSheet(null)
+    setAutoLog(false)
+  }
 
   function goBack() {
     // Otevřeno napřímo (bez historie) → zpět by vedlo mimo appku.
@@ -179,6 +203,7 @@ function WeightScreen({ userId }) {
     setToday(now)
     setPageError('')
     setNotice('')
+    setAutoLog(false)
     setSheet({ kind, entry, today: now })
   }
 
@@ -187,59 +212,39 @@ function WeightScreen({ userId }) {
   async function saveEntry(date, weight) {
     writingRef.current = true
     requestRef.current += 1 // rozběhnuté načítání by mohlo přinést seznam bez nového záznamu
-    let writeRes = null
-    let rereadRes = null
-    try {
-      writeRes = await addBodyweight(userId, weight, date)
-    } catch {
-      // např. plné úložiště telefonu — zápis není potvrzený
-    }
-    if (readWriteResponse(writeRes).ok) {
-      try {
-        rereadRes = await getBodyweightLog(userId)
-      } catch {
-        // seznam se dopočítá z potvrzeného zápisu
-      }
-    }
+    const settled = await runWrite({
+      write: () => addBodyweight(userId, weight, date),
+      reread: () => getBodyweightLog(userId),
+      currentLog: view.log,
+    })
     writingRef.current = false
-    const settled = settleWrite(view.log || [], writeRes, rereadRes)
     if (!settled.ok) {
       // Jak to na serveru dopadlo, nevíme — ať seznam ukáže pravdu.
       loadLog()
       return { ok: false, reason: settled.reason }
     }
-    const fresh = readLogResponse(rereadRes).kind === 'ok'
-    setView((prev) => ({ phase: 'ready', log: settled.log, stale: fresh ? false : prev.stale, offline: false }))
+    setView((prev) => ({ phase: 'ready', log: settled.log, stale: settled.fresh ? false : prev.stale, offline: false }))
     setToday(todayKey())
-    setSheet(null)
+    closeSheet()
+    haptic('medium')
     setNotice(savedNotice(settled.entry.date, settled.entry.weight))
     return { ok: true }
   }
 
   async function removeEntry(entry) {
-    setSheet(null)
+    closeSheet()
     setPageError('')
     setDeleting(true)
     writingRef.current = true
     requestRef.current += 1
-    let deleteRes = null
-    let rereadRes = null
-    try {
-      deleteRes = await deleteBodyweight(userId, entry.date)
-    } catch {
-      // smazání není potvrzené
-    }
-    if (deleteRes && !deleteRes.error) {
-      try {
-        rereadRes = await getBodyweightLog(userId)
-      } catch {
-        // rozhodne potvrzení serveru
-      }
-    }
+    const settled = await runDelete({
+      remove: () => deleteBodyweight(userId, entry.date),
+      reread: () => getBodyweightLog(userId),
+      currentLog: view.log,
+      date: entry.date,
+    })
     writingRef.current = false
-    const settled = settleDelete(view.log || [], entry.date, deleteRes, rereadRes)
-    const fresh = readLogResponse(rereadRes).kind === 'ok'
-    setView((prev) => ({ ...prev, log: settled.log, stale: fresh ? false : prev.stale }))
+    setView((prev) => ({ ...prev, log: settled.log, stale: settled.fresh ? false : prev.stale }))
     setDeleting(false)
     if (settled.ok) {
       setNotice(deletedNotice(entry.date))
@@ -249,185 +254,143 @@ function WeightScreen({ userId }) {
     }
   }
 
-  const ready = view.phase === 'ready'
   return (
-    <div className="route-view mx-auto max-w-md space-y-6 p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-6">
-      <header>
-        <button type="button" onClick={goBack} className="mb-3 flex min-h-[44px] items-center gap-1 text-sm text-ink2 active:scale-95">
-          <ChevronRight size={16} className="rotate-180" aria-hidden="true" /> {BACK}
-        </button>
-        <h1 className="text-3xl font-extrabold tracking-tight">
-          <span className="text-gradient">{SCREEN_TITLE}</span>
-        </h1>
-      </header>
-
-      {/* 1) Cíl */}
-      <GoalPicker goal={goal} failed={goalError} onChoose={chooseGoal} />
-
-      {/* 2) Hlavní karta: status, rozsah kcal/den, nápověda */}
-      {view.phase === 'loading' && (
-        <section className="card" aria-busy="true">
-          <p className="text-sm text-ink2">{LOADING}</p>
-        </section>
-      )}
-      {view.phase === 'error' && (
-        <section className="card" role="alert">
-          <h2 className="text-lg font-bold text-ink">{LOAD_ERROR_TITLE}</h2>
-          <p className="mt-1 text-sm text-ink">{loadErrorText(view.offline)}</p>
-          <button type="button" onClick={retry} className="tap mt-4 min-h-[44px] rounded-2xl border border-line px-4 text-sm font-semibold text-ink">
-            {RETRY}
+    <>
+      {/* Spodní padding = výška lišty se zápisem, ať poslední řádek historie
+          nezůstane pod ní. */}
+      <div className="route-view mx-auto max-w-md px-4 pt-4 pb-[calc(104px+env(safe-area-inset-bottom))]">
+        <header className="-ml-3 flex items-center gap-1">
+          <button type="button" onClick={goBack} className="btn-icon" aria-label={BACK}>
+            <ChevronLeft size={24} aria-hidden="true" />
           </button>
-        </section>
-      )}
-      {ready && view.stale && <p className="rounded-xl border border-line bg-card/60 px-3 py-2 text-xs text-ink2">{STALE_COPY}</p>}
-      {ready && <StatusCard analysis={analysis} />}
+          <h1 className="screen-title">{SCREEN_TITLE}</h1>
+        </header>
 
+        {/* 1) Závěr slovy: status, rozsah kcal/den, nápověda */}
+        {view.phase === 'loading' && (
+          <p className="mt-4 text-base text-ink2" aria-busy="true">
+            {LOADING}
+          </p>
+        )}
+        {view.phase === 'error' && (
+          <section className="mt-4" role="alert">
+            <h2 className="sec-title">{LOAD_ERROR_TITLE}</h2>
+            <p className="mt-2 text-base text-ink2">{loadErrorText(view.offline)}</p>
+            <button type="button" onClick={retry} className="btn-secondary mt-4 w-full">
+              {RETRY}
+            </button>
+          </section>
+        )}
+        {ready && view.stale && <p className="mt-4 text-sm text-ink2">{STALE_COPY}</p>}
+        {ready && <StatusBlock analysis={analysis} />}
+
+        {ready && (
+          <>
+            {/* 2) Cíl */}
+            <GoalPicker goal={goal} failed={goalError} onChoose={chooseGoal} />
+
+            {/* 3) Graf */}
+            <WeightChart series={analysis.series} today={today} />
+
+            {/* 4) Historie */}
+            <section className="mt-6 border-t border-line pt-4" aria-labelledby="weight-history-title">
+              <h2 id="weight-history-title" className="sec-title">
+                {HISTORY_TITLE}
+              </h2>
+              {deleting && (
+                <p role="status" className="mt-2 text-sm text-ink2">
+                  {DELETING}
+                </p>
+              )}
+              {pageError && (
+                <p role="alert" className="mt-2 text-sm text-danger">
+                  {pageError}
+                </p>
+              )}
+              {rows.length === 0 ? (
+                <p className="mt-2 text-base text-ink2">{HISTORY_EMPTY}</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-line">
+                  {rows.slice(0, shown).map((row, index) => (
+                    <HistoryRow
+                      key={`${row.date}:${index}`}
+                      row={row}
+                      today={today}
+                      disabled={deleting}
+                      onOpen={() => openSheet(row.invalid === 'date' ? 'delete' : 'edit', { date: row.date, weight: row.weight })}
+                    />
+                  ))}
+                </ul>
+              )}
+              {rows.length > shown && (
+                // Každé ťuknutí počet zdvojnásobí: i roky historie jsou na pár ťuknutí.
+                <button type="button" onClick={() => setShown((n) => n * 2)} className="btn-secondary mt-4 w-full">
+                  {SHOW_MORE}
+                </button>
+              )}
+            </section>
+          </>
+        )}
+
+        <p role="status" className="sr-only">
+          {notice}
+        </p>
+      </div>
+
+      {/* 5) Zápis — jediné hlavní tlačítko obrazovky. Lišta je MIMO .route-view:
+          ta má po dobu nástupní animace transform a fixed lišta by se během
+          ní řídila celou stránkou místo displeje. */}
       {ready && (
-        <>
-          {/* 3) Graf */}
-          <WeightChart series={analysis.series} today={today} />
-
-          {/* 4) Zápis. Lišta se drží u spodního okraje, dokud k ní stránka
-              nedoroluje — tlačítko je tak vidět hned po otevření i na malém
-              telefonu. Stejný postup jako spodní lišta v editoru splitu. */}
-          <div className="sticky bottom-0 z-10 -mx-4 bg-bg/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-            <button
-              type="button"
-              onClick={() => openSheet('add')}
-              disabled={deleting}
-              className="btn-primary flex w-full items-center justify-center gap-2 disabled:opacity-60"
-            >
-              <PlusIcon size={18} aria-hidden="true" /> {LOG_BUTTON}
+        <div className="dock">
+          <div className="mx-auto max-w-md">
+            <button type="button" onClick={() => openSheet('add')} disabled={deleting} className="btn-primary w-full">
+              {LOG_BUTTON}
             </button>
           </div>
-
-          {/* 5) Historie */}
-          <section aria-labelledby="weight-history-title">
-            <h2 id="weight-history-title" className={LABEL}>
-              {HISTORY_TITLE}
-            </h2>
-            {deleting && (
-              <p role="status" className="mt-2 text-sm text-ink2">
-                {DELETING}
-              </p>
-            )}
-            {pageError && (
-              <p role="alert" className="mt-2 rounded-xl border border-line bg-card/60 px-3 py-2 text-sm text-amber-400/90">
-                {pageError}
-              </p>
-            )}
-            {rows.length === 0 ? (
-              <p className="mt-2 text-sm text-ink2">{HISTORY_EMPTY}</p>
-            ) : (
-              <ul className="card mt-2 divide-y divide-line p-0">
-                {rows.slice(0, shown).map((row, index) => (
-                  <HistoryRow
-                    key={`${row.date}:${index}`}
-                    row={row}
-                    today={today}
-                    disabled={deleting}
-                    onOpen={() => openSheet(row.invalid === 'date' ? 'delete' : 'edit', { date: row.date, weight: row.weight })}
-                  />
-                ))}
-              </ul>
-            )}
-            {rows.length > shown && (
-              <button
-                type="button"
-                onClick={() => setShown((n) => n + HISTORY_PAGE_SIZE)}
-                className="tap mt-3 min-h-[44px] w-full rounded-2xl border border-line text-sm font-semibold text-ink"
-              >
-                {SHOW_MORE}
-              </button>
-            )}
-          </section>
-        </>
+        </div>
       )}
 
-      <p role="status" className="sr-only">
-        {notice}
-      </p>
-
-      {sheet && sheet.kind !== 'delete' && (
+      {activeSheet && activeSheet.kind !== 'delete' && (
         <WeightEntrySheet
-          key={`${sheet.kind}:${sheet.entry?.date ?? ''}`}
-          mode={sheet.kind}
-          entry={sheet.entry}
+          key={`${activeSheet.kind}:${activeSheet.entry?.date ?? ''}`}
+          mode={activeSheet.kind}
+          entry={activeSheet.entry}
           log={view.log}
           prefill={prefillWeight(analysis.last, profileWeight)}
-          today={sheet.today}
+          today={activeSheet.today}
           onSave={saveEntry}
-          onDelete={() => setSheet({ ...sheet, kind: 'delete' })}
-          onClose={() => setSheet(null)}
+          onDelete={() => setSheet({ ...activeSheet, kind: 'delete' })}
+          onClose={closeSheet}
         />
       )}
-      {sheet && sheet.kind === 'delete' && (
+      {activeSheet && activeSheet.kind === 'delete' && (
         <ConfirmSheet
           title={DELETE_TITLE}
-          note={deleteNote(sheet.entry.date, sheet.entry.weight, profileWeightAfterDelete(view.log, sheet.entry.date))}
+          note={deleteNote(activeSheet.entry.date, activeSheet.entry.weight, profileWeightAfterDelete(view.log, activeSheet.entry.date))}
           confirmLabel={DELETE_CONFIRM}
           cancelLabel={DELETE_CANCEL}
-          onConfirm={() => removeEntry(sheet.entry)}
-          onCancel={() => setSheet(null)}
-          onDismiss={() => setSheet(null)}
+          onConfirm={() => removeEntry(activeSheet.entry)}
+          onCancel={closeSheet}
+          onDismiss={closeSheet}
         />
       )}
-    </div>
+    </>
   )
 }
 
-// ---------- 1) Cíl ----------
-// Změna cíle nemění historii ani výpočet — jen to, s čím se tempo porovnává.
-function GoalPicker({ goal, failed, onChoose }) {
-  return (
-    <section aria-labelledby="weight-goal-title">
-      <h2 id="weight-goal-title" className={LABEL}>
-        {GOAL_TITLE}
-      </h2>
-      <div role="radiogroup" aria-labelledby="weight-goal-title" className="mt-2 grid grid-cols-3 gap-1 rounded-2xl border border-line bg-card p-1">
-        {WEIGHT_GOALS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={goal === id}
-            onClick={() => onChoose(id)}
-            className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition ${
-              goal === id ? 'bg-ink/10 text-ink' : 'text-ink2'
-            }`}
-          >
-            {/* Výběr není jen barvou: vybraný cíl má i zatržítko. */}
-            {goal === id && <CheckIcon size={14} aria-hidden="true" />}
-            {GOAL_LABELS[id]}
-          </button>
-        ))}
-      </div>
-      {!goal && <p className="mt-2 text-xs text-ink2">{GOAL_EMPTY}</p>}
-      {failed && (
-        <p role="alert" className="mt-2 text-xs text-amber-400/90">
-          {GOAL_SAVE_FAILED}
-        </p>
-      )}
-    </section>
-  )
-}
-
-// ---------- 2) Hlavní karta ----------
-// Status se neříká jen barvou: je to slovo + neutrální ikona. Barvy témat
-// se navíc mezi sebou kryjí (akcent bývá skoro stejný jako „úspěch").
-const STATUS_GLYPH = { deficit: 'down', surplus: 'up', maintenance: 'scale' }
-
-function StatusCard({ analysis }) {
+// ---------- 1) Závěr slovy ----------
+// Nejdřív status slovem, pod ním rozsah velkým číslem a věta, co z toho
+// plyne. Status se neříká barvou — akcent patří jen tlačítku zápisu.
+function StatusBlock({ analysis }) {
   const { state } = analysis
-  let glyph = 'scale'
   let title = EMPTY_TITLE
   let body
 
   if (state === 'empty') {
-    body = <p className="mt-3 text-sm leading-relaxed text-ink">{EMPTY_TEXT}</p>
+    body = <p className="mt-2 text-base text-ink2">{EMPTY_TEXT}</p>
   } else if (state === 'stale') {
     title = STALE_TITLE
-    body = <p className="mt-3 text-sm leading-relaxed text-ink">{staleText(analysis.daysSinceLast)}</p>
+    body = <p className="mt-2 text-base text-ink2">{staleText(analysis.daysSinceLast)}</p>
   } else if (state === 'collecting') {
     title = COLLECTING_TITLE
     // Hotovo je, až jsou splněné OBĚ podmínky — ukazuje se ta pomalejší.
@@ -435,53 +398,82 @@ function StatusCard({ analysis }) {
     const share = Math.min(1, entries / MIN_ENTRIES_IN_WINDOW, spanDays / MIN_SPAN_DAYS)
     body = (
       <>
-        <p className="mt-3 text-sm font-semibold tabular-nums text-ink">{collectingProgress(analysis.window)}</p>
+        <p className="mt-2 text-base font-semibold tabular-nums text-ink">{collectingProgress(analysis.window)}</p>
         <div
           role="progressbar"
           aria-label={COLLECTING_PROGRESS_LABEL}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(share * 100)}
-          className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"
+          className="mt-3 h-2 overflow-hidden rounded-full bg-line"
         >
-          <div className="h-full rounded-full bg-accent" style={{ width: `${share * 100}%` }} />
+          <div className="h-full rounded-full bg-ink" style={{ width: `${share * 100}%` }} />
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-ink">{collectingNeeded(analysis.needed)}</p>
-        <p className="mt-1 text-xs leading-relaxed text-ink2">{COLLECTING_RULE}</p>
+        <p className="mt-3 text-base text-ink">{collectingNeeded(analysis.needed)}</p>
+        <p className="mt-1 text-sm text-ink2">{COLLECTING_RULE}</p>
       </>
     )
   } else {
-    glyph = STATUS_GLYPH[analysis.status]
     title = statusTitle(analysis)
+    const parts = rangeParts(analysis.range)
     body = (
       <>
-        <p className="mt-3 text-sm leading-relaxed text-ink">{HINT_TEXTS[analysis.hint]}</p>
-        <p className="mt-2 text-xs tabular-nums text-ink2">{paceText(analysis.pacePct)}</p>
+        {/* Čtečka dostane rozsah jednou větou; rozdělení na části je jen pro oko. */}
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2" aria-label={rangeText(analysis.range)}>
+          <span aria-hidden="true" className="text-base text-ink2">
+            {parts.prefix}
+          </span>
+          <span aria-hidden="true" className="t-num text-6xl text-ink">
+            {parts.figure}
+          </span>
+          <span aria-hidden="true" className="text-base text-ink2">
+            {parts.unit}
+          </span>
+        </p>
+        <p className="mt-3 text-base text-ink">{HINT_TEXTS[analysis.hint]}</p>
+        <p className="mt-1 text-sm tabular-nums text-ink2">{paceText(analysis.pacePct)}</p>
       </>
     )
   }
 
   return (
-    <section className="card" aria-labelledby="weight-status-title">
-      <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line">
-          <Glyph name={glyph} tone="slate" size={26} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 id="weight-status-title" className="text-2xl font-extrabold leading-tight tracking-tight text-ink">
-            {title}
-          </h2>
-          {state === 'ready' && <p className="mt-1 text-base font-semibold text-ink">{rangeText(analysis.range)}</p>}
-        </div>
-      </div>
+    <section className="mt-4" aria-labelledby="weight-status-title">
+      <h2 id="weight-status-title" className="break-words text-2xl font-bold leading-tight text-ink">
+        {title}
+      </h2>
       {body}
-      <p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-ink2">{DISCLAIMER}</p>
+      <p className="mt-3 text-sm text-ink2">{DISCLAIMER}</p>
     </section>
   )
 }
 
-// ---------- 5) Řádek historie ----------
-// Celý řádek je tlačítko (cíl pro palec ≥ 44 px): otevře úpravu, kde je
+// ---------- 2) Cíl ----------
+// Změna cíle nemění historii ani výpočet — jen to, s čím se tempo porovnává.
+function GoalPicker({ goal, failed, onChoose }) {
+  return (
+    <section className="mt-6 border-t border-line pt-4" aria-labelledby="weight-goal-title">
+      <h2 id="weight-goal-title" className="sec-title">
+        {GOAL_TITLE}
+      </h2>
+      <div role="group" aria-labelledby="weight-goal-title" className="mt-3 grid grid-cols-3 gap-2">
+        {WEIGHT_GOALS.map((id) => (
+          <button key={id} type="button" aria-pressed={goal === id} onClick={() => onChoose(id)} className={`chip ${goal === id ? 'chip-on' : ''}`}>
+            {GOAL_LABELS[id]}
+          </button>
+        ))}
+      </div>
+      {!goal && <p className="mt-2 text-sm text-ink2">{GOAL_EMPTY}</p>}
+      {failed && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          {GOAL_SAVE_FAILED}
+        </p>
+      )}
+    </section>
+  )
+}
+
+// ---------- 4) Řádek historie ----------
+// Celý řádek je tlačítko (cíl pro palec ≥ 56 px): otevře úpravu, kde je
 // i smazání. Záznam s nečitelným datem upravit nejde, jen smazat.
 function HistoryRow({ row, today, disabled, onOpen }) {
   const unreadable = row.invalid === 'date'
@@ -490,26 +482,20 @@ function HistoryRow({ row, today, disabled, onOpen }) {
   const label = row.invalid ? `${historyRowLabel(dateText, row.weight)}. ${INVALID_REASONS[row.invalid]}` : historyRowLabel(dateText, row.weight)
   return (
     <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        disabled={disabled}
-        aria-label={label}
-        className="tap-soft flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left disabled:opacity-50"
-      >
+      <button type="button" onClick={onOpen} disabled={disabled} aria-label={label} className="row disabled:opacity-[0.45]">
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-ink">{dateText}</span>
+          <span className="block break-words font-semibold text-ink">{dateText}</span>
           {row.invalid ? (
-            <span className="block text-xs text-amber-400/90">{INVALID_REASONS[row.invalid]}</span>
+            <span className="block text-sm text-warn">{INVALID_REASONS[row.invalid]}</span>
           ) : (
-            <span className="block text-xs tabular-nums text-ink2">{trendLabel(row.trend)}</span>
+            <span className="block text-sm tabular-nums text-ink2">{trendLabel(row.trend)}</span>
           )}
         </span>
-        <span className="shrink-0 font-bold tabular-nums text-ink">{weightText}</span>
+        <span className="t-num shrink-0 text-2xl text-ink">{weightText}</span>
         {unreadable ? (
-          <TrashIcon size={16} className="shrink-0 text-ink2" aria-hidden="true" />
+          <TrashIcon size={18} className="shrink-0 text-ink2" aria-hidden="true" />
         ) : (
-          <PencilIcon size={16} className="shrink-0 text-ink2" aria-hidden="true" />
+          <ChevronRight size={18} className="shrink-0 text-ink3" aria-hidden="true" />
         )}
       </button>
     </li>

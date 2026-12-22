@@ -1,25 +1,27 @@
-// Oslava nového TIERU (Silver → Gold …) — prémiová „achievement" choreografie
-// místo konfet. Ukazuje se jen při změně tieru (6× za celou hru), posun
-// o divizi (Gold III → II) má jen krátký řádek v souhrnu tréninku — jinak
-// by ceremonie zevšedněla.
+// Oslava nového TIERU (Silver → Gold …). Ukazuje se jen při změně tieru
+// (6× za celou hru), posun o divizi (Gold III → II) má jen krátký řádek
+// v souhrnu tréninku — jinak by ceremonie zevšedněla.
 //
-// Choreografie (ms): 0 naběhne starý odznak · 250 jeho XP pruh se dopní ·
-// 900 starý zhasne · 1100 rozsvítí se světlo v barvě nového tieru ·
-// 1250 odhalí se nový odznak · 1550 název · 1900 XP · 2300 tlačítka.
+// Choreografie (ms): 0 starý odznak a jeho XP pruh · 200 pruh se dopní ·
+// 650 starý zhasne a odhalí se nový (+ konfety) · 950 název · 1200 XP.
+// Každý prvek se hýbe nejdéle 300 ms; celé to trvá sekundu a půl, protože
+// člověk chce vidět souhrn tréninku, ne čekat na animaci. Tlačítka jsou
+// k dispozici od začátku — animace nikdy neblokuje vstup.
+//
 // Animuje se jen opacity a scale VNITŘNÍCH prvků; kořen je fixed a nemá
 // žádný transform (jinak by se rozbily fixed potomky — viz CLAUDE.md).
 // Ťuknutí kamkoli skočí rovnou na konec; s omezeným pohybem se ukáže hned
 // konečný stav.
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import RankBadge from './RankBadge'
-import { Gl } from './glyphs'
+import Confetti from './Confetti'
+import { ChevronRight } from './icons'
 import { haptic } from '../lib/native'
 import { getRank } from '../lib/ranks'
 
-const STEPS = [0, 250, 900, 1100, 1250, 1550, 1900, 2300]
+const STEPS = [0, 200, 650, 950, 1200]
 const FINAL = STEPS.length - 1
-
-const tint = (hex, a) => `${hex}${Math.round(a * 255).toString(16).padStart(2, '0')}`
 
 function reducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -37,8 +39,8 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
     haptic('medium')
     const timers = STEPS.slice(1).map((ms, i) =>
       setTimeout(() => {
-        setStep(i + 1)
-        if (i + 1 === 3) haptic('heavy')
+        setStep((s) => Math.max(s, i + 1))
+        if (i + 1 === 2) haptic('heavy')
       }, ms)
     )
     return () => timers.forEach(clearTimeout)
@@ -67,117 +69,107 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
     }
   }
 
-  const fade = (on, ms = 400) => ({
-    opacity: on ? 1 : 0,
-    transition: `opacity ${ms}ms ease-out, transform ${ms}ms cubic-bezier(.2,.9,.3,1.2), letter-spacing ${ms}ms ease-out`,
-  })
+  const fade = (on) => ({ opacity: on ? 1 : 0, transition: 'opacity 300ms var(--ease-out)' })
 
-  return (
+  // Portál do <body>: uvnitř .route-view by vrstva ležela pod spodní lištou
+  // (stejný důvod jako u ConfirmSheet). Pozadí je plná barva tématu, ne
+  // černá — na světlém tématu se černá plocha tloukla se vším ostatním.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/95 px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] text-center"
+      className="fixed inset-0 z-50 overflow-y-auto bg-bg"
       style={{ animation: 'fadeIn 200ms ease-out both' }}
       onClick={() => step < FINAL && setStep(FINAL)}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`New tier unlocked: ${rank.name}`}
     >
-      <p className="text-xs font-bold text-ink2" style={fade(true)}>
-        {at(4) ? 'New tier unlocked' : 'Ranking up'}
-      </p>
+      {at(2) && <Confetti />}
+      {/* Vnitřní obal s min-h-full: při velkém písmu se obsah nevejde a musí
+          jít rolovat od začátku (centrování přímo na kořeni by vršek uřízlo). */}
+      <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))] text-center">
 
-      {/* Místo odznaku: starý a nový přes sebe, světlo za nimi */}
-      <div className="relative my-8 flex h-[190px] w-[190px] items-center justify-center">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-[-40px] rounded-full blur-2xl"
-          style={{
-            background: `radial-gradient(circle, ${tint(rank.color, 0.55)}, transparent 68%)`,
-            opacity: at(3) ? 0.9 : 0,
-            transform: `scale(${at(3) ? 1 : 0.6})`,
-            transition: 'opacity 500ms ease-out, transform 500ms ease-out',
-          }}
-        />
-        {from && (
+        <p className="text-sm font-semibold text-ink2">{at(2) ? 'New tier unlocked' : 'Ranking up'}</p>
+
+        {/* Místo odznaku: starý a nový přes sebe. Záře kolem je vypnutá —
+            odznak je sám dost výrazný a na světlém pozadí dělala flek. */}
+        <div className="relative mt-8 flex h-[200px] w-[190px] shrink-0 items-center justify-center" aria-hidden="true">
+          {from && (
+            <div
+              className="absolute"
+              style={{
+                opacity: at(2) ? 0 : 1,
+                transform: `scale(${at(2) ? 0.9 : 1})`,
+                transition: 'opacity 250ms var(--ease-out), transform 250ms var(--ease-out)',
+              }}
+            >
+              <RankBadge rank={from} size={120} glow={false} emblemOnly />
+            </div>
+          )}
           <div
             className="absolute"
-            style={{ opacity: at(2) ? 0 : 1, transform: `scale(${at(2) ? 0.9 : 1})`, transition: 'opacity 250ms ease-in, transform 250ms ease-in' }}
+            style={{
+              opacity: at(2) ? 1 : 0,
+              transform: `scale(${at(2) ? 1 : 0.85})`,
+              transition: 'opacity 300ms var(--ease-out), transform 300ms var(--ease-out)',
+            }}
           >
-            <RankBadge rank={from} size={120} showName={false} emblemOnly />
-          </div>
-        )}
-        <div
-          className="absolute"
-          style={{
-            opacity: at(4) ? 1 : 0,
-            transform: `scale(${at(4) ? 1 : 0.82})`,
-            transition: 'opacity 450ms ease-out, transform 600ms cubic-bezier(.2,.9,.3,1.2)',
-          }}
-        >
-          <RankBadge rank={rank} size={150} showName={false} emblemOnly />
-        </div>
-      </div>
-
-      {/* XP pruh starého ranku se dopní — pak ho nahradí název nového */}
-      {!at(4) && before && (
-        <div className="w-full max-w-[220px]">
-          <div className="h-2 overflow-hidden rounded-full bg-ink/10">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: at(1) ? '100%' : `${before.progress}%`,
-                background: from?.color,
-                transition: 'width 650ms ease-out',
-              }}
-            />
+            <RankBadge rank={rank} size={150} glow={false} emblemOnly />
           </div>
         </div>
-      )}
 
-      <h1
-        className="text-4xl font-black"
-        style={{
-          ...fade(at(5)),
-          color: rank.color,
-          letterSpacing: at(5) ? '0.06em' : '0.4em',
-        }}
-      >
-        {rank.name}
-      </h1>
-
-      {/* Řada starý → nový */}
-      {from && (
-        <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-ink2" style={fade(at(5))}>
-          <RankBadge rank={from} size={26} emblemOnly glow={false} />
-          {from.name}
-          <span className="text-ink3">→</span>
-          <RankBadge rank={rank} size={26} emblemOnly glow={false} />
-          <span className="text-ink">{rank.name}</span>
+        {/* XP pruh starého ranku se dopní a zhasne. Místo drží pořád, ať
+            název pod ním při odhalení neposkočí. */}
+        <div className="mt-6 h-2 w-full max-w-[220px] shrink-0" style={fade(!at(2) && !!before)} aria-hidden="true">
+          {before && (
+            <div className="h-2 overflow-hidden rounded-full bg-line">
+              <div
+                className="h-full rounded-full bg-gold"
+                style={{ width: at(1) ? '100%' : `${before.progress}%`, transition: 'width 300ms var(--ease-out)' }}
+              />
+            </div>
+          )}
         </div>
-      )}
 
-      <p className="mt-4 text-sm text-ink2" style={fade(at(6))}>
-        <span className="font-bold text-gold tabular-nums">+{xp} XP</span> this session
-        {after?.next && (
-          <>
-            {' · '}
-            <span className="tabular-nums">{after.xpToNext.toLocaleString('en')}</span> XP to {after.next.name}
-          </>
+        <h1 className="mt-4 break-words text-5xl uppercase text-ink" style={fade(at(3))}>
+          {rank.name}
+        </h1>
+
+        {/* Řada starý → nový */}
+        {from && (
+          <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm text-ink2" style={fade(at(3))}>
+            {/* Odznak se od svého názvu při zalomení nesmí odtrhnout. */}
+            <span className="inline-flex items-center gap-2">
+              <RankBadge rank={from} size={26} emblemOnly glow={false} />
+              {from.name}
+            </span>
+            <ChevronRight size={16} role="img" aria-label="to" />
+            <span className="inline-flex items-center gap-2 font-semibold text-ink">
+              <RankBadge rank={rank} size={26} emblemOnly glow={false} />
+              {rank.name}
+            </span>
+          </p>
         )}
-      </p>
 
-      <div className="mt-8 w-full max-w-xs space-y-2" style={{ ...fade(at(7)), pointerEvents: at(7) ? 'auto' : 'none' }}>
-        <button onClick={onClose} className="btn-primary w-full text-lg">
-          {closeLabel}
-        </button>
-        <button onClick={share} className="tap w-full py-3 text-sm font-semibold text-ink2">
-          {copied ? (
+        <p className="mt-4 text-base text-ink2" style={fade(at(4))}>
+          <span className="font-bold tabular-nums text-gold">+{xp} XP</span> this session
+          {after?.next && (
             <>
-              <Gl name="check" size={15} /> Copied
-            </>
-          ) : (
-            <>
-              <Gl name="share" size={15} /> Share
+              {' · '}
+              <span className="tabular-nums">{after.xpToNext.toLocaleString('en')}</span> XP to {after.next.name}
             </>
           )}
-        </button>
+        </p>
+
+        <div className="mt-8 flex w-full max-w-md shrink-0 flex-col gap-2">
+          <button onClick={onClose} className="btn-primary w-full">
+            {closeLabel}
+          </button>
+          <button onClick={share} className="btn-text w-full" aria-live="polite">
+            {copied ? 'Copied to clipboard' : 'Share'}
+          </button>
+        </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

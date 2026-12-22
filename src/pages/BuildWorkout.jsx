@@ -182,16 +182,12 @@ export default function BuildWorkout() {
 
       {/* Hlavní tlačítko je vždy na stejném místě u palce a vždy něco dělá:
           bez cviků přidává, s cviky startuje. Dřív tu svítil vypnutý „Start".
-          Lišta stojí nad spodní navigací (57 px + safe-area); nad klávesnicí
-          se zvedne, protože webview na iPhonu stránku nezmenší. */}
+          Spodní navigace se na téhle obrazovce neukazuje (App.jsx); nad
+          klávesnicí se lišta zvedne, protože webview stránku nezmenší. */}
       {!pickerOpen && (
         <div
           className="dock"
-          style={
-            keyboard
-              ? { bottom: keyboard, paddingBottom: 12 }
-              : { bottom: 'calc(57px + env(safe-area-inset-bottom))', paddingBottom: 12 }
-          }
+          style={keyboard ? { bottom: keyboard, paddingBottom: 12 } : undefined}
         >
           <div className="mx-auto max-w-md">
             {empty ? (

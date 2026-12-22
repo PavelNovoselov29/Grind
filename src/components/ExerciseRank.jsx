@@ -486,7 +486,7 @@ export function RankUpCelebration({ up, onDone }) {
 
         <h2 className="mt-4 break-words font-num text-5xl font-extrabold uppercase text-ink">{to.name}</h2>
         <p className="mt-2 break-words text-base text-ink">
-          {exercise} · <span className="font-bold tabular-nums">{fmtKg(weight)} kg</span>
+          {exercise} · <span className="whitespace-nowrap font-bold tabular-nums">{fmtKg(weight)} kg</span>
         </p>
         <p className="mt-1 text-sm text-ink2">
           {next ? (

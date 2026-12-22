@@ -168,7 +168,6 @@ export function staleText(daysSinceLast) {
 
 // ---------- Graf ----------
 export const CHART_TITLE = 'Trend'
-export const CHART_NOW = 'now'
 export const PERIOD_LABELS = { '1m': '1M', '3m': '3M', '1y': '1Y', all: 'All' }
 export const PERIOD_NAMES = { '1m': 'Last month', '3m': 'Last 3 months', '1y': 'Last year', all: 'All time' }
 export const LEGEND_DAILY = 'Daily weight'

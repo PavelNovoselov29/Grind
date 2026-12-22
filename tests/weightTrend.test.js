@@ -918,3 +918,167 @@ describe('skill weight-trend a kód se nerozešly', () => {
     assert.equal(new Set(wt.HINT_CODES).size, wt.HINT_CODES.length)
   })
 })
+
+// =============================================================
+// Vlastnosti, které musí platit pro JAKÁKOLI data — ne jen pro vzorové
+// příklady. Hlídají hlavně dělení nulou a odmocninu ze záporného čísla.
+describe('žádné NaN a žádný nesmyslný rozsah', () => {
+  // Projde všechna čísla ve výsledku rozboru (i vnořená) a ověří, že jsou konečná.
+  function assertAllFinite(value, path = 'výsledek') {
+    if (typeof value === 'number') assert.ok(Number.isFinite(value), `${path} = ${value}`)
+    else if (Array.isArray(value)) value.forEach((v, i) => assertAllFinite(v, `${path}[${i}]`))
+    else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) assertAllFinite(v, `${path}.${k}`)
+  }
+  const assertNoNegativeZero = (a) => {
+    for (const k of ['slope', 'balance', 'pacePct', 'error']) assert.ok(!Object.is(a[k], -0), `${k} je záporná nula`)
+  }
+
+  test('ideální přímka (nulová rezidua): chyba je prakticky 0, status jistý a nikde NaN', () => {
+    // Váhy, které jdou v plovoucí čárce uložit přesně (násobky 1/8). Rezidua
+    // jsou pak nula až na zaokrouhlení průměru (řád 1e-14) — přesně tam
+    // zkrácený vzorec dává záporný součet čtverců a z něj NaN.
+    let checked = 0
+    for (const slope of [-0.5, -0.25, -0.125, 0, 0.125, 0.25, 0.5]) {
+      for (const start of [40, 64.5, 80, 128.25, 250]) {
+        for (const offsets of [range(21), range(21).filter((i) => i % 2 === 0), [0, 1, 2, 3, 4, 5, 6, 7, 8, 20], range(15)]) {
+          const log = onDays(START, offsets, (o) => start + slope * o)
+          const today = keyPlus(START, offsets[offsets.length - 1])
+          const r = wt.linearRegression(wt.prepareEntries(log, today).valid)
+          assert.ok(Number.isFinite(r.se) && r.se >= 0 && r.se < 1e-9, `sklon ${slope}, start ${start}: chyba ${r.se}`)
+          for (const goal of [null, 'cut', 'maintain', 'bulk']) {
+            const a = analyze(log, today, goal)
+            assert.equal(a.state, 'ready')
+            assertAllFinite(a)
+            assertNoNegativeZero(a)
+            assert.ok(a.error >= 0 && a.error < 1e-6, `chyba ${a.error}`)
+            near(a.balance, slope * 7700, 1e-6, 'bilance')
+            assert.equal(a.status, slope === 0 ? 'maintenance' : slope < 0 ? 'deficit' : 'surplus')
+            assert.equal(a.confident, slope !== 0, 'při nulové chybě je každý status mimo pásmo jistý')
+            if (slope === 0) assert.deepEqual(a.range, { kind: 'within', hi: 50 })
+            else if (Math.abs(slope) === 0.5) assert.deepEqual(a.range, { kind: 'about', hi: 3850 })
+            else {
+              // Bilance přesně na půlce kroku (962.5, 1925): meze se smí rozejít
+              // nejvýš o jeden krok, nikdy víc a nikdy obráceně.
+              assert.ok(a.range.kind === 'about' || (a.range.kind === 'range' && a.range.hi - a.range.lo === 50), JSON.stringify(a.range))
+              near(a.range.hi, Math.abs(slope) * 7700, 50, 'horní mez')
+            }
+            assert.ok(wt.HINT_CODES.includes(a.hint), `nápověda ${a.hint}`)
+            checked++
+          }
+        }
+      }
+    }
+    assert.equal(checked, 560)
+  })
+
+  test('náhodná data všech tvarů: rozbor nikdy nevrátí NaN, nekonečno ani zápornou chybu', () => {
+    const rnd = mulberry32(20261223)
+    let ready = 0
+    for (let run = 0; run < 1500; run++) {
+      const count = 1 + Math.floor(rnd() * 40)
+      const base = 30 + rnd() * 270
+      const drift = (rnd() - 0.5) * 0.4
+      const noise = rnd() * 3
+      const offsets = range(60).filter(() => rnd() < count / 60)
+      const log = onDays(START, offsets, (o) => Math.min(300, Math.max(30, round1(base + drift * o + (rnd() - 0.5) * noise))))
+      const today = keyPlus(START, 60 + Math.floor(rnd() * 12) - 2)
+      const a = analyze(log, today, [null, 'cut', 'maintain', 'bulk'][run % 4])
+      assertAllFinite(a)
+      if (a.state !== 'ready') {
+        assert.equal(a.status, null)
+        assert.equal(a.range, null)
+        assert.equal(a.hint, null)
+        continue
+      }
+      ready++
+      assertNoNegativeZero(a)
+      assert.ok(a.error >= 0, `chyba ${a.error}`)
+      assert.ok(wt.HINT_CODES.includes(a.hint))
+    }
+    assert.ok(ready > 100, `stavu „ready" dosáhlo jen ${ready} běhů`)
+  })
+
+  test('rozsah kcal: meze jsou násobky 50, dolní nikdy nad horní ani pod nulou', () => {
+    let checked = 0
+    for (let abs = 0; abs <= 3000; abs += 7) {
+      for (const error of [0, 0.4, 3, 24.9, 25, 25.1, 49, 60, 99, 100, 101, 180, 400, 1200, 5000]) {
+        for (const sign of [-1, 1]) {
+          const balance = sign * abs
+          const { status } = wt.classifyBalance(balance, error)
+          const r = wt.kcalRange(status, balance, error)
+          const label = `bilance ${balance} ± ${error} → ${JSON.stringify(r)}`
+          assert.ok(Number.isInteger(r.hi) && r.hi % 50 === 0 && r.hi >= 50, label)
+          if (status === 'maintenance') {
+            assert.equal(r.kind, 'within', label)
+            assert.equal(r.lo, undefined, label)
+          } else if (r.kind === 'range') {
+            assert.ok(Number.isInteger(r.lo) && r.lo % 50 === 0, label)
+            assert.ok(r.lo > 0 && r.lo < r.hi, `záporná nebo nulová šířka: ${label}`)
+          } else {
+            assert.ok(r.kind === 'about' || r.kind === 'upTo', label)
+            assert.equal(r.lo, undefined, label)
+            // „about X" jen u statusu mimo pásmo → X je aspoň 100
+            if (r.kind === 'about') assert.ok(r.hi >= 100, label)
+          }
+          // horní mez pokrývá odhad i s chybou (na 25 kcal přesně kvůli zaokrouhlení)
+          assert.ok(r.hi + 25 >= abs + error || r.hi === 50, label)
+          checked++
+        }
+      }
+    }
+    assert.ok(checked > 12000)
+  })
+
+  test('status a rozsah si neodporují: „kolem udržování" nikdy nemá rozsah deficitu', () => {
+    for (const [balance, error, status, kind] of [
+      [-100, 0, 'maintenance', 'within'],
+      [-100.5, 0, 'deficit', 'about'],
+      [-101, 30, 'deficit', 'range'],
+      [-130, 129, 'deficit', 'upTo'],
+      [-130, 131, 'maintenance', 'within'],
+      [2000, 5000, 'maintenance', 'within'],
+      [2000, 900, 'surplus', 'range'],
+    ]) {
+      const c = wt.classifyBalance(balance, error)
+      assert.equal(c.status, status, `${balance} ± ${error}`)
+      assert.equal(wt.kcalRange(c.status, balance, error).kind, kind, `${balance} ± ${error}`)
+    }
+  })
+})
+
+describe('okrajové případy obrazovky', () => {
+  test('záznam starý přesně 7 dní ještě ukazuje stav, 8 dní už prosí o zvážení', () => {
+    const log = daily(START, 21, (i) => 85 - 0.05 * i)
+    assert.equal(analyze(log, keyPlus(DAY21, 7)).state, 'ready')
+    assert.equal(analyze(log, keyPlus(DAY21, 7)).daysSinceLast, 7)
+    const stale = analyze(log, keyPlus(DAY21, 8))
+    assert.equal(stale.state, 'stale')
+    assert.equal(stale.status, null)
+    assert.equal(stale.range, null)
+  })
+
+  test('jediný záznam a dva záznamy: sběr dat, žádný závěr z rozdílu dvou dnů', () => {
+    const one = analyze([{ date: DAY21, weight: 82.4 }], DAY21, 'cut')
+    assert.equal(one.state, 'collecting')
+    assert.equal(one.series.length, 1)
+    assert.equal(one.last.trend, 82.4)
+    const two = analyze([{ date: keyPlus(DAY21, -1), weight: 84 }, { date: DAY21, weight: 82 }], DAY21, 'cut')
+    assert.equal(two.state, 'collecting')
+    for (const k of ['slope', 'balance', 'status', 'range', 'hint', 'pacePct']) assert.equal(two[k], null, k)
+    assert.equal(two.tooFast, false, 'pokles o 2 kg za den není „příliš rychlé hubnutí"')
+  })
+
+  test('999 záznamů: výpočet doběhne, řada je úplná a okno má jen posledních 21 dní', () => {
+    const log = daily('2024-03-28', 999, (i) => round1(120 - 0.03 * i + (i % 5) * 0.1))
+    const today = keyPlus('2024-03-28', 998)
+    const a = analyze(log, today, 'cut')
+    assert.equal(a.series.length, 999)
+    assert.equal(a.window.entries, 21)
+    assert.equal(a.state, 'ready')
+    assert.equal(a.status, 'deficit')
+  })
+
+  test('historie se po otevření ukazuje po dvou týdnech', () => {
+    assert.equal(wt.HISTORY_PAGE_SIZE, 14)
+  })
+})

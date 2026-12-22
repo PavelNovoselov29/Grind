@@ -1,0 +1,241 @@
+{
+ "base": "http://localhost:5174",
+ "shots": [
+  {
+   "name": "plans-dark",
+   "path": "/dashboard"
+  },
+  {
+   "name": "plans-dark-full",
+   "path": "/dashboard",
+   "full": true
+  },
+  {
+   "name": "plans-light-full",
+   "path": "/dashboard",
+   "theme": "chalk",
+   "full": true
+  },
+  {
+   "name": "plans-small",
+   "path": "/dashboard",
+   "w": 375,
+   "h": 667
+  },
+  {
+   "name": "plans-large-full",
+   "path": "/dashboard",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "actions": [
+    "document.documentElement.style.fontSize='23px'"
+   ]
+  },
+  {
+   "name": "plans-empty",
+   "path": "/dashboard",
+   "seed": "empty"
+  },
+  {
+   "name": "plans-empty-light",
+   "path": "/dashboard",
+   "seed": "empty",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667
+  },
+  {
+   "name": "plans-menu",
+   "path": "/dashboard",
+   "actions": [
+    "document.querySelector('[aria-label^=\"More actions\"]').click()"
+   ]
+  },
+  {
+   "name": "plans-delete",
+   "path": "/dashboard",
+   "theme": "chalk",
+   "actions": [
+    "document.querySelector('[aria-label^=\"More actions\"]').click()",
+    "[...document.querySelectorAll('.sheet button')].find(b=>b.textContent.includes('Delete')).click()"
+   ]
+  },
+  {
+   "name": "build-empty",
+   "path": "/workout/new"
+  },
+  {
+   "name": "build-empty-light-small",
+   "path": "/workout/new",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667
+  },
+  {
+   "name": "build-list",
+   "path": "/workout/new",
+   "actionWait": 500,
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Bench Press')).click()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add exercise')&&!b.closest('.dock')).click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Incline Dumbbell')).click()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add exercise')&&!b.closest('.dock')).click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Squat')).click()"
+   ]
+  },
+  {
+   "name": "build-list-light-large",
+   "path": "/workout/new",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "actionWait": 500,
+   "actions": [
+    "document.documentElement.style.fontSize='23px'",
+    "document.querySelector('.dock .btn-primary').click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Bench Press')).click()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add exercise')&&!b.closest('.dock')).click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Incline Dumbbell')).click()"
+   ]
+  },
+  {
+   "name": "picker-dark",
+   "path": "/workout/new",
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()"
+   ]
+  },
+  {
+   "name": "picker-light",
+   "path": "/workout/new",
+   "theme": "chalk",
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()"
+   ]
+  },
+  {
+   "name": "picker-small-large",
+   "path": "/workout/new",
+   "w": 375,
+   "h": 667,
+   "actions": [
+    "document.documentElement.style.fontSize='23px'",
+    "document.querySelector('.dock .btn-primary').click()"
+   ]
+  },
+  {
+   "name": "picker-empty",
+   "path": "/workout/new",
+   "seed": "empty",
+   "w": 375,
+   "h": 667,
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()"
+   ]
+  },
+  {
+   "name": "picker-filter",
+   "path": "/workout/new",
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()",
+    "[...document.querySelectorAll('.chip')].find(b=>b.textContent==='Legs').click()",
+    "[...document.querySelectorAll('.chip')].find(b=>b.textContent==='Machine').click()"
+   ]
+  },
+  {
+   "name": "picker-notfound",
+   "path": "/workout/new",
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()",
+    "(()=>{const i=document.querySelector('input[type=search]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,'Zercher carry');i.dispatchEvent(new Event('input',{bubbles:true}))})()"
+   ]
+  },
+  {
+   "name": "picker-create",
+   "path": "/workout/new",
+   "theme": "chalk",
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()",
+    "[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent.includes('Create custom')).click()"
+   ]
+  },
+  {
+   "name": "picker-custom-menu",
+   "path": "/workout/new",
+   "storage": {
+    "gymrat_custom_exercises": "[{\"id\":\"c1\",\"name\":\"Single-arm cable curl with a very long descriptive name\",\"muscle_group\":\"arms\",\"equipment\":\"cable\",\"is_custom\":true}]"
+   },
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()",
+    "[...document.querySelectorAll('.chip')].find(b=>b.textContent==='Arms').click()",
+    "document.querySelector('[aria-label^=\"More actions\"]')?.click()"
+   ]
+  },
+  {
+   "name": "split-presets",
+   "path": "/split/new"
+  },
+  {
+   "name": "split-presets-light-small",
+   "path": "/split/new",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "full": true
+  },
+  {
+   "name": "split-edit",
+   "path": "/split/s_seed1"
+  },
+  {
+   "name": "split-edit-open-full",
+   "path": "/split/s_seed1",
+   "full": true,
+   "actions": [
+    "document.querySelector('[aria-expanded]').click()"
+   ]
+  },
+  {
+   "name": "split-edit-light-full",
+   "path": "/split/s_seed1",
+   "theme": "chalk",
+   "full": true,
+   "actions": [
+    "document.querySelector('[aria-expanded]').click()"
+   ]
+  },
+  {
+   "name": "split-edit-small-large",
+   "path": "/split/s_seed1",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "actions": [
+    "document.documentElement.style.fontSize='23px'",
+    "document.querySelector('[aria-expanded]').click()"
+   ]
+  },
+  {
+   "name": "split-day-menu",
+   "path": "/split/s_seed1",
+   "actions": [
+    "document.querySelector('[aria-expanded]').click()",
+    "document.querySelector('[aria-label^=\"Move or remove\"]').click()"
+   ]
+  },
+  {
+   "name": "split-new-blank",
+   "path": "/split/new",
+   "seed": "empty",
+   "w": 375,
+   "h": 667,
+   "actions": [
+    "[...document.querySelectorAll('button.row')].pop().click()",
+    "document.querySelector('.dock .btn-primary').click()"
+   ]
+  }
+ ]
+}

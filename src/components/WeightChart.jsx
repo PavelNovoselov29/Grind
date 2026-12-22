@@ -24,25 +24,27 @@ import {
   PERIOD_NAMES,
 } from '../lib/weightTexts'
 
-// Rozměry a barvy kresby. Barvy jdou z tokenů tématu, ať graf sedí ve všech
-// osmi tématech; popisky os dědí barvu textu (currentColor).
-const CHART_HEIGHT = 228 // včetně pásu s popisky osy X
-const Y_AXIS_WIDTH = 40
-const TREND_WIDTH = 2.5
-const ACCENT = 'rgb(var(--color-accent))'
-const SURFACE = 'rgb(var(--color-card))'
+// Rozměry a barvy kresby. Barvy jdou z tokenů tématu, ať graf sedí v tmavém
+// i světlém; popisky os dědí barvu textu (currentColor). Trend je barvou
+// textu, ne akcentem — akcent na obrazovce patří jen tlačítku zápisu.
+const CHART_HEIGHT = 248 // včetně pásu s popisky osy X
+const TREND_WIDTH = 3
+const TREND = 'rgb(var(--color-ink))'
+const SURFACE = 'rgb(var(--color-bg))'
 const GRID = 'rgb(var(--color-line))'
-const DOT = 'rgb(255 255 255 / 0.4)'
-const DOT_ACTIVE = 'rgb(255 255 255 / 0.95)'
-const CURSOR = 'rgb(255 255 255 / 0.28)'
-const AXIS_TICK = { fill: 'currentColor', fontSize: 11 }
-const CHART_MARGIN = { top: 10, right: 20, bottom: 0, left: 0 }
+const DOT = 'rgb(var(--color-ink3))'
+const CURSOR = 'rgb(var(--color-ink3))'
+// Popisky os v rem: rostou s velikostí písma telefonu (13 px při výchozí).
+const AXIS_TICK = { fill: 'currentColor', fontSize: '0.765rem' }
+const Y_AXIS_WIDTH = 44
+// Vpravo místo na půlku posledního popisku data — i při největším písmu.
+const CHART_MARGIN = { top: 12, right: 28, bottom: 0, left: 0 }
 // Čára trendu se kreslí NAD tečkami vážení (Recharts dává tečky výš než čáry).
 const Z_TREND = 700
 const Z_TREND_END = 800
 // Značka konce trendu: plná tečka s prstencem v barvě karty, aby ji bylo vidět
 // i přes tečky vážení.
-const TREND_END_DOT = { r: 4, fill: ACCENT, stroke: SURFACE, strokeWidth: 2 }
+const TREND_END_DOT = { r: 5, fill: TREND, stroke: SURFACE, strokeWidth: 2 }
 
 // Poloměr tečky podle toho, kolik jich je vidět — rok dat nesmí slít v pás.
 function dotRadius(count) {
@@ -56,17 +58,17 @@ function ChartTooltip({ active, payload }) {
   const row = active && payload && payload.length ? payload[0].payload : null
   if (!row) return null
   return (
-    <div className="rounded-xl border border-line bg-bg/95 px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-xl border border-line bg-raised px-3 py-2 text-sm">
       <p className="font-semibold text-ink">{formatDayFull(row.date)}</p>
       <p className="mt-2 flex items-center gap-2">
         <span aria-hidden="true" className="flex w-3 justify-center">
-          <span className="h-1.5 w-1.5 rounded-full bg-ink/50" />
+          <span className="h-2 w-2 rounded-full bg-ink3" />
         </span>
         <span className="font-bold tabular-nums text-ink">{formatKg(row.weight)} kg</span>
         <span className="text-ink2">{LEGEND_DAILY}</span>
       </p>
       <p className="mt-1 flex items-center gap-2">
-        <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-accent" />
+        <span aria-hidden="true" className="h-1 w-3 rounded-full bg-ink" />
         <span className="font-bold tabular-nums text-ink">{row.trend.toFixed(1)} kg</span>
         <span className="text-ink2">{LEGEND_TREND}</span>
       </p>
@@ -91,7 +93,7 @@ class ChartBoundary extends Component {
 }
 
 function Placeholder({ children }) {
-  return <p className="flex min-h-[120px] items-center justify-center px-4 text-center text-sm text-ink2">{children}</p>
+  return <p className="mt-2 text-base text-ink2">{children}</p>
 }
 
 // series — celá řada z analyzeWeight (platné záznamy s trendem)
@@ -103,14 +105,14 @@ export default function WeightChart({ series, today }) {
   const lastVisible = view.points.length ? view.points[view.points.length - 1] : null
 
   return (
-    <section className="card" aria-labelledby="weight-chart-title">
+    <section className="mt-6 border-t border-line pt-4" aria-labelledby="weight-chart-title">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="weight-chart-title" className="text-xs font-bold text-ink2">
+        <h2 id="weight-chart-title" className="sec-title">
           {CHART_TITLE}
         </h2>
         {last && (
-          <p className="text-lg font-bold leading-none text-ink">
-            {last.trend.toFixed(1)} <span className="text-xs font-semibold text-ink2">kg</span>
+          <p className="text-sm text-ink2">
+            <span className="t-num text-3xl text-ink">{last.trend.toFixed(1)}</span> kg
           </p>
         )}
       </div>
@@ -119,18 +121,15 @@ export default function WeightChart({ series, today }) {
         <Placeholder>{CHART_EMPTY}</Placeholder>
       ) : (
         <>
-          <div role="radiogroup" aria-label={CHART_PERIOD_GROUP} className="mt-3 grid grid-cols-4 gap-1 rounded-xl border border-line p-1">
+          <div role="group" aria-label={CHART_PERIOD_GROUP} className="mt-3 grid grid-cols-4 gap-2">
             {CHART_PERIODS.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                role="radio"
-                aria-checked={period === p.id}
+                aria-pressed={period === p.id}
                 aria-label={PERIOD_NAMES[p.id]}
                 onClick={() => setPeriod(p.id)}
-                className={`min-h-[44px] rounded-lg text-sm font-semibold transition ${
-                  period === p.id ? 'bg-ink/10 text-ink' : 'text-ink2'
-                }`}
+                className={`chip ${period === p.id ? 'chip-on' : ''}`}
               >
                 {PERIOD_LABELS[p.id]}
               </button>
@@ -144,11 +143,7 @@ export default function WeightChart({ series, today }) {
               {/* Pro čtečku je graf jeden obrázek s textovým shrnutím; jednotlivé
                   hodnoty má v seznamu History pod grafem. pan-y: svislý tah
                   posouvá stránku, vodorovný jede prstem po grafu. */}
-              <div
-                role="img"
-                aria-label={chartSummary(period, view.points)}
-                className="mt-3 tabular-nums text-ink2 [touch-action:pan-y]"
-              >
+              <div role="img" aria-label={chartSummary(period, view.points)} className="mt-3 tabular-nums text-ink2 [touch-action:pan-y]">
                 {/* Vnitřek je pro čtečku skrytý — jinak by procházela stovky teček. */}
                 <div aria-hidden="true">
                   <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
@@ -182,13 +177,13 @@ export default function WeightChart({ series, today }) {
                         dataKey="weight"
                         stroke="none"
                         dot={{ r: dotRadius(view.points.length), fill: DOT, stroke: 'none' }}
-                        activeDot={{ r: 4, fill: DOT_ACTIVE, stroke: SURFACE, strokeWidth: 2 }}
+                        activeDot={{ r: 5, fill: DOT, stroke: SURFACE, strokeWidth: 2 }}
                         isAnimationActive={false}
                       />
                       <Line
                         dataKey="trend"
                         type="monotone"
-                        stroke={ACCENT}
+                        stroke={TREND}
                         strokeWidth={TREND_WIDTH}
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -210,18 +205,18 @@ export default function WeightChart({ series, today }) {
           )}
 
           {view.points.length > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink2">
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink2">
               <span className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ink/40" />
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-ink3" />
                 {LEGEND_DAILY}
               </span>
               <span className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-accent" />
+                <span aria-hidden="true" className="h-1 w-4 rounded-full bg-ink" />
                 {LEGEND_TREND}
               </span>
             </div>
           )}
-          {series.length === 1 && <p className="mt-2 text-xs text-ink2">{CHART_ONE_ENTRY}</p>}
+          {series.length === 1 && <p className="mt-2 text-sm text-ink2">{CHART_ONE_ENTRY}</p>}
         </>
       )}
     </section>

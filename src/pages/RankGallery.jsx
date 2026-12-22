@@ -1,28 +1,40 @@
-// Ranky (/ranks) — ve stylu LiftOff: nahoře TVŮJ rank jako hrdina (velký
-// odznak, divize, XP do dalšího), pod ním žebřík tierů jako časová osa.
-// Dosažené tiery svítí a mají fajfku, tvůj je rozbalený s divizemi, další
-// je upoutávka a zamčené jsou siluety se zámkem — obrys láká.
+// Ranky (/ranks): nahoře TVŮJ rank (velký odznak, divize, XP do dalšího),
+// pod ním žebřík tierů jako časová osa. Dosažené tiery mají fajfku, tvůj je
+// rozbalený s divizemi, zamčené mají zámek a zšedlý odznak.
+//
+// Barvu tieru nese jen odznak. Dřív jí byly obarvené i nadpisy, rámečky a
+// pruhy — na světlém tématu pak stříbrná a zlatá na bílé nešly přečíst.
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getProfile } from '../lib/backend'
 import { RANKS, getRank } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
-import { ChevronRight, CheckIcon, LockIcon } from '../components/icons'
+import { ChevronLeft, CheckIcon, LockIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
-const TIER_META = {
-  Bronze: 'Welcome to the gym. Every legend started right here.',
-  Silver: 'You show up regularly. Your form is settling in.',
-  Gold: 'Solid advanced strength. People are starting to notice.',
-  Diamond: 'Top 10% of lifters. Seriously strong.',
-  'Gym Bro': 'Certified. Lives in the gym — and it shows.',
-  'Mass Monster': 'Inhuman size and strength. Elite of the elite.',
-  'Mr. Olympia': 'The peak. Stage-ready, top of the world.',
+const xpText = (n) => n.toLocaleString('en')
+
+// Popis tieru říká jen to, co appka opravdu ví: kolik XP stojí. Dřív tu
+// stálo „Top 10% of lifters" a podobně — žádná statistika ostatních lidí
+// za tím není, takže to byla vymyšlená čísla.
+function tierNote(t) {
+  if (t.items.length < 2) return 'The top tier. It has no divisions and nothing above it.'
+  const step = t.items[1].minXp - t.items[0].minXp
+  const first = t.items[0].minXp === 0 ? 'Where everyone starts. ' : ''
+  return `${first}Each division takes ${xpText(step)} XP.`
 }
 
-// Barva tieru s průhledností (barvy tierů jsou hex v ranks.js).
-const tint = (hex, a) => `${hex}${Math.round(a * 255).toString(16).padStart(2, '0')}`
+// Zamčený odznak. Vlastní „dim" silueta odznaku je bílá s 16% krytím, takže
+// na světlém tématu zmizí; zšednutí a ztlumení obalu funguje v obou.
+// Filtr je na obalu samotného SVG — žádné fixed okno pod ním není.
+function Emblem({ rank, size, locked = false }) {
+  return (
+    <span className={`block shrink-0 ${locked ? 'opacity-50 grayscale' : ''}`}>
+      <RankBadge rank={rank} size={size} emblemOnly glow={false} />
+    </span>
+  )
+}
 
 export default function RankGallery() {
   const { user } = useAuth()
@@ -38,12 +50,16 @@ export default function RankGallery() {
 
   const info = getRank(xp ?? 0)
   const me = info.current
-  const shownXp = useCountUp(info.totalXp)
+  const shownXp = useCountUp(info.totalXp, 300)
 
   // Po načtení odjet k vlastnímu tieru — u vysokých ranků je jinak dole.
   useEffect(() => {
     if (xp == null) return
-    const t = setTimeout(() => myTierRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 450)
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const t = setTimeout(
+      () => myTierRef.current?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }),
+      450
+    )
     return () => clearTimeout(t)
   }, [xp])
 
@@ -51,7 +67,7 @@ export default function RankGallery() {
   for (const r of RANKS) {
     let g = tiers.find((t) => t.tier === r.tier)
     if (!g) {
-      g = { tier: r.tier, color: r.color, items: [] }
+      g = { tier: r.tier, items: [] }
       tiers.push(g)
     }
     g.items.push(r)
@@ -60,88 +76,78 @@ export default function RankGallery() {
   const myTier = tiers[myTierIdx]
 
   return (
-    <div className="mx-auto max-w-md p-4 pt-6">
-      <button
-        onClick={() => navigate(-1)}
-        className="mb-3 flex items-center gap-1 text-sm text-ink2 active:scale-95"
-      >
-        <ChevronRight size={16} className="rotate-180" /> back
+    <div className="mx-auto max-w-md px-4 pb-6 pt-2">
+      <button onClick={() => navigate(-1)} className="btn-text -ml-3">
+        <ChevronLeft size={18} aria-hidden="true" /> Back
       </button>
+      <h1 className="screen-title mt-2">Ranks</h1>
 
-      {/* HRDINA — tmavá karta, barva tieru jen jako světlo za odznakem
-          (celá karta v barvě tieru dávala hořčicovou plochu bez kontrastu). */}
-      <section
-        className="card relative overflow-hidden px-4 pb-6 pt-8 text-center animate-fade-up"
-        style={{ borderColor: tint(me.color, 0.45) }}
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-8 h-56 w-56 -translate-x-1/2 rounded-full blur-2xl"
-          style={{ background: `radial-gradient(circle, ${tint(me.color, 0.35)}, transparent 70%)` }}
-        />
-        <p className="relative text-xs font-bold text-ink2">Your rank</p>
-        <div className="relative mt-4 flex justify-center">
-          <RankBadge rank={me} size={150} showName={false} />
+      {/* TVŮJ RANK */}
+      <section className="card mt-4 text-center" aria-label="Your rank">
+        <p className="text-sm font-semibold text-ink2">Your rank</p>
+        <div className="mb-2 mt-8 flex justify-center" aria-hidden="true">
+          <Emblem rank={me} size={150} />
         </div>
-        <h1 className="relative mt-6 text-3xl font-black tracking-tight" style={{ color: me.color }}>
-          {me.name}
-        </h1>
+        <p className="mt-8 break-words font-num text-5xl font-extrabold uppercase text-ink">{me.name}</p>
 
         {myTier.items.length > 1 && (
-          <div className="relative mt-3 flex items-center justify-center">
+          <ol className="mt-4 flex items-center justify-center" aria-label="Divisions">
             {myTier.items.map((r, i) => {
               const got = info.totalXp >= r.minXp
               const isMe = r.name === me.name
               return (
-                <div key={r.name} className="flex items-center">
-                  {i > 0 && (
-                    <span className="h-0.5 w-8" style={{ background: got ? me.color : 'rgb(var(--color-line))' }} />
-                  )}
+                <li key={r.name} className="flex items-center">
+                  {i > 0 && <span className={`h-0.5 w-8 ${got ? 'bg-ink' : 'bg-line'}`} aria-hidden="true" />}
+                  {/* Tvoje divize vyplněná a tučná, dosažená s plným obrysem,
+                      další s tenkým — pozná se i bez barvy. */}
                   <span
-                    className="flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-black"
-                    style={
+                    className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm ${
                       isMe
-                        ? { background: me.color, color: 'rgb(var(--color-bg))', boxShadow: `0 0 12px ${tint(me.color, 0.6)}` }
+                        ? 'bg-ink font-bold text-bg'
                         : got
-                          ? { border: `1.5px solid ${me.color}`, color: me.color }
-                          : { border: '1.5px solid rgb(var(--color-line))', color: 'rgb(156 163 175)' }
-                    }
+                          ? 'border-2 border-ink font-semibold text-ink'
+                          : 'border border-line text-ink2'
+                    }`}
                   >
                     {r.division}
+                    <span className="sr-only">{isMe ? ' (your division)' : got ? ' (reached)' : ' (locked)'}</span>
                   </span>
-                </div>
+                </li>
               )
             })}
-          </div>
+          </ol>
         )}
 
-        <div className="relative mt-6 text-left">
-          <div className="mb-2 flex items-baseline justify-between text-xs">
-            <span className="font-semibold text-ink tabular-nums">{shownXp.toLocaleString('en')} XP</span>
+        <div className="mt-6 border-t border-line pt-4 text-left">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+            <span className="font-semibold tabular-nums text-ink">{xpText(shownXp)} XP</span>
             {info.next ? (
               <span className="text-ink2">
-                <span className="font-bold text-gold tabular-nums">{info.xpToNext.toLocaleString('en')} XP</span> to{' '}
-                {info.next.name}
+                <span className="font-semibold tabular-nums text-ink">{xpText(info.xpToNext)} XP</span> to {info.next.name}
               </span>
             ) : (
-              <span className="font-bold text-gold">Top of the world</span>
+              <span className="font-semibold text-ink">Top tier reached</span>
             )}
           </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-line">
+          <div
+            className="mt-2 h-2 overflow-hidden rounded-full bg-line"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(info.progress)}
+            aria-label={info.next ? `Progress to ${info.next.name}` : 'Top tier reached'}
+          >
             <div
-              className="h-full rounded-full transition-[width] duration-700"
-              style={{
-                width: `${Math.max(info.progress, 3)}%`,
-                background: `linear-gradient(90deg, ${me.color}, rgb(var(--color-gold)))`,
-              }}
+              className="h-full rounded-full bg-gold transition-[width] duration-300 ease-out"
+              style={{ width: `${Math.max(info.progress, 3)}%` }}
             />
           </div>
         </div>
       </section>
 
       {/* ŽEBŘÍK TIERŮ — časová osa */}
-      <h2 className="mb-3 mt-8 text-xs font-bold text-ink2">The ladder</h2>
-      <ol className="relative">
+      <h2 className="sec-title mt-8">The ladder</h2>
+      <ol className="mt-4">
         {tiers.map((t, i) => {
           const reached = info.totalXp >= t.items[0].minXp
           const isMine = i === myTierIdx
@@ -149,68 +155,58 @@ export default function RankGallery() {
           const top = t.items[t.items.length - 1]
           const last = i === tiers.length - 1
           return (
-            <li
-              key={t.tier}
-              ref={isMine ? myTierRef : undefined}
-              className="relative flex gap-4 pb-4 animate-fade-up"
-              style={{ animationDelay: `${80 + i * 40}ms` }}
-            >
+            <li key={t.tier} ref={isMine ? myTierRef : undefined} className="relative flex gap-4 pb-6 last:pb-0">
+              {/* Osa: plná, kde už jsi prošel, čárkovaná, kam teprve půjdeš. */}
               {!last && (
                 <span
-                  className="absolute bottom-0 left-[27px] top-14 w-0.5"
-                  style={{
-                    background: i < myTierIdx ? t.color : 'transparent',
-                    borderLeft: i < myTierIdx ? 'none' : '2px dashed rgb(var(--color-line))',
-                  }}
+                  aria-hidden="true"
+                  className={`absolute bottom-1 left-[27px] top-14 border-l-2 ${
+                    i < myTierIdx ? 'border-ink2' : 'border-dashed border-line'
+                  }`}
                 />
               )}
-              <div className="relative flex w-14 shrink-0 justify-center pt-1">
-                <RankBadge rank={isMine ? me : top} size={isMine ? 52 : 44} emblemOnly glow={isMine} dim={!reached} />
+              <div className="flex w-14 shrink-0 justify-center pt-1" aria-hidden="true">
+                <Emblem rank={isMine ? me : top} size={isMine ? 52 : 44} locked={!reached} />
               </div>
-              <div
-                className={`min-w-0 flex-1 ${isMine ? 'rounded-2xl border p-4' : 'pt-1'}`}
-                style={
-                  isMine
-                    ? { borderColor: tint(t.color, 0.5), background: tint(t.color, 0.08), boxShadow: `0 0 22px ${tint(t.color, 0.18)}` }
-                    : undefined
-                }
-              >
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-extrabold" style={{ color: reached ? t.color : 'rgb(156 163 175)' }}>
-                    {t.tier.toUpperCase()}
-                  </h3>
-                  {isMine && (
-                    <span className="rounded-full px-2 py-1 text-xs font-black" style={{ background: t.color, color: 'rgb(var(--color-bg))' }}>
-                      YOU
-                    </span>
-                  )}
-                  {reached && !isMine && <CheckIcon size={15} className="text-success" />}
-                  {!reached && <LockIcon size={14} className="text-ink2" />}
+              <div className={`min-w-0 flex-1 ${isMine ? 'card' : 'pt-1'}`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className={`text-base font-bold ${reached ? 'text-ink' : 'text-ink2'}`}>{t.tier}</h3>
+                  {isMine && <span className="rounded-lg bg-ink px-2 py-1 text-xs font-bold text-bg">You</span>}
+                  {reached && !isMine && <CheckIcon size={16} className="text-success" role="img" aria-label="Reached" />}
+                  {!reached && <LockIcon size={16} className="text-ink2" role="img" aria-label="Locked" />}
                 </div>
-                <p className="mt-1 text-xs font-semibold text-ink2">
-                  {reached ? `from ${t.items[0].minXp.toLocaleString('en')} XP` : `Unlocks at ${t.items[0].minXp.toLocaleString('en')} XP`}
-                  {t.items.length > 1 ? ` · ${t.items.length} divisions` : ' · MAX'}
+                <p className="mt-1 text-sm tabular-nums text-ink2">
+                  {reached ? `From ${xpText(t.items[0].minXp)} XP` : `Unlocks at ${xpText(t.items[0].minXp)} XP`}
+                  {t.items.length > 1 ? ` · ${t.items.length} divisions` : ''}
                 </p>
-                {(isMine || isNext || !reached) && <p className="mt-1 text-xs leading-snug text-ink2">{TIER_META[t.tier]}</p>}
+                {(isMine || isNext || !reached) && <p className="mt-1 text-sm text-ink2">{tierNote(t)}</p>}
                 {isNext && (
-                  <p className="mt-2 text-xs font-bold" style={{ color: t.color }}>
-                    Next tier · {(t.items[0].minXp - info.totalXp).toLocaleString('en')} XP away
+                  <p className="mt-2 text-sm font-semibold tabular-nums text-ink">
+                    Next tier · {xpText(t.items[0].minXp - info.totalXp)} XP away
                   </p>
                 )}
                 {isMine && t.items.length > 1 && (
-                  <div className="mt-3 flex gap-4">
+                  <ul className="mt-4 flex gap-4 border-t border-line pt-4" aria-label={`${t.tier} divisions`}>
                     {t.items.map((r) => {
                       const got = info.totalXp >= r.minXp
+                      const isMe = r.name === me.name
                       return (
-                        <div key={r.name} className="flex flex-col items-center gap-1">
-                          <RankBadge rank={r} size={38} emblemOnly glow={r.name === me.name} dim={!got} />
-                          <span className="text-xs font-bold" style={{ color: r.name === me.name ? t.color : 'rgb(107 114 128)' }}>
-                            {r.division}
+                        <li key={r.name} className="flex flex-col items-center gap-1">
+                          <span aria-hidden="true">
+                            <Emblem rank={r} size={40} locked={!got} />
                           </span>
-                        </div>
+                          <span
+                            className={`border-b-2 px-1 text-sm ${
+                              isMe ? 'border-ink font-bold text-ink' : 'border-transparent text-ink2'
+                            }`}
+                          >
+                            {r.division}
+                            <span className="sr-only">{isMe ? ' (yours)' : got ? ' (reached)' : ' (locked)'}</span>
+                          </span>
+                        </li>
                       )
                     })}
-                  </div>
+                  </ul>
                 )}
               </div>
             </li>

@@ -114,6 +114,14 @@ for (const shot of spec.shots) {
   await sleep(100)
   await send('Page.navigate', { url: spec.base + '/#' + shot.path })
   await sleep(shot.wait || 1500)
+  // Velké písmo až po startu: typeScale.js si kořenovou velikost při
+  // načtení nastaví sám, takže dřívější zásah přepsal.
+  if (shot.fontScale) {
+    await send('Runtime.evaluate', {
+      expression: `document.documentElement.style.fontSize='${Math.round(17 * shot.fontScale)}px'`,
+    })
+    await sleep(300)
+  }
   for (const js of shot.actions || []) {
     const r = await send('Runtime.evaluate', { expression: js, awaitPromise: true, userGesture: true })
     if (r.exceptionDetails) errors.push('action: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text))

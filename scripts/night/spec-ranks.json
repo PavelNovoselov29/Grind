@@ -1,0 +1,322 @@
+{
+ "base": "http://localhost:5174",
+ "shots": [
+  {
+   "name": "ranks-d",
+   "path": "/ranks",
+   "full": true,
+   "maxH": 2600
+  },
+  {
+   "name": "ranks-d-small-big",
+   "path": "/ranks",
+   "full": true,
+   "maxH": 3600,
+   "w": 375,
+   "h": 667,
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')"
+   ]
+  },
+  {
+   "name": "ranks-d-empty",
+   "path": "/ranks",
+   "seed": "empty",
+   "full": true,
+   "maxH": 2600
+  },
+  {
+   "name": "preview-d",
+   "path": "/rank-preview",
+   "full": true,
+   "maxH": 4200
+  },
+  {
+   "name": "aw-d",
+   "path": "/workout/active",
+   "seed": "mid",
+   "full": true,
+   "actions": [
+    "document.querySelector('svg[aria-label=\"Show all ranks\"]').closest('button').click()"
+   ]
+  },
+  {
+   "name": "aw-d-small-big",
+   "path": "/workout/active",
+   "seed": "mid",
+   "full": true,
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')",
+    "document.querySelector('svg[aria-label=\"Show all ranks\"]').closest('button').click()"
+   ],
+   "w": 375,
+   "h": 667
+  },
+  {
+   "name": "ex-d",
+   "path": "/exercise/Lat%20Pulldown",
+   "full": true
+  },
+  {
+   "name": "exbench-d",
+   "path": "/exercise/Bench%20Press",
+   "full": true
+  },
+  {
+   "name": "stack-d",
+   "path": "/exercise/Lat%20Pulldown",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>/machine setup|full stack/i.test(b.textContent)).click()"
+   ]
+  },
+  {
+   "name": "stack-d-filled",
+   "path": "/exercise/Lat%20Pulldown",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>/machine setup|full stack/i.test(b.textContent)).click()",
+    "(()=>{const i=document.getElementById('full-stack');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'80');i.dispatchEvent(new Event('input',{bubbles:true}))})()"
+   ]
+  },
+  {
+   "name": "stack-d-small-big",
+   "path": "/exercise/Lat%20Pulldown",
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')",
+    "[...document.querySelectorAll('button')].find(b=>/machine setup|full stack/i.test(b.textContent)).click()"
+   ],
+   "w": 375,
+   "h": 667
+  },
+  {
+   "name": "overlay-d",
+   "path": "/",
+   "actions": [
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const {default:O}=await import('/src/components/RankUpOverlay.jsx');const {RANKS}=await import('/src/lib/ranks.js');createRoot(d).render(h(O,{rank:RANKS[8+1],from:RANKS[8],xp:140,totalXp:RANKS[8+1].minXp+20,onClose(){},closeLabel:'See your session'}));})()"
+   ]
+  },
+  {
+   "name": "overlay-d-small-big",
+   "path": "/",
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')",
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const {default:O}=await import('/src/components/RankUpOverlay.jsx');const {RANKS}=await import('/src/lib/ranks.js');createRoot(d).render(h(O,{rank:RANKS[17+1],from:RANKS[17],xp:140,totalXp:RANKS[17+1].minXp+20,onClose(){},closeLabel:'See your session'}));})()"
+   ],
+   "w": 375,
+   "h": 667
+  },
+  {
+   "name": "celeb-d",
+   "path": "/workout/active",
+   "seed": "mid",
+   "actions": [
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const m=await import('/src/components/ExerciseRank.jsx');const {exerciseLadder}=await import('/src/lib/exerciseRanks.js');const L=exerciseLadder({name:'Bench Press',equipment:'barbell'}).ladder;createRoot(d).render(h(m.RankUpCelebration,{up:{exercise:'Incline Smith Machine Press',from:L[1],to:L[1+1],weight:L[1+1].weight,next:L[1+2]||null},onDone(){}}));})()"
+   ]
+  },
+  {
+   "name": "celeb-d-small-big",
+   "path": "/workout/active",
+   "seed": "mid",
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')",
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const m=await import('/src/components/ExerciseRank.jsx');const {exerciseLadder}=await import('/src/lib/exerciseRanks.js');const L=exerciseLadder({name:'Bench Press',equipment:'barbell'}).ladder;createRoot(d).render(h(m.RankUpCelebration,{up:{exercise:'Incline Smith Machine Press',from:L[7],to:L[7+1],weight:L[7+1].weight,next:L[7+2]||null},onDone(){}}));})()"
+   ],
+   "w": 375,
+   "h": 667
+  },
+  {
+   "name": "profile-d",
+   "path": "/profile"
+  },
+  {
+   "name": "ranks-l",
+   "path": "/ranks",
+   "full": true,
+   "maxH": 2600,
+   "theme": "chalk"
+  },
+  {
+   "name": "ranks-l-small-big",
+   "path": "/ranks",
+   "full": true,
+   "maxH": 3600,
+   "w": 375,
+   "h": 667,
+   "theme": "chalk",
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')"
+   ]
+  },
+  {
+   "name": "ranks-l-empty",
+   "path": "/ranks",
+   "seed": "empty",
+   "full": true,
+   "maxH": 2600,
+   "theme": "chalk"
+  },
+  {
+   "name": "preview-l",
+   "path": "/rank-preview",
+   "full": true,
+   "maxH": 4200,
+   "theme": "chalk"
+  },
+  {
+   "name": "aw-l",
+   "path": "/workout/active",
+   "seed": "mid",
+   "full": true,
+   "actions": [
+    "document.querySelector('svg[aria-label=\"Show all ranks\"]').closest('button').click()"
+   ],
+   "theme": "chalk"
+  },
+  {
+   "name": "aw-l-small-big",
+   "path": "/workout/active",
+   "seed": "mid",
+   "full": true,
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')",
+    "document.querySelector('svg[aria-label=\"Show all ranks\"]').closest('button').click()"
+   ],
+   "w": 375,
+   "h": 667,
+   "theme": "chalk"
+  },
+  {
+   "name": "ex-l",
+   "path": "/exercise/Lat%20Pulldown",
+   "full": true,
+   "theme": "chalk"
+  },
+  {
+   "name": "exbench-l",
+   "path": "/exercise/Bench%20Press",
+   "full": true,
+   "theme": "chalk"
+  },
+  {
+   "name": "stack-l",
+   "path": "/exercise/Lat%20Pulldown",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>/machine setup|full stack/i.test(b.textContent)).click()"
+   ],
+   "theme": "chalk"
+  },
+  {
+   "name": "stack-l-filled",
+   "path": "/exercise/Lat%20Pulldown",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>/machine setup|full stack/i.test(b.textContent)).click()",
+    "(()=>{const i=document.getElementById('full-stack');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'80');i.dispatchEvent(new Event('input',{bubbles:true}))})()"
+   ],
+   "theme": "chalk"
+  },
+  {
+   "name": "stack-l-invalid",
+   "path": "/exercise/Lat%20Pulldown",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>/machine setup|full stack/i.test(b.textContent)).click()",
+    "(()=>{const i=document.getElementById('full-stack');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'5');i.dispatchEvent(new Event('input',{bubbles:true}))})()"
+   ],
+   "theme": "chalk"
+  },
+  {
+   "name": "stack-l-small-big",
+   "path": "/exercise/Lat%20Pulldown",
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')",
+    "[...document.querySelectorAll('button')].find(b=>/machine setup|full stack/i.test(b.textContent)).click()"
+   ],
+   "w": 375,
+   "h": 667,
+   "theme": "chalk"
+  },
+  {
+   "name": "stack-l-small-big-filled",
+   "path": "/exercise/Lat%20Pulldown",
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')",
+    "[...document.querySelectorAll('button')].find(b=>/machine setup|full stack/i.test(b.textContent)).click()",
+    "(()=>{const i=document.getElementById('full-stack');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'80');i.dispatchEvent(new Event('input',{bubbles:true}))})()"
+   ],
+   "w": 375,
+   "h": 667,
+   "theme": "chalk"
+  },
+  {
+   "name": "overlay-l",
+   "path": "/",
+   "actions": [
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const {default:O}=await import('/src/components/RankUpOverlay.jsx');const {RANKS}=await import('/src/lib/ranks.js');createRoot(d).render(h(O,{rank:RANKS[8+1],from:RANKS[8],xp:140,totalXp:RANKS[8+1].minXp+20,onClose(){},closeLabel:'See your session'}));})()"
+   ],
+   "theme": "chalk"
+  },
+  {
+   "name": "overlay-l-small-big",
+   "path": "/",
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')",
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const {default:O}=await import('/src/components/RankUpOverlay.jsx');const {RANKS}=await import('/src/lib/ranks.js');createRoot(d).render(h(O,{rank:RANKS[17+1],from:RANKS[17],xp:140,totalXp:RANKS[17+1].minXp+20,onClose(){},closeLabel:'See your session'}));})()"
+   ],
+   "w": 375,
+   "h": 667,
+   "theme": "chalk"
+  },
+  {
+   "name": "celeb-l",
+   "path": "/workout/active",
+   "seed": "mid",
+   "actions": [
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const m=await import('/src/components/ExerciseRank.jsx');const {exerciseLadder}=await import('/src/lib/exerciseRanks.js');const L=exerciseLadder({name:'Bench Press',equipment:'barbell'}).ladder;createRoot(d).render(h(m.RankUpCelebration,{up:{exercise:'Incline Smith Machine Press',from:L[1],to:L[1+1],weight:L[1+1].weight,next:L[1+2]||null},onDone(){}}));})()"
+   ],
+   "theme": "chalk"
+  },
+  {
+   "name": "celeb-l-small-big",
+   "path": "/workout/active",
+   "seed": "mid",
+   "actions": [
+    "document.documentElement.style.setProperty('font-size','23px','important')",
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const m=await import('/src/components/ExerciseRank.jsx');const {exerciseLadder}=await import('/src/lib/exerciseRanks.js');const L=exerciseLadder({name:'Bench Press',equipment:'barbell'}).ladder;createRoot(d).render(h(m.RankUpCelebration,{up:{exercise:'Incline Smith Machine Press',from:L[7],to:L[7+1],weight:L[7+1].weight,next:L[7+2]||null},onDone(){}}));})()"
+   ],
+   "w": 375,
+   "h": 667,
+   "theme": "chalk"
+  },
+  {
+   "name": "profile-l",
+   "path": "/profile",
+   "theme": "chalk"
+  },
+  {
+   "name": "overlay-motion-mid",
+   "path": "/",
+   "motion": true,
+   "actions": [
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const {default:O}=await import('/src/components/RankUpOverlay.jsx');const {RANKS}=await import('/src/lib/ranks.js');createRoot(d).render(h(O,{rank:RANKS[8+1],from:RANKS[8],xp:140,totalXp:RANKS[8+1].minXp+20,onClose(){},closeLabel:'See your session'}));})()"
+   ],
+   "actionWait": 450
+  },
+  {
+   "name": "overlay-motion-end",
+   "path": "/",
+   "motion": true,
+   "actions": [
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const {default:O}=await import('/src/components/RankUpOverlay.jsx');const {RANKS}=await import('/src/lib/ranks.js');createRoot(d).render(h(O,{rank:RANKS[8+1],from:RANKS[8],xp:140,totalXp:RANKS[8+1].minXp+20,onClose(){},closeLabel:'See your session'}));})()"
+   ],
+   "actionWait": 1000
+  },
+  {
+   "name": "celeb-motion",
+   "path": "/workout/active",
+   "seed": "mid",
+   "motion": true,
+   "actions": [
+    "(async()=>{const src=await (await fetch('/src/main.jsx')).text();const u=(n)=>src.match(new RegExp('from \"([^\"]*'+n+'[^\"]*)\"'))[1];const Rm=await import(u('deps/react.js'));const React=Rm.default||Rm;const Dm=await import(u('react-dom_client'));const createRoot=Dm.createRoot||Dm.default.createRoot;const d=document.createElement('div');document.body.appendChild(d);const h=React.createElement;const m=await import('/src/components/ExerciseRank.jsx');const {exerciseLadder}=await import('/src/lib/exerciseRanks.js');const L=exerciseLadder({name:'Bench Press',equipment:'barbell'}).ladder;createRoot(d).render(h(m.RankUpCelebration,{up:{exercise:'Incline Smith Machine Press',from:L[1],to:L[1+1],weight:L[1+1].weight,next:L[1+2]||null},onDone(){}}));})()"
+   ],
+   "actionWait": 1500
+  }
+ ]
+}

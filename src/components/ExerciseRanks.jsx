@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext'
 import { getBestLifts, getExerciseSettings, listExercises } from '../lib/backend'
 import { EXERCISES } from '../lib/exercises'
 import { RANKS, fmtKg, rankInfo } from '../lib/exerciseRanks'
-import { RankBadge, RankName } from './ExerciseRank'
+import { RankBadge } from './ExerciseRank'
 import { ChevronRight } from './icons'
 
 export default function ExerciseRanks() {
@@ -43,25 +43,19 @@ export default function ExerciseRanks() {
       })
   }, [data])
 
-  if (!data) {
-    return (
-      <div className="space-y-2" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="card h-16 animate-pulse bg-card/60" />
-        ))}
-      </div>
-    )
-  }
+  if (!data) return <p className="text-ink2" aria-busy="true">Loading…</p>
 
   if (!rows.length) {
     return (
-      <div className="card flex flex-col items-center py-8 text-center">
-        <RankBadge locked size={56} />
-        <p className="mt-3 font-bold text-ink">No ranks yet</p>
-        <p className="mt-1 max-w-[16rem] text-xs text-ink2">
-          Every exercise has its own ladder — Bronze to the top 1%. Log a working set and you’re on it.
+      <section>
+        <h2 className="sec-title">No ranks yet</h2>
+        <p className="mt-1 text-base text-ink2">
+          Every exercise has its own ladder, from Bronze to the top 1%. Log one working set and the exercise is on it.
         </p>
-      </div>
+        <button onClick={() => navigate('/workout/active')} className="btn-secondary mt-4 w-full">
+          Start a workout
+        </button>
+      </section>
     )
   }
 
@@ -72,67 +66,61 @@ export default function ExerciseRanks() {
   const needStack = rows.filter((x) => x.info.needsStack).length
 
   return (
-    <div className="space-y-4">
-      <section className="card">
-        <p className="text-xs font-semibold text-ink2">Your ranks</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {[...counts].reverse().map(({ r, n }) => (
-            <span
-              key={r.key}
-              className="flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-xs font-bold"
-              style={{ borderColor: `${r.color}44`, background: `${r.color}12` }}
-            >
-              <RankBadge rank={r} size={20} />
-              <span style={{ color: r.color }}>{r.name}</span>
-              <span className="tabular-nums text-ink2">×{n}</span>
-            </span>
-          ))}
-          {counts.length === 0 && <span className="text-xs text-ink2">Nothing ranked yet.</span>}
-        </div>
+    <div>
+      {/* Souhrn je řádek textu s odznaky (odznak = ilustrace ranku), ne
+          řada barevných štítků. */}
+      <section aria-label="Your ranks">
+        <h2 className="sec-title">Your ranks</h2>
+        {counts.length === 0 ? (
+          <p className="mt-1 text-base text-ink2">Nothing ranked yet.</p>
+        ) : (
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+            {[...counts].reverse().map(({ r, n }) => (
+              <li key={r.key} className="flex items-center gap-2 text-sm text-ink">
+                <RankBadge rank={r} size={22} />
+                <span className="font-semibold">{r.name}</span>
+                <span className="tabular-nums text-ink2">× {n}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         {needStack > 0 && (
-          <p className="mt-3 text-xs text-ink2">
-            {needStack} {needStack === 1 ? 'machine needs' : 'machines need'} a full-stack weight to rank — tap them below.
+          <p className="mt-3 text-sm text-ink2">
+            {needStack} {needStack === 1 ? 'machine needs' : 'machines need'} a full-stack weight to rank. Tap them below.
           </p>
         )}
       </section>
 
-      <div className="stagger space-y-2">
+      <section className="mt-6" aria-label="Exercises by rank">
         {rows.map(({ name, best, info }) => {
           const p = info.progress
-          const color = p?.rank?.color || '#6b7280'
           return (
-            <button
-              key={name}
-              onClick={() => navigate(`/exercise/${encodeURIComponent(name)}`)}
-              className="card tap tap-soft flex w-full items-center gap-3 py-3 text-left"
-            >
-              <RankBadge rank={p?.rank} locked={!p?.rank} size={40} />
+            <button key={name} onClick={() => navigate(`/exercise/${encodeURIComponent(name)}`)} className="row">
+              <RankBadge rank={p?.rank} locked={!p?.rank} size={36} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-ink">{name}</span>
+                <span className="block break-words font-semibold text-ink">{name}</span>
                 {info.needsStack ? (
-                  <span className="block text-xs text-accent">Set the full stack to unlock ranks</span>
+                  <span className="block text-sm text-ink2">Set the full stack to unlock ranks</span>
                 ) : (
                   <>
-                    <span className="flex items-baseline justify-between gap-2">
-                      <RankName rank={p.rank} className="truncate text-xs" />
-                      <span className="shrink-0 text-xs tabular-nums text-ink2">
-                        {fmtKg(best)} kg{p.next ? ` / ${fmtKg(p.next.weight)}` : ''}
+                    <span className="flex items-baseline justify-between gap-2 text-sm text-ink2">
+                      <span className="min-w-0 break-words">{p.rank ? p.rank.name : 'Unranked'}</span>
+                      <span className="shrink-0 tabular-nums">
+                        {fmtKg(best)} kg{p.next ? ` of ${fmtKg(p.next.weight)}` : ''}
                       </span>
                     </span>
-                    <span className="mt-1 block h-1 overflow-hidden rounded-full bg-ink/[0.07]">
-                      <span
-                        className="block h-full rounded-full"
-                        style={{ width: `${p.pct}%`, background: `linear-gradient(90deg, ${color}, ${p.next?.color || color})` }}
-                      />
+                    {/* Postup k dalšímu ranku: plná barva inkoustu, bez přechodu. */}
+                    <span className="mt-1 block h-1 overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                      <span className="block h-full rounded-full bg-ink" style={{ width: `${p.pct}%` }} />
                     </span>
                   </>
                 )}
               </span>
-              <ChevronRight size={16} className="shrink-0 text-ink2" />
+              <ChevronRight size={18} className="shrink-0 text-ink3" />
             </button>
           )
         })}
-      </div>
+      </section>
     </div>
   )
 }

@@ -23,13 +23,16 @@ import {
   BUILTIN_SPLIT_ID,
 } from '../lib/backend'
 import { SPLIT_COLORS, SPLIT_ICONS, SPLIT_PRESETS, newDayId } from '../lib/splits'
-import { DEFAULT_ROUTINES, routineTint, onAccentText } from '../lib/routines'
+import { DEFAULT_ROUTINES, onAccentText } from '../lib/routines'
 import { MUSCLE_LABELS } from '../lib/exercises'
 import { isOwner } from '../lib/owner'
 import ExercisePicker from '../components/ExercisePicker'
 import ConfirmSheet from '../components/ConfirmSheet'
+import ActionSheet from '../components/ActionSheet'
+import { useKeyboardInset } from '../lib/useKeyboardInset'
+import { haptic } from '../lib/native'
 import { Gl } from '../components/glyphs'
-import { PlusIcon, TrashIcon, ChevronRight, XIcon, CheckIcon } from '../components/icons'
+import { PlusIcon, MinusIcon, ChevronRight, ChevronLeft, XIcon, CheckIcon, MoreIcon } from '../components/icons'
 
 // Vestavěný Upper/Lower (s uživatelovým rozložením) jako split k úpravě.
 function builtinAsSplit(userId) {
@@ -83,6 +86,8 @@ export default function SplitEditor() {
   const [askDelete, setAskDelete] = useState(false)
   const [askRemoveDay, setAskRemoveDay] = useState(null)
   const [askLeave, setAskLeave] = useState(false)
+  const [dayMenu, setDayMenu] = useState(null) // id dne s otevřenou nabídkou „⋯"
+  const keyboard = useKeyboardInset()
 
   useEffect(() => {
     if (isNew || !userId) return
@@ -256,40 +261,24 @@ export default function SplitEditor() {
   // ---- Krok 1: výběr předlohy (jen u nového splitu) ----
   if (isNew && !split) {
     return (
-      <div className="mx-auto max-w-md p-4 pt-6">
-        <TopBar title="Make new split" step="Step 1 of 2" onBack={() => navigate('/dashboard')} />
-        <p className="mb-4 text-sm leading-relaxed text-ink2">
-          Pick a starting point. Everything — names, days, exercises, sets — can be changed in the next step.
+      <div className="mx-auto max-w-md px-4 pb-8 pt-4">
+        <TopBar title="New split" step="Step 1 of 2" onBack={() => navigate('/dashboard')} />
+        <p className="text-sm text-ink2">
+          Pick a starting point. Names, days, exercises and sets can all be changed in the next step.
         </p>
-        <div className="stagger space-y-3">
+        <div className="mt-4">
           {SPLIT_PRESETS.map((p) => {
             const preview = p.key === 'blank' ? [] : p.build()
             return (
-              <button
-                key={p.key}
-                onClick={() => choosePreset(p)}
-                className="card tap tap-soft flex w-full items-start gap-3 p-4 text-left"
-              >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line">
-                  <Gl name={p.key === 'blank' ? 'doc' : 'barbell'} size={22} />
-                </span>
+              <button key={p.key} onClick={() => choosePreset(p)} className="row">
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold text-ink">{p.label}</span>
-                  <span className="block text-xs text-ink2">{p.hint}</span>
-                  {preview.length > 0 && (
-                    <span className="mt-2 flex flex-wrap gap-1">
-                      {preview.map((d) => (
-                        <span
-                          key={d.id}
-                          className="rounded-full border border-line px-2 py-1 text-xs font-semibold text-ink"
-                        >
-                          {d.name}
-                        </span>
-                      ))}
-                    </span>
-                  )}
+                  <span className="block break-words font-semibold text-ink">{p.label}</span>
+                  <span className="block break-words text-sm text-ink2">
+                    {p.hint}
+                    {preview.length > 0 ? `: ${preview.map((d) => d.name).join(', ')}` : ''}
+                  </span>
                 </span>
-                <ChevronRight size={18} className="mt-3 shrink-0 text-ink2" />
+                <ChevronRight size={18} className="shrink-0 text-ink3" />
               </button>
             )
           })}
@@ -300,189 +289,187 @@ export default function SplitEditor() {
 
   if (!split) {
     return (
-      <div className="mx-auto max-w-md p-4 pt-6">
-        <TopBar title="Change your split" onBack={() => navigate('/dashboard')} />
+      <div className="mx-auto max-w-md px-4 pt-4">
+        <TopBar title="Edit split" onBack={() => navigate('/dashboard')} />
         {error ? (
-          <div className="card text-center">
-            <p className="text-sm text-ink">{error}</p>
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="mt-3 rounded-xl border border-line px-4 py-2 text-sm text-ink active:scale-95"
-            >
-              Back to training
+          <div role="alert">
+            <p className="text-ink">{error}</p>
+            <button onClick={() => navigate('/dashboard')} className="btn-secondary mt-4 w-full">
+              Back to plans
             </button>
           </div>
         ) : (
-          <div className="space-y-3" aria-busy="true">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="card h-20 animate-pulse bg-card/60" />
-            ))}
-          </div>
+          <p className="text-sm text-ink2" aria-busy="true">
+            Loading…
+          </p>
         )}
       </div>
     )
   }
 
+  const saveLabel = isNew ? 'Create split' : 'Save changes'
+  const menuIndex = split.days.findIndex((d) => d.id === dayMenu)
+  const menuDay = menuIndex >= 0 ? split.days[menuIndex] : null
+
   // ---- Krok 2: editor ----
   return (
-    <div className="mx-auto max-w-md px-4 pt-6">
-      <TopBar
-        title={isNew ? 'Make new split' : 'Change your split'}
-        step={isNew ? 'Step 2 of 2' : null}
-        onBack={back}
-      />
+    // Dole je přilepená lišta s uložením — obsah pod ní musí jít odrolovat celý.
+    <div className="mx-auto max-w-md px-4 pt-4 pb-[calc(128px+env(safe-area-inset-bottom))]">
+      <TopBar title={isNew ? 'New split' : 'Edit split'} step={isNew ? 'Step 2 of 2' : null} onBack={back} />
 
       {isBuiltin && (
-        <p className="mb-4 rounded-xl border border-line bg-card/60 px-3 py-3 text-xs leading-relaxed text-ink2">
-          Saving turns Upper / Lower into your own split — synced to your account and editable any time. Your
-          workout history stays as it is.
+        <p className="mb-4 rounded-xl border border-line bg-card px-4 py-3 text-sm text-ink2">
+          Saving turns Upper / Lower into your own split, synced to your account and editable any time. Your workout
+          history stays as it is.
         </p>
       )}
 
-      {/* Identita splitu — živý náhled, jak bude vypadat v Tréninku. */}
-      <section
-        className="card relative mb-4 overflow-hidden p-4"
-        style={{ borderColor: routineTint(split.accent, 0.35) }}
-      >
-        <span
-          className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full blur-3xl"
-          style={{ background: split.accent, opacity: 0.2 }}
+      {/* Identita splitu: název, barva (tečka u názvu v Plánech) a ikona. */}
+      <section>
+        <label htmlFor="split-name" className="block text-sm text-ink2">
+          Split name
+        </label>
+        <input
+          id="split-name"
+          className="input mt-1 font-semibold"
+          value={split.name}
+          onChange={(e) => patch({ name: e.target.value })}
+          placeholder="e.g. Push Pull Legs"
+          maxLength={40}
         />
-        <div className="relative flex items-center gap-3">
-          <span
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border"
-            style={{ borderColor: routineTint(split.accent, 0.4), background: routineTint(split.accent, 0.12) }}
-          >
-            <Gl name={split.icon} size={28} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <label htmlFor="split-name" className="block text-xs font-bold text-ink2">
-              Split name
-            </label>
-            <input
-              id="split-name"
-              className="w-full bg-transparent text-2xl font-extrabold tracking-tight text-ink outline-none placeholder:text-ink3"
-              value={split.name}
-              onChange={(e) => patch({ name: e.target.value })}
-              placeholder="e.g. Push Pull Legs"
-              maxLength={40}
-            />
-          </div>
-        </div>
-        <p className="relative mt-3 text-xs text-ink2">
+        <p className="mt-2 text-sm text-ink2 tabular-nums">
           {plural(stats.days, 'day')} · {plural(stats.exercises, 'exercise')}
         </p>
 
-        <div className="relative mt-4 border-t border-line pt-4">
-          <p className="mb-2 text-xs font-bold text-ink2">Color</p>
-          <div className="flex flex-wrap gap-3">
-            {SPLIT_COLORS.map((c) => (
+        <p id="split-color-label" className="mt-4 text-sm text-ink2">
+          Color
+        </p>
+        <div className="-mx-1 flex flex-wrap" role="group" aria-labelledby="split-color-label">
+          {SPLIT_COLORS.map((c, i) => {
+            const on = split.accent === c
+            return (
               <button
                 key={c}
                 onClick={() => patch({ accent: c })}
-                className="h-8 w-8 rounded-full transition active:scale-90"
-                style={{
-                  background: c,
-                  boxShadow: split.accent === c ? `0 0 0 3px rgb(var(--color-card)), 0 0 0 5px ${c}` : 'none',
-                }}
-                aria-label={`Color ${c}`}
-                aria-pressed={split.accent === c}
-              />
-            ))}
-          </div>
+                className="flex h-11 w-11 items-center justify-center"
+                aria-label={`Color ${i + 1} of ${SPLIT_COLORS.length}`}
+                aria-pressed={on}
+              >
+                {/* Vybraná barva nese fajfku a obrys — ne jen jiný odstín. */}
+                <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 ${
+                    on ? 'border-ink' : 'border-transparent'
+                  }`}
+                  style={{ background: c, color: onAccentText(c) }}
+                >
+                  {on && <CheckIcon size={18} />}
+                </span>
+              </button>
+            )
+          })}
+        </div>
 
-          <p className="mb-2 mt-4 text-xs font-bold text-ink2">Icon</p>
-          <div className="flex flex-wrap gap-2">
-            {SPLIT_ICONS.map((g) => (
+        <p id="split-icon-label" className="mt-3 text-sm text-ink2">
+          Icon
+        </p>
+        <div className="mt-1 flex flex-wrap gap-2" role="group" aria-labelledby="split-icon-label">
+          {SPLIT_ICONS.map((g) => {
+            const on = split.icon === g
+            return (
               <button
                 key={g}
                 onClick={() => patch({ icon: g })}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border transition active:scale-90"
-                style={{
-                  borderColor: split.icon === g ? split.accent : 'rgb(var(--color-line))',
-                  background: split.icon === g ? routineTint(split.accent, 0.15) : 'transparent',
-                }}
-                aria-label={`Icon ${g}`}
-                aria-pressed={split.icon === g}
+                className={`flex h-11 w-11 items-center justify-center rounded-xl border ${
+                  on ? 'border-2 border-ink bg-raised' : 'border-line'
+                }`}
+                aria-label={`Icon: ${g}`}
+                aria-pressed={on}
               >
                 <Gl name={g} size={22} />
               </button>
-            ))}
-          </div>
+            )
+          })}
         </div>
       </section>
 
       {/* Dny */}
-      <section>
-        <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold text-ink2">Days</h2>
-          <span className="text-xs text-ink2">They rotate in this order</span>
-        </div>
-        <div className="space-y-3">
+      <section className="mt-8">
+        <h2 className="sec-title">Days</h2>
+        <p className="mt-1 text-sm text-ink2">They rotate in this order. Tap a day to edit its exercises.</p>
+        <div className="mt-3 space-y-3">
           {split.days.map((d, i) => (
             <DayCard
               key={d.id}
               day={d}
               index={i}
-              total={split.days.length}
-              accent={split.accent}
               open={openDay === d.id}
               onToggle={() => setOpenDay((o) => (o === d.id ? null : d.id))}
               onRename={(name) => patchDay(d.id, (x) => ({ ...x, name }))}
-              onMove={(delta) => moveDay(i, delta)}
-              onRemove={() => (d.exercises.length ? setAskRemoveDay(d) : removeDay(d.id))}
+              onMenu={() => setDayMenu(d.id)}
               onAddExercise={() => setPickerDay(d.id)}
               onChangeExercises={(fn) => patchDay(d.id, (x) => ({ ...x, exercises: fn(x.exercises) }))}
             />
           ))}
-          {split.days.length === 0 && (
-            <p className="card py-6 text-center text-sm text-ink2">No days yet — add your first one.</p>
-          )}
+          {split.days.length === 0 && <p className="text-sm text-ink2">No days yet. Add your first one.</p>}
         </div>
         {split.days.length < MAX_DAYS ? (
-          <button
-            onClick={addDay}
-            className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3 text-sm font-semibold text-ink"
-          >
+          <button onClick={addDay} className="btn-secondary mt-3 w-full">
             <PlusIcon size={18} /> Add day
           </button>
         ) : (
-          <p className="mt-3 text-center text-xs text-ink2">{MAX_DAYS} days is the most a split can have.</p>
+          <p className="mt-3 text-sm text-ink2">{MAX_DAYS} days is the most a split can have.</p>
         )}
       </section>
 
+      {/* Smazání až na konci stránky, daleko od uložení. */}
       {(!isNew || isBuiltin) && (
-        <button
-          onClick={() => setAskDelete(true)}
-          className="mt-8 flex w-full items-center justify-center gap-2 py-2 text-sm text-ink2 hover:text-danger active:scale-95"
-        >
-          <TrashIcon size={15} /> Delete this split
-        </button>
+        <div className="mt-12 border-t border-line pt-4">
+          <button onClick={() => setAskDelete(true)} className="btn-danger w-full">
+            Delete split
+          </button>
+        </div>
       )}
 
-      {/* Lišta s uložením — drží se dole, ať se nemusí rolovat přes všechny dny. */}
-      <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-line bg-bg/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-        {error && (
-          <p className="mb-2 text-sm text-danger" role="alert">
-            {error}
-          </p>
-        )}
-        <button
-          onClick={submit}
-          disabled={saving}
-          className="w-full rounded-2xl py-4 text-lg font-bold transition active:scale-[0.98] disabled:opacity-50"
-          style={{
-            background: split.accent,
-            color: onAccentText(split.accent),
-            boxShadow: `0 10px 24px -12px ${split.accent}`,
-          }}
-        >
-          {saving ? 'Saving…' : isNew ? 'Create split' : 'Save changes'}
-        </button>
-      </div>
+      {/* Lišta s uložením — drží se dole, ať se nemusí rolovat přes všechny
+          dny. Nad klávesnicí se zvedne (webview na iPhonu stránku nezmenší).
+          Když je otevřený výběr cviku, lišta se schová, ať nesvítí pod ním. */}
+      {!pickerDay && (
+        <div className="dock" style={keyboard ? { bottom: keyboard, paddingBottom: 12 } : undefined}>
+          <div className="mx-auto max-w-md">
+            {error && (
+              <p className="mb-2 text-sm text-danger" role="alert">
+                {error}
+              </p>
+            )}
+            <button onClick={submit} disabled={saving} className="btn-primary w-full">
+              {saving ? 'Saving…' : saveLabel}
+            </button>
+          </div>
+        </div>
+      )}
 
       {pickerDay && (
         <ExercisePicker userId={userId} onPick={addExercise} onClose={() => setPickerDay(null)} />
+      )}
+
+      {menuDay && (
+        <ActionSheet
+          title={dayName(menuDay, menuIndex)}
+          onClose={() => setDayMenu(null)}
+          actions={[
+            { label: 'Move day up', disabled: menuIndex === 0, onSelect: () => moveDay(menuIndex, -1) },
+            {
+              label: 'Move day down',
+              disabled: menuIndex === split.days.length - 1,
+              onSelect: () => moveDay(menuIndex, 1),
+            },
+            {
+              label: 'Remove day',
+              danger: true,
+              onSelect: () => (menuDay.exercises.length ? setAskRemoveDay(menuDay) : removeDay(menuDay.id)),
+            },
+          ]}
+        />
       )}
 
       {askDelete && (
@@ -490,7 +477,7 @@ export default function SplitEditor() {
           title={`Delete ${split.name || 'this split'}?`}
           note={
             isBuiltin
-              ? 'Upper / Lower disappears from this phone. Workouts you logged stay in your history, and you can bring it back from the Training screen.'
+              ? 'Upper / Lower disappears from this phone. Workouts you logged stay in your history, and you can bring it back from the Plans screen.'
               : `${plural(stats.days, 'day')} and ${plural(stats.exercises, 'exercise')} go away for good. Workouts you logged stay in your history.`
           }
           confirmLabel="Delete split"
@@ -501,7 +488,7 @@ export default function SplitEditor() {
       {askRemoveDay && (
         <ConfirmSheet
           title={`Remove ${askRemoveDay.name || 'this day'}?`}
-          note={`Its ${askRemoveDay.exercises.length} exercises go with it. Nothing is saved until you tap ${isNew ? 'Create split' : 'Save changes'}.`}
+          note={`Its ${plural(askRemoveDay.exercises.length, 'exercise')} go with it. Nothing is saved until you tap ${saveLabel}.`}
           confirmLabel="Remove day"
           onConfirm={() => removeDay(askRemoveDay.id)}
           onCancel={() => setAskRemoveDay(null)}
@@ -511,7 +498,7 @@ export default function SplitEditor() {
         <ConfirmSheet
           title="Discard your changes?"
           note="You have edits that aren’t saved yet."
-          confirmLabel="Discard"
+          confirmLabel="Discard changes"
           cancelLabel="Keep editing"
           onConfirm={() => {
             setAskLeave(false)
@@ -531,37 +518,22 @@ export default function SplitEditor() {
 
 function TopBar({ title, step, onBack }) {
   return (
-    <header className="mb-4 flex items-center gap-3">
-      <button
-        onClick={onBack}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-ink2 active:scale-95"
-        aria-label="Back"
-      >
-        <ChevronRight size={18} className="rotate-180" />
-      </button>
-      <div className="min-w-0">
-        {step && <p className="text-xs font-bold text-ink2">{step}</p>}
-        <h1 className="truncate text-xl font-extrabold tracking-tight text-ink">{title}</h1>
+    <header className="mb-4">
+      <div className="-ml-3 flex items-center">
+        <button onClick={onBack} className="btn-icon" aria-label="Back">
+          <ChevronLeft size={22} />
+        </button>
+        {step && <p className="text-sm text-ink2">{step}</p>}
       </div>
+      <h1 className="screen-title mt-1">{title}</h1>
     </header>
   )
 }
 
-// Jeden den splitu. Sbalený: číslo, název, počet cviků a jejich seznam.
-// Rozbalený: přejmenování, pořadí dne, cviky se sériemi/opáčky a přidání.
-function DayCard({
-  day,
-  index,
-  total,
-  accent,
-  open,
-  onToggle,
-  onRename,
-  onMove,
-  onRemove,
-  onAddExercise,
-  onChangeExercises,
-}) {
+// Jeden den splitu. Sbalený: pořadí, název, počet cviků a jejich seznam.
+// Rozbalený: přejmenování, nabídka dne (pořadí, odebrání), cviky se
+// sériemi / opáčky a přidání.
+function DayCard({ day, index, open, onToggle, onRename, onMenu, onAddExercise, onChangeExercises }) {
   const setEx = (i, fields) =>
     onChangeExercises((list) => list.map((e, idx) => (idx === i ? { ...e, ...fields } : e)))
   const moveEx = (i, delta) =>
@@ -572,180 +544,154 @@ function DayCard({
       ;[copy[i], copy[j]] = [copy[j], copy[i]]
       return copy
     })
+  const bumpSets = (i, ex, delta) => {
+    haptic('tap')
+    setEx(i, { sets: Math.min(10, Math.max(1, (ex.sets || 1) + delta)) })
+  }
   const count = day.exercises.length
 
   return (
-    <div
-      className="card overflow-hidden p-0 transition-[border-color] duration-200"
-      style={{ borderColor: open ? routineTint(accent, 0.5) : undefined }}
-    >
+    <div className="card p-0">
       {/* Hlavička — ťuknutím se den rozbalí / sbalí. */}
-      <button onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-4 text-left" aria-expanded={open}>
-        <span
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-extrabold"
-          style={{ background: routineTint(accent, 0.15), color: routineTint(accent, 1) }}
-        >
+      <button
+        onClick={onToggle}
+        className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left"
+        aria-expanded={open}
+      >
+        <span className="t-num w-6 shrink-0 text-center text-2xl text-ink2" aria-hidden="true">
           {index + 1}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-bold text-ink">{dayName(day, index)}</span>
-          <span className={`block truncate text-xs ${count ? 'text-ink2' : 'text-amber-400/80'}`}>
+          <span className="block break-words font-semibold text-ink">{dayName(day, index)}</span>
+          <span className={`block break-words text-sm ${count ? 'text-ink2' : 'text-warn'}`}>
             {count
               ? `${plural(count, 'exercise')} · ${day.exercises
                   .slice(0, 3)
                   .map((e) => e.name)
-                  .join(', ')}${count > 3 ? '…' : ''}`
-              : 'Empty — won’t show up until you add exercises'}
+                  .join(', ')}${count > 3 ? ` and ${count - 3} more` : ''}`
+              : 'Empty. It won’t show up until you add exercises.'}
           </span>
         </span>
-        <ChevronRight
-          size={18}
-          className={`shrink-0 text-ink2 transition-transform duration-200 ${open ? '-rotate-90' : 'rotate-90'}`}
-        />
+        <ChevronRight size={18} className={`shrink-0 text-ink2 ${open ? '-rotate-90' : 'rotate-90'}`} />
       </button>
 
       {open && (
-        <div className="border-t border-line px-4 pb-4 pt-3 animate-fade-up">
-          <div className="flex items-center gap-2">
-            <input
-              className="min-w-0 flex-1 rounded-xl border border-line bg-transparent px-3 py-2 text-sm font-semibold text-ink outline-none focus:border-accent"
-              value={day.name}
-              onChange={(e) => onRename(e.target.value)}
-              placeholder={`Day ${index + 1}`}
-              maxLength={40}
-              aria-label="Day name"
-            />
-            <IconBtn label="Move day up" disabled={index === 0} onClick={() => onMove(-1)}>
-              <ChevronRight size={16} className="-rotate-90" />
-            </IconBtn>
-            <IconBtn label="Move day down" disabled={index === total - 1} onClick={() => onMove(1)}>
-              <ChevronRight size={16} className="rotate-90" />
-            </IconBtn>
-            <IconBtn label="Remove day" danger onClick={onRemove}>
-              <TrashIcon size={16} />
-            </IconBtn>
+        <div className="border-t border-line px-4 pb-4 pt-3">
+          <div className="flex items-end gap-1">
+            <label className="block min-w-0 flex-1">
+              <span className="block text-sm text-ink2">Day name</span>
+              <input
+                className="input mt-1 font-semibold"
+                value={day.name}
+                onChange={(e) => onRename(e.target.value)}
+                placeholder={`Day ${index + 1}`}
+                maxLength={40}
+              />
+            </label>
+            {/* Pořadí dne a jeho odebrání: zřídka, proto v nabídce s popisky
+                místo tří ikon vedle sebe (koš ležel hned u šipek). */}
+            <button onClick={onMenu} className="btn-icon -mr-2 h-12" aria-label={`Move or remove ${dayName(day, index)}`}>
+              <MoreIcon size={22} />
+            </button>
           </div>
 
-          <div className="mt-3 space-y-2">
-            {count === 0 && (
-              <p className="rounded-xl border border-dashed border-line py-4 text-center text-xs text-ink2">
-                No exercises yet — add the first one below.
-              </p>
-            )}
+          <div className="mt-3">
+            {count === 0 && <p className="py-2 text-sm text-ink2">No exercises yet. Add the first one below.</p>}
             {day.exercises.map((ex, i) => (
-              <div key={`${ex.name}-${i}`} className="rounded-xl border border-line bg-ink/[0.02] px-3 py-3">
-                <div className="flex items-center gap-2">
-                  <div className="flex flex-col">
-                    <button
-                      onClick={() => moveEx(i, -1)}
-                      disabled={i === 0}
-                      className="-m-1 p-2 text-ink2 active:scale-90 disabled:opacity-25"
-                      aria-label="Move exercise up"
-                    >
-                      <ChevronRight size={14} className="-rotate-90" />
-                    </button>
-                    <button
-                      onClick={() => moveEx(i, 1)}
-                      disabled={i === count - 1}
-                      className="-m-1 p-2 text-ink2 active:scale-90 disabled:opacity-25"
-                      aria-label="Move exercise down"
-                    >
-                      <ChevronRight size={14} className="rotate-90" />
-                    </button>
-                  </div>
+              <div key={`${ex.name}-${i}`} className="border-t border-line py-3">
+                <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">{ex.name}</p>
-                    <p className="text-xs capitalize text-ink2">
-                      {MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}
-                    </p>
+                    <p className="break-words font-semibold text-ink">{ex.name}</p>
+                    <p className="text-sm text-ink2">{MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}</p>
                   </div>
                   <button
                     onClick={() => onChangeExercises((list) => list.filter((_, idx) => idx !== i))}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-ink2 hover:text-danger active:scale-90"
+                    className="btn-icon -mr-2 -mt-2"
                     aria-label={`Remove ${ex.name}`}
                   >
-                    <XIcon size={15} />
+                    <XIcon size={20} />
                   </button>
                 </div>
 
-                <div className="mt-2 flex items-center gap-2 pl-6 text-xs text-ink2">
-                  <div className="flex items-center rounded-lg border border-line">
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <div className="flex items-center gap-1" role="group" aria-label={`Sets for ${ex.name}`}>
                     <button
-                      onClick={() => setEx(i, { sets: Math.max(1, (ex.sets || 1) - 1) })}
-                      className="flex h-8 w-8 items-center justify-center text-ink active:scale-90"
-                      aria-label="Fewer sets"
+                      onClick={() => bumpSets(i, ex, -1)}
+                      disabled={(ex.sets || 1) <= 1}
+                      className="btn-secondary h-11 min-h-0 w-11 px-0"
+                      aria-label="One set fewer"
                     >
-                      −
+                      <MinusIcon size={18} />
                     </button>
-                    <span className="min-w-[3.25rem] text-center text-ink tabular-nums">
-                      {ex.sets || 1} <span className="text-ink2">{(ex.sets || 1) === 1 ? 'set' : 'sets'}</span>
+                    <span className="min-w-[4rem] text-center text-ink tabular-nums">
+                      <span className="font-bold">{ex.sets || 1}</span>{' '}
+                      <span className="text-sm text-ink2">{(ex.sets || 1) === 1 ? 'set' : 'sets'}</span>
                     </span>
                     <button
-                      onClick={() => setEx(i, { sets: Math.min(10, (ex.sets || 1) + 1) })}
-                      className="flex h-8 w-8 items-center justify-center text-ink active:scale-90"
-                      aria-label="More sets"
+                      onClick={() => bumpSets(i, ex, 1)}
+                      disabled={(ex.sets || 1) >= 10}
+                      className="btn-secondary h-11 min-h-0 w-11 px-0"
+                      aria-label="One set more"
                     >
-                      +
+                      <PlusIcon size={18} />
                     </button>
                   </div>
-                  <input
-                    className="ml-auto h-8 w-20 rounded-lg border border-line bg-transparent px-2 text-center text-ink outline-none focus:border-accent"
-                    value={ex.reps || ''}
-                    onChange={(e) => setEx(i, { reps: e.target.value.slice(0, 12) })}
-                    placeholder="—"
-                    aria-label="Target reps"
-                  />
-                  <span className="text-ink2">reps</span>
+                  <label className="ml-auto flex items-center gap-2">
+                    <input
+                      className="input h-11 min-h-0 w-24 px-2 text-center tabular-nums"
+                      value={ex.reps || ''}
+                      onChange={(e) => setEx(i, { reps: e.target.value.slice(0, 12) })}
+                      placeholder="8–12"
+                      aria-label={`Target reps for ${ex.name}`}
+                    />
+                    <span className="text-sm text-ink2">reps</span>
+                  </label>
                 </div>
 
-                {/* Jednoruční cvik — každá strana jde v tréninku jako vlastní
-                    série (1L, 1R…), ať se dají zapsat různá čísla pro každou ruku. */}
-                <button
-                  onClick={() => setEx(i, { unilateral: !ex.unilateral })}
-                  className="ml-6 mt-1 flex items-center gap-2 py-2 text-xs active:scale-95"
-                  aria-pressed={!!ex.unilateral}
-                >
-                  <span
-                    className="flex h-4 w-4 items-center justify-center rounded border"
-                    style={{
-                      borderColor: ex.unilateral ? accent : 'rgb(var(--color-line))',
-                      background: ex.unilateral ? accent : 'transparent',
-                    }}
+                <div className="mt-1 flex items-center gap-2">
+                  {/* Jednoruční cvik — každá strana jde v tréninku jako vlastní
+                      série (1L, 1R…), ať se dají zapsat různá čísla pro každou ruku. */}
+                  <button
+                    onClick={() => setEx(i, { unilateral: !ex.unilateral })}
+                    className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left text-sm"
+                    aria-pressed={!!ex.unilateral}
                   >
-                    {ex.unilateral && <CheckIcon size={11} className="text-onAccent" />}
-                  </span>
-                  <span className={ex.unilateral ? 'font-semibold text-ink' : 'text-ink2'}>
-                    One side at a time
-                  </span>
-                </button>
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 ${
+                        ex.unilateral ? 'border-ink bg-ink text-bg' : 'border-ink3'
+                      }`}
+                    >
+                      {ex.unilateral && <CheckIcon size={14} />}
+                    </span>
+                    <span className={ex.unilateral ? 'font-semibold text-ink' : 'text-ink2'}>One side at a time</span>
+                  </button>
+                  <button
+                    onClick={() => moveEx(i, -1)}
+                    disabled={i === 0}
+                    className="btn-icon disabled:opacity-30"
+                    aria-label={`Move ${ex.name} up`}
+                  >
+                    <ChevronRight size={20} className="-rotate-90" />
+                  </button>
+                  <button
+                    onClick={() => moveEx(i, 1)}
+                    disabled={i === count - 1}
+                    className="btn-icon -mr-2 disabled:opacity-30"
+                    aria-label={`Move ${ex.name} down`}
+                  >
+                    <ChevronRight size={20} className="rotate-90" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
 
-          <button
-            onClick={onAddExercise}
-            className="tap mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed py-3 text-sm font-semibold"
-            style={{ borderColor: routineTint(accent, 0.5), color: routineTint(accent, 1) }}
-          >
-            <PlusIcon size={16} /> Add exercise
+          <button onClick={onAddExercise} className="btn-secondary mt-2 w-full">
+            <PlusIcon size={18} /> Add exercise
           </button>
         </div>
       )}
     </div>
-  )
-}
-
-function IconBtn({ label, onClick, disabled, danger, children }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink2 active:scale-90 disabled:opacity-25 ${
-        danger ? 'hover:text-danger' : ''
-      }`}
-      aria-label={label}
-    >
-      {children}
-    </button>
   )
 }

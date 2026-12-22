@@ -1,9 +1,11 @@
 // List pro zápis a úpravu váhy (obrazovka Weight).
 // Pole je předvyplněné poslední vahou, takže běžný den = pár ťuknutí:
-// otevřít, případně upravit číslo (klávesnicí nebo tlačítky − / +), uložit.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+// otevřít, případně upravit číslo (tlačítky − / + nebo klávesnicí), uložit.
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { onWaking } from '../lib/api'
+import { haptic } from '../lib/native'
+import { useKeyboardInset } from '../lib/useKeyboardInset'
 import { dayKeyFromDate, dayNumber, isValidWeight, MAX_WEIGHT_KG, MIN_WEIGHT_KG, parseWeightInput, WEIGHT_STEP_KG } from '../lib/weightTrend'
 import {
   alreadyLogged,
@@ -24,36 +26,10 @@ import {
   UPDATE,
   WAKING,
 } from '../lib/weightTexts'
-import { TrashIcon } from './icons'
+import { MinusIcon, PlusIcon } from './icons'
 
-const LABEL = 'text-xs font-bold text-ink2'
-// Rozměr v px, ne v rem: při zvětšeném písmu by tlačítka narostla a z pole
-// mezi nimi by zbyl proužek, do kterého se číslo nevejde.
-const STEP_BUTTON = 'tap flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-xl border border-line text-2xl font-bold leading-none text-ink disabled:opacity-40'
 const INPUT_MAX_CHARS = 7 // „300.00" + rezerva; delší text váha být nemůže
-
-// ---------- Klávesnice ----------
-// Webview se na iPhonu při otevření klávesnice nezmenší, takže by spodní
-// list i s tlačítkem Save zůstal pod ní — a desetinná klávesnice nemá Enter,
-// bez viditelného tlačítka by nešlo uložit. Proto se list zvedne o výšku
-// klávesnice (rozdíl mezi oknem a jeho viditelnou částí).
-const KEYBOARD_MIN_PX = 80 // menší rozdíl není klávesnice (lišta prohlížeče, zoom)
-function subscribeViewport(onChange) {
-  const viewport = window.visualViewport
-  if (!viewport) return () => {}
-  viewport.addEventListener('resize', onChange)
-  viewport.addEventListener('scroll', onChange)
-  return () => {
-    viewport.removeEventListener('resize', onChange)
-    viewport.removeEventListener('scroll', onChange)
-  }
-}
-function readKeyboardInset() {
-  const viewport = window.visualViewport
-  if (!viewport) return 0
-  const hidden = Math.round(window.innerHeight - viewport.height - viewport.offsetTop)
-  return hidden >= KEYBOARD_MIN_PX ? hidden : 0
-}
+const STEPS_PER_KG = Math.round(1 / WEIGHT_STEP_KG) // zaokrouhlení po kroku (0.1 + 0.2 není 0.3)
 
 // mode      — 'add' | 'edit'
 // entry     — upravovaný záznam { date, weight } (jen v režimu edit)
@@ -79,7 +55,17 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
   const [saving, setSaving] = useState(false)
   const [waking, setWaking] = useState(false)
   const inputRef = useRef(null)
-  const keyboardInset = useSyncExternalStore(subscribeViewport, readKeyboardInset, () => 0)
+  const formRef = useRef(null)
+  // Webview se na iPhonu při otevření klávesnice nezmenší, takže by list
+  // i s tlačítkem Save zůstal pod ní — a desetinná klávesnice nemá Enter,
+  // bez viditelného tlačítka by nešlo uložit. List se proto zvedne nad ni.
+  const keyboard = useKeyboardInset()
+
+  // Fokus jde na list, ne do pole: čtečka obrazovky se přesune do dialogu,
+  // ale klávesnice zůstane schovaná, dokud si o ni člověk neřekne.
+  useEffect(() => {
+    formRef.current?.focus({ preventScroll: true })
+  }, [])
 
   // „Server se probouzí" — ať dlouhé ukládání nevypadá jako zaseknutá appka.
   useEffect(() => onWaking(setWaking), [])
@@ -94,6 +80,9 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
 
   const existing = editing ? null : loggedOn(date)
   const parsed = parseWeightInput(text)
+  // Kroky fungují i z čísla mimo rozsah (starý záznam „5"): první krok ho
+  // přitáhne na nejbližší povolenou váhu. Z prázdného pole není odkud krokovat.
+  const stepBase = parsed.ok ? parsed.value : parsed.reason === 'range' ? Number(text.replace(',', '.')) : null
 
   function changeText(value) {
     setText(value.replace(/[^0-9.,]/g, '').slice(0, INPUT_MAX_CHARS))
@@ -109,8 +98,9 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
   }
 
   function step(direction) {
-    if (!parsed.ok) return
-    const next = Math.round((parsed.value + direction * WEIGHT_STEP_KG) * 10) / 10
+    if (stepBase === null) return
+    haptic('tap')
+    const next = Math.round((stepBase + direction * WEIGHT_STEP_KG) * STEPS_PER_KG) / STEPS_PER_KG
     setText(formatKgInput(Math.min(MAX_WEIGHT_KG, Math.max(MIN_WEIGHT_KG, next))))
     setTouched(true)
     setError('')
@@ -155,61 +145,67 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
   const title = editing ? SHEET_EDIT_TITLE : SHEET_ADD_TITLE
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] animate-fade-up"
-      style={keyboardInset ? { paddingBottom: keyboardInset + 12 } : undefined}
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 animate-fade-up"
+      style={keyboard ? { paddingBottom: keyboard } : undefined}
       onClick={saving ? undefined : onClose}
+      role="presentation"
     >
       <form
+        ref={formRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         noValidate
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="card max-h-[85vh] w-full max-w-md overflow-y-auto bg-card p-4"
-        style={keyboardInset ? { maxHeight: `calc(100vh - ${keyboardInset + 28}px)` } : undefined}
+        className="sheet max-h-[92vh] w-full max-w-md overflow-y-auto px-4 pt-6 outline-none"
+        style={keyboard ? { maxHeight: `calc(100vh - ${keyboard + 16}px)`, paddingBottom: 12 } : undefined}
       >
-        <h2 className="text-lg font-bold text-ink">{title}</h2>
+        <h2 className="sec-title">{title}</h2>
 
-        <label htmlFor="weight-entry-value" className={`${LABEL} mt-4 block`}>
-          {FIELD_WEIGHT}
-        </label>
-        <div className="mt-2 flex items-center gap-2">
-          <button type="button" aria-label={STEP_DOWN} disabled={!parsed.ok || saving} onClick={() => step(-1)} className={STEP_BUTTON}>
-            {'\u2212'}
+        {/* Stejný prvek jako váha série v tréninku: velké číslo, které je
+            zároveň pole, a kroky po stranách. Klávesnice se sama neotvírá —
+            běžný den je otevřít, případně pár kroků, uložit. */}
+        <div className="mt-4 grid grid-cols-[56px_1fr_56px] items-center gap-2">
+          <button type="button" aria-label={STEP_DOWN} disabled={stepBase === null || saving} onClick={() => step(-1)} className="step-btn disabled:opacity-[0.45]">
+            <MinusIcon size={24} aria-hidden="true" />
           </button>
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line px-3 focus-within:border-accent">
+          <label className="block min-w-0">
             <input
               id="weight-entry-value"
               ref={inputRef}
               type="text"
               inputMode="decimal"
+              enterKeyHint="done"
               autoComplete="off"
-              autoFocus
               value={text}
               disabled={saving}
               onChange={(e) => changeText(e.target.value)}
               onFocus={selectAll}
               placeholder="0.0"
+              aria-label={`${FIELD_WEIGHT}, kg`}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? 'weight-entry-error' : undefined}
-              className="min-w-0 flex-1 bg-transparent py-3 text-center text-2xl font-black tabular-nums text-ink outline-none placeholder:text-ink3"
+              // Výška podle písma: pevných 56 px z .num-field by při velkém
+              // písmu telefonu číslo nahoře a dole ořízlo.
+              className="num-field h-[1em] min-h-[56px]"
             />
-            <span className="text-sm font-bold text-ink2">kg</span>
-          </div>
-          <button type="button" aria-label={STEP_UP} disabled={!parsed.ok || saving} onClick={() => step(1)} className={STEP_BUTTON}>
-            +
+            <span className="pointer-events-none block text-center text-xs font-semibold text-ink2">kg</span>
+          </label>
+          <button type="button" aria-label={STEP_UP} disabled={stepBase === null || saving} onClick={() => step(1)} className="step-btn disabled:opacity-[0.45]">
+            <PlusIcon size={24} aria-hidden="true" />
           </button>
         </div>
 
         {editing ? (
-          <p className="mt-4 text-sm text-ink">
-            <span className={`${LABEL} mr-2`}>{FIELD_DATE}</span>
+          <p className="mt-6 text-base text-ink">
+            <span className="mr-2 text-sm text-ink2">{FIELD_DATE}</span>
             {formatDayFull(date)}
           </p>
         ) : (
           <>
-            <label htmlFor="weight-entry-date" className={`${LABEL} mt-4 block`}>
+            <label htmlFor="weight-entry-date" className="mt-6 block text-sm font-semibold text-ink2">
               {FIELD_DATE}
             </label>
             <input
@@ -219,52 +215,37 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
               max={today}
               disabled={saving}
               onChange={(e) => changeDate(e.target.value)}
-              className="input mt-2 min-h-[48px] [color-scheme:dark]"
+              className="input mt-1"
             />
-            {existing && <p className="mt-2 text-xs text-ink2">{alreadyLogged(existing.weight)}</p>}
+            {existing && <p className="mt-2 text-sm text-ink2">{alreadyLogged(existing.weight)}</p>}
           </>
         )}
 
         {error && (
-          <p id="weight-entry-error" role="alert" className="mt-3 text-sm text-amber-400/90">
+          <p id="weight-entry-error" role="alert" className="mt-3 text-sm text-danger">
             {error}
           </p>
         )}
         {saving && waking && (
-          <p role="status" className="mt-3 text-xs text-ink2">
+          <p role="status" className="mt-3 text-sm text-ink2">
             {WAKING}
           </p>
         )}
 
-        <div className="mt-4 flex gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="flex-1 rounded-2xl border border-line py-3 font-semibold text-ink active:scale-[0.97] disabled:opacity-40"
-          >
+        <button type="submit" disabled={saving} className="btn-primary mt-6 w-full">
+          {saving ? SAVING : existing || editing ? UPDATE : SAVE}
+        </button>
+        {/* Smazání není vedle uložení: je vlevo dole, tišší, a ještě se ptá. */}
+        <div className={`mt-2 flex ${editing ? 'justify-between' : 'justify-center'}`}>
+          {editing && (
+            <button type="button" onClick={onDelete} disabled={saving} className="btn-text text-danger">
+              {DELETE}
+            </button>
+          )}
+          <button type="button" onClick={onClose} disabled={saving} className="btn-text">
             {CANCEL}
           </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex-1 rounded-2xl py-3 font-bold text-onAccent transition active:scale-[0.97] disabled:opacity-60"
-            style={{ background: 'rgb(var(--color-accent))' }}
-          >
-            {saving ? SAVING : existing || editing ? UPDATE : SAVE}
-          </button>
         </div>
-
-        {editing && (
-          <button
-            type="button"
-            onClick={onDelete}
-            disabled={saving}
-            className="tap mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-ink2 disabled:opacity-40"
-          >
-            <TrashIcon size={16} aria-hidden="true" /> {DELETE}
-          </button>
-        )}
       </form>
     </div>,
     document.body
