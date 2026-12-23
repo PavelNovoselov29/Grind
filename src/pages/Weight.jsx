@@ -11,7 +11,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { addBodyweight, deleteBodyweight, getBodyweightLog, getProfile, getWeightGoal, setWeightGoal, WEIGHT_GOALS } from '../lib/backend'
 import { analyzeWeight, dayKeyFromDate, HISTORY_PAGE_SIZE, MIN_ENTRIES_IN_WINDOW, MIN_SPAN_DAYS } from '../lib/weightTrend'
-import { historyRows, prefillWeight, profileWeightAfterDelete, readLogResponse, readWriteResponse, settleDelete, settleWrite } from '../lib/weightLog'
+import { historyRows, prefillWeight, profileWeightAfterDelete, readLogResponse, runDelete, runWrite } from '../lib/weightLog'
 import {
   BACK,
   COLLECTING_PROGRESS_LABEL,
@@ -187,29 +187,18 @@ function WeightScreen({ userId }) {
   async function saveEntry(date, weight) {
     writingRef.current = true
     requestRef.current += 1 // rozběhnuté načítání by mohlo přinést seznam bez nového záznamu
-    let writeRes = null
-    let rereadRes = null
-    try {
-      writeRes = await addBodyweight(userId, weight, date)
-    } catch {
-      // např. plné úložiště telefonu — zápis není potvrzený
-    }
-    if (readWriteResponse(writeRes).ok) {
-      try {
-        rereadRes = await getBodyweightLog(userId)
-      } catch {
-        // seznam se dopočítá z potvrzeného zápisu
-      }
-    }
+    const settled = await runWrite({
+      write: () => addBodyweight(userId, weight, date),
+      reread: () => getBodyweightLog(userId),
+      currentLog: view.log,
+    })
     writingRef.current = false
-    const settled = settleWrite(view.log || [], writeRes, rereadRes)
     if (!settled.ok) {
       // Jak to na serveru dopadlo, nevíme — ať seznam ukáže pravdu.
       loadLog()
       return { ok: false, reason: settled.reason }
     }
-    const fresh = readLogResponse(rereadRes).kind === 'ok'
-    setView((prev) => ({ phase: 'ready', log: settled.log, stale: fresh ? false : prev.stale, offline: false }))
+    setView((prev) => ({ phase: 'ready', log: settled.log, stale: settled.fresh ? false : prev.stale, offline: false }))
     setToday(todayKey())
     setSheet(null)
     setNotice(savedNotice(settled.entry.date, settled.entry.weight))
@@ -222,24 +211,14 @@ function WeightScreen({ userId }) {
     setDeleting(true)
     writingRef.current = true
     requestRef.current += 1
-    let deleteRes = null
-    let rereadRes = null
-    try {
-      deleteRes = await deleteBodyweight(userId, entry.date)
-    } catch {
-      // smazání není potvrzené
-    }
-    if (deleteRes && !deleteRes.error) {
-      try {
-        rereadRes = await getBodyweightLog(userId)
-      } catch {
-        // rozhodne potvrzení serveru
-      }
-    }
+    const settled = await runDelete({
+      remove: () => deleteBodyweight(userId, entry.date),
+      reread: () => getBodyweightLog(userId),
+      currentLog: view.log,
+      date: entry.date,
+    })
     writingRef.current = false
-    const settled = settleDelete(view.log || [], entry.date, deleteRes, rereadRes)
-    const fresh = readLogResponse(rereadRes).kind === 'ok'
-    setView((prev) => ({ ...prev, log: settled.log, stale: fresh ? false : prev.stale }))
+    setView((prev) => ({ ...prev, log: settled.log, stale: settled.fresh ? false : prev.stale }))
     setDeleting(false)
     if (settled.ok) {
       setNotice(deletedNotice(entry.date))

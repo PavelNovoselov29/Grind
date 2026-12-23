@@ -558,6 +558,42 @@ describe('graf: osa váhy', () => {
     for (const p of view.points) assert.ok(p.trend >= min && p.trend <= max, `trend ${p.trend} mimo osu ${min}–${max}`)
   })
 
+  test('trend vysoko nad vahami (po skoku dolů) se do osy vejde taky', () => {
+    const entries = [...entriesAt(range(-60, -31), () => 95), ...entriesAt(range(-29, 0), () => 84)]
+    const view = log.chartView(seriesFrom(entries), '1m', TODAY)
+    const [min, max] = view.yDomain
+    assert.ok(Math.max(...view.points.map((p) => p.trend)) > 89, 'kontrola testu: trend má být vysoko nad 84')
+    for (const p of view.points) assert.ok(p.trend > min && p.trend < max && p.weight > min && p.weight < max, `bod mimo osu ${min}–${max}`)
+  })
+
+  test('jakákoli data a období: každý bod i trend leží uvnitř osy a dílků je rozumně', () => {
+    // Malý generátor se semínkem — stejná data při každém běhu.
+    let seed = 987654321
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296)
+    let drawn = 0
+    for (let run = 0; run < 400; run++) {
+      const jumpAt = -Math.floor(rnd() * 200)
+      const jump = (rnd() - 0.5) * 60 // skok váhy: trend zůstane daleko od vah
+      const base = 60 + rnd() * 180
+      const entries = entriesAt(range(-220, 0).filter(() => rnd() < 0.6), (o) => Math.min(300, Math.max(30, Math.round((base + (o > jumpAt ? jump : 0) + (rnd() - 0.5) * 2) * 10) / 10)))
+      const series = seriesFrom(entries)
+      for (const id of ['1m', '3m', '1y', 'all']) {
+        const view = log.chartView(series, id, TODAY)
+        if (!view.points.length) continue
+        drawn++
+        const [min, max] = view.yDomain
+        assert.ok(Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > min, `osa ${min}–${max}`)
+        for (const p of view.points) {
+          assert.ok(p.weight >= min && p.weight <= max, `${id}: váha ${p.weight} mimo osu ${min}–${max}`)
+          assert.ok(p.trend >= min && p.trend <= max, `${id}: trend ${p.trend} mimo osu ${min}–${max}`)
+        }
+        assert.ok(view.yTicks.length >= 2 && view.yTicks.length <= 6, `${id}: ${view.yTicks.length} dílků`)
+        assert.ok(view.yTicks.every((t) => Number.isFinite(t)), `${id}: ${view.yTicks}`)
+      }
+    }
+    assert.ok(drawn > 1000, `nakresleno jen ${drawn} grafů`)
+  })
+
   test('stálá váha a jediný záznam: osa má výšku a bod neleží na jejím okraji', () => {
     for (const entries of [entriesAt(range(-20, 0), () => 80), entriesAt([0], () => 82.4)]) {
       const view = axisOf(entries)

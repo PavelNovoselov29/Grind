@@ -10,7 +10,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadBackend, makeStorage, snapshot, changedKeys } from './helpers/loadBackend.mjs'
-import { readLogResponse, readWriteResponse, settleWrite, settleDelete } from '../src/lib/weightLog.js'
+import { readLogResponse, readWriteResponse, runDelete, runWrite, settleWrite, settleDelete } from '../src/lib/weightLog.js'
 
 const API = 'http://api.test'
 const USER = 'u_api_user'
@@ -27,7 +27,7 @@ const store = makeStorage({
 
 // ---- podvržený server ----
 let serverLog = [] // to, co by bylo v tabulce bodyweight_log
-let mode = 'ok' // 'ok' | 'portal' | 'down'
+let mode = 'ok' // 'ok' | 'portal' | 'down' | 'delete500' | 'delete404' | 'ghost' | 'write400' | 'account500'
 const calls = []
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -38,17 +38,22 @@ async function fakeFetch(url, opts = {}) {
   if (mode === 'down') throw new TypeError('fetch failed')
   if (mode === 'portal') return new Response('<html><body>Sign in to Wi-Fi</body></html>', { status: 200 })
   if (path === '/bodyweight' && method === 'GET') return json(serverLog)
+  if (path === '/bodyweight' && method === 'POST' && mode === 'write400') return json({ error: 'Neplatná váha.' }, 400)
   if (path === '/bodyweight' && method === 'POST') {
     const { weight, date } = JSON.parse(opts.body)
     serverLog = [...serverLog.filter((e) => e.date !== date), { date, weight }].sort((a, b) => a.date.localeCompare(b.date))
     return json({ date, weight })
   }
   if (path.startsWith('/bodyweight/') && method === 'DELETE') {
+    if (mode === 'delete500') return json({ error: 'db down' }, 500)
+    if (mode === 'delete404') return json({ error: 'not found' }, 404)
+    // Server tvrdí „smazáno", ale záznam v tabulce nechal.
+    if (mode === 'ghost') return json({ ok: true })
     const date = path.slice('/bodyweight/'.length)
     serverLog = serverLog.filter((e) => e.date !== date)
     return json({ ok: true })
   }
-  if (path === '/auth/me' && method === 'DELETE') return json({ ok: true })
+  if (path === '/auth/me' && method === 'DELETE') return mode === 'account500' ? json({ error: 'db down' }, 500) : json({ ok: true })
   return json({ error: 'not found' }, 404)
 }
 
@@ -178,6 +183,107 @@ test('bez spojení: zápis skončí chybou offline, ne tichým úspěchem', asyn
   assert.equal(calls.filter((c) => c === 'POST /bodyweight').length, 4)
 })
 
+// ---------- celý průběh smazání a zápisu tak, jak ho pouští obrazovka ----------
+const TWO = [
+  { date: '2026-12-20', weight: 82 },
+  { date: '2026-12-22', weight: 81.4 },
+]
+const flowDelete = (currentLog, date) =>
+  runDelete({ remove: () => be.deleteBodyweight(USER, date), reread: () => be.getBodyweightLog(USER), currentLog, date })
+
+test('smazání: server vrátí chybu → nic se nesmaže, seznam zůstane a znovu se nenačítá', async () => {
+  start(TWO)
+  const first = await be.getBodyweightLog(USER)
+  calls.length = 0
+
+  mode = 'delete500'
+  const down = await flowDelete(first.data, '2026-12-20')
+  assert.deepEqual(down, { ok: false, reason: 'offline', log: first.data, fresh: false })
+
+  mode = 'delete404'
+  const rejected = await flowDelete(first.data, '2026-12-20')
+  assert.deepEqual(rejected, { ok: false, reason: 'rejected', log: first.data, fresh: false })
+
+  assert.deepEqual(calls, ['DELETE /bodyweight/2026-12-20', 'DELETE /bodyweight/2026-12-20'], 'po chybě se seznam nenačítá — o výsledku by nic neřekl')
+  assert.deepEqual(serverLog, TWO, 'na serveru se nic nezměnilo')
+})
+
+test('smazání: server odpoví „ok", ale záznam v čerstvém seznamu pořád je → nesmazáno', async () => {
+  start(TWO)
+  const first = await be.getBodyweightLog(USER)
+  mode = 'ghost'
+  const settled = await flowDelete(first.data, '2026-12-20')
+  assert.equal(settled.ok, false)
+  assert.equal(settled.reason, 'unconfirmed')
+  assert.equal(settled.fresh, true)
+  assert.deepEqual(settled.log, TWO, 'obrazovka ukáže to, co na serveru opravdu je')
+})
+
+test('smazání: úspěch, výpadek při smazání a výjimka uprostřed', async () => {
+  start(TWO)
+  const first = await be.getBodyweightLog(USER)
+  const done = await flowDelete(first.data, '2026-12-20')
+  assert.deepEqual(done, { ok: true, log: [{ date: '2026-12-22', weight: 81.4 }], fresh: true })
+
+  // Záznam, který na serveru není (smazaný z jiného zařízení): čerstvý seznam ho neobsahuje → hotovo.
+  const again = await flowDelete(first.data, '2026-12-20')
+  assert.equal(again.ok, true)
+
+  const thrown = await runDelete({
+    remove: () => {
+      throw new Error('úložiště spadlo')
+    },
+    reread: () => {
+      throw new Error('sem se nemá dojít')
+    },
+    currentLog: first.data,
+    date: '2026-12-22',
+  })
+  assert.deepEqual(thrown, { ok: false, reason: 'unconfirmed', log: first.data, fresh: false })
+  assert.deepEqual(serverLog, [{ date: '2026-12-22', weight: 81.4 }])
+})
+
+test('zápis: odmítnutí serverem a výjimka nejsou úspěch; úspěch vrací čerstvý seznam', async () => {
+  start([{ date: '2026-12-20', weight: 82 }])
+  const first = await be.getBodyweightLog(USER)
+  const flowWrite = (weight, date) =>
+    runWrite({ write: () => be.addBodyweight(USER, weight, date), reread: () => be.getBodyweightLog(USER), currentLog: first.data })
+
+  mode = 'write400'
+  calls.length = 0
+  assert.deepEqual(await flowWrite(81.4, '2026-12-22'), { ok: false, reason: 'rejected', log: first.data, fresh: false })
+  assert.deepEqual(calls, ['POST /bodyweight'])
+
+  const thrown = await runWrite({
+    write: () => {
+      throw new Error('QuotaExceededError')
+    },
+    reread: () => be.getBodyweightLog(USER),
+    currentLog: null,
+  })
+  assert.deepEqual(thrown, { ok: false, reason: 'unconfirmed', log: [], fresh: false })
+
+  mode = 'ok'
+  const ok = await flowWrite(81.4, '2026-12-22')
+  assert.equal(ok.ok, true)
+  assert.equal(ok.fresh, true)
+  assert.deepEqual(ok.entry, { date: '2026-12-22', weight: 81.4 })
+  assert.deepEqual(ok.log, TWO)
+  // tentýž den znovu: jeden záznam, nová váha
+  const twice = await flowWrite(81.9, '2026-12-22')
+  assert.deepEqual(twice.log, [TWO[0], { date: '2026-12-22', weight: 81.9 }])
+})
+
+test('smazání účtu se nepovedlo → cíl trackeru v telefonu zůstává', async () => {
+  start([])
+  assert.equal(be.setWeightGoal(USER, 'maintain'), true)
+  mode = 'account500'
+  const res = await be.deleteAccount(USER)
+  assert.ok(res.error, 'server smazání odmítl')
+  assert.equal(be.getWeightGoal(USER), 'maintain')
+  assert.equal(store.gymrat_token, 'test-token', 'přihlášení zůstává')
+})
+
 // Poslední test souboru: smazání účtu zahodí přihlašovací token.
 test('smazání účtu uklidí z telefonu i cíl trackeru — a jen svůj', async () => {
   start([])
@@ -187,5 +293,6 @@ test('smazání účtu uklidí z telefonu i cíl trackeru — a jen svůj', asyn
   assert.equal(res.error, null)
   assert.deepEqual(calls, ['DELETE /auth/me'])
   assert.equal(store['gymrat_weight_goal_' + USER], undefined)
+  assert.equal(be.getWeightGoal(USER), null)
   assert.equal(store.gymrat_weight_goal_u_other, JSON.stringify('cut'), 'cíl jiného účtu zůstává')
 })

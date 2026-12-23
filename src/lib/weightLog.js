@@ -88,6 +88,34 @@ export function settleDelete(currentLog, date, deleteRes, rereadRes) {
   return { ok: false, reason: 'unconfirmed', log: currentLog }
 }
 
+// ---------- Celý průběh zápisu a smazání ----------
+// Pořadí kroků (akce → čerstvý seznam → vyhodnocení) je tady, a ne
+// v obrazovce, aby šlo vyzkoušet proti skutečnému úložišti bez prohlížeče:
+// chyba serveru, výjimka uprostřed i server, který „smazal", ale záznam
+// v seznamu nechal. Funkce nikdy nevyhodí výjimku.
+//   write / remove / reread — funkce bez parametrů vracející odpověď úložiště
+//   fresh — seznam ve výsledku je čerstvý ze serveru (ne dopočítaný)
+async function attempt(action) {
+  try {
+    return await action()
+  } catch {
+    return null // např. plné úložiště telefonu — akce není potvrzená
+  }
+}
+
+export async function runWrite({ write, reread, currentLog }) {
+  const writeRes = await attempt(write)
+  // Bez potvrzeného zápisu se seznam nenačítá: o výsledku by nic neřekl.
+  const rereadRes = readWriteResponse(writeRes).ok ? await attempt(reread) : null
+  return { ...settleWrite(currentLog || [], writeRes, rereadRes), fresh: readLogResponse(rereadRes).kind === 'ok' }
+}
+
+export async function runDelete({ remove, reread, currentLog, date }) {
+  const deleteRes = await attempt(remove)
+  const rereadRes = deleteRes && !deleteRes.error ? await attempt(reread) : null
+  return { ...settleDelete(currentLog || [], date, deleteRes, rereadRes), fresh: readLogResponse(rereadRes).kind === 'ok' }
+}
+
 // =============================================================
 //  PŘEDVYPLNĚNÍ A MAZÁNÍ
 // =============================================================
