@@ -180,7 +180,8 @@ export function build(variant) {
             name: exName,
             muscle_group: MUSCLES[name][k],
             sets: 3,
-            reps,
+            // Rozsah jako v opravdových splitech (editor ukládá „8–12").
+            reps: `${reps}–${reps + 4}`,
           })),
         })),
       },

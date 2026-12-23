@@ -91,7 +91,9 @@ export default function Home() {
 
   const week = thisWeek()
   const trainedDays = new Set(workouts.map((w) => new Date(w.finished_at).toDateString()))
-  const weekCount = week.filter((d) => trainedDays.has(d.key)).length
+  // Počet TRÉNINKŮ v týdnu, ne dnů: dva tréninky v jeden den jsou dva.
+  const weekKeys = new Set(week.map((d) => d.key))
+  const weekCount = workouts.filter((w) => weekKeys.has(new Date(w.finished_at).toDateString())).length
   const last = workouts[0]
   const streakDays = profile.current_streak ?? 0
 

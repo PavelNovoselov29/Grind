@@ -143,7 +143,8 @@ export function buildReview(current, history = []) {
 
   // Objem proti minulému tréninku STEJNÉHO dne (Upper vs Upper), jinak proti
   // poslednímu tréninku vůbec — jinak by se porovnávaly jablka s hruškami.
-  const prevSame = past.find((w) => w.name === current.name) || past[0] || null
+  const sameName = past.find((w) => w.name === current.name) || null
+  const prevSame = sameName || past[0] || null
   const volumeNow = sessionVolume(current)
   const volumePrev = prevSame ? sessionVolume(prevSame) : 0
 
@@ -205,7 +206,8 @@ export function buildReview(current, history = []) {
       .filter((i) => i.dWeight > 0)
       .map((i) => ({ name: i.name, delta: i.dWeight, to: i.now.weight })),
     reps: items
-      .filter((i) => i.dReps > 0)
+      // Víc opakování s MENŠÍ vahou není přírůstek (100×8 → 60×10).
+      .filter((i) => i.dReps > 0 && !(i.dWeight < 0))
       .map((i) => ({ name: i.name, delta: i.dReps, to: i.now.reps })),
   }
 
@@ -236,6 +238,8 @@ export function buildReview(current, history = []) {
     volumeDeltaPct: volumePrev ? pct(volumeNow, volumePrev) : 0,
     added,
     comparedWith: prevSame?.finished_at || null,
+    // Je srovnání s tréninkem téhož jména? Souhrn podle toho volí větu.
+    comparedSameName: !!sameName,
     watch,
     plateaus,
   }

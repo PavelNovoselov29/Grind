@@ -1,0 +1,7 @@
+{ "base": "http://localhost:5174", "shots": [
+  { "name": "aw2-dark", "path": "/workout/active", "seed": "mid" },
+  { "name": "aw2-light-small", "path": "/workout/active", "seed": "mid", "theme": "chalk", "w": 375, "h": 667 },
+  { "name": "aw2-big-small", "path": "/workout/active", "seed": "mid", "fontScale": 1.35, "w": 375, "h": 667 },
+  { "name": "aw2-menu", "path": "/workout/active", "seed": "mid", "actions": ["document.querySelector('#set-editor').closest('section').querySelector('button[aria-label^=\"More actions\"]').click()"] },
+  { "name": "aw2-empty-reps", "path": "/workout/new", "seed": "empty", "actions": ["[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Add exercise').click()", "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Bench Press')).click()", "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start workout').click()"] }
+] }

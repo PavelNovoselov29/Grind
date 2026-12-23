@@ -11,13 +11,13 @@ export const BAR_KG = 20
 export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25]
 // Výška kotouče v obrázku (podíl plné výšky) a šířka v px.
 export const PLATE_LOOK = {
-  25: { color: '#d6362b', h: 1, w: 12, label: '25' },
-  20: { color: '#2e62c9', h: 1, w: 18, label: '20' },
-  15: { color: '#e5b62a', h: 0.9, w: 12, label: '15' },
-  10: { color: '#2f9a55', h: 0.78, w: 14, label: '10' },
-  5: { color: '#f2f2f2', h: 0.6, w: 12, label: '5' },
-  2.5: { color: '#5b6068', h: 0.48, w: 10, label: '2.5' },
-  1.25: { color: '#b9bcc1', h: 0.38, w: 8, label: '1.25' },
+  25: { color: '#d6362b', h: 1, w: 16, label: '25' },
+  20: { color: '#2e62c9', h: 1, w: 20, label: '20' },
+  15: { color: '#e5b62a', h: 0.9, w: 16, label: '15' },
+  10: { color: '#2f9a55', h: 0.78, w: 16, label: '10' },
+  5: { color: '#f2f2f2', h: 0.6, w: 14, label: '5' },
+  2.5: { color: '#5b6068', h: 0.48, w: 12, label: '2.5' },
+  1.25: { color: '#b9bcc1', h: 0.38, w: 10, label: '1.25' },
 }
 
 // total = celková váha série v kg (osa + kotouče).

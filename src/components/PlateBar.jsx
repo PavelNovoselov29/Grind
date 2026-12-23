@@ -31,7 +31,7 @@ export default function PlateBar({ weight, height = 44, className = '' }) {
         })}
         <span className="h-2 min-w-[16px] flex-1 rounded-sm bg-ink3/60" />
       </div>
-      <span className="shrink-0 text-right text-sm font-semibold text-ink2 tabular-nums">
+      <span className="shrink-0 whitespace-nowrap text-right text-base font-semibold text-ink tabular-nums">
         {load.exact ? '' : '≈ '}
         {text}
       </span>

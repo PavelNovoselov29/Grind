@@ -394,12 +394,23 @@ h1 {
     background-color: rgb(var(--color-accent-dim));
     transform: translateY(1px);
   }
-  .btn-primary:disabled,
   .btn-secondary:disabled,
   .btn-danger:disabled,
   .btn-text:disabled {
     opacity: 0.45;
     transform: none;
+  }
+  /* Vypnuté hlavní tlačítko: neutrální plocha s čitelným textem. Zprůhledněný
+     akcent vypadal jako rozbité tlačítko a jeho text nešel přečíst. */
+  .btn-primary:disabled {
+    background: rgb(var(--color-raised));
+    color: rgb(var(--color-ink2));
+    box-shadow: inset 0 0 0 1px rgb(var(--color-line));
+    transform: none;
+  }
+  .btn-primary:disabled::before,
+  .btn-primary:disabled::after {
+    display: none;
   }
 
   /* Vedlejší akce: obrys, bez výplně akcentem. */

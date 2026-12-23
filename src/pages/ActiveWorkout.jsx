@@ -42,7 +42,7 @@ import SessionReview from '../components/SessionReview'
 import SetHistorySheet from '../components/SetHistorySheet'
 import RestTimer from '../components/RestTimer'
 import ExerciseCard from '../components/workout/ExerciseCard'
-import { effectiveSet, canLog, nextOpenSet, firstOpenSet } from '../lib/setPrefill'
+import { effectiveSet, canLog, nextOpenSet, firstOpenSet, finishPayload, adoptOldDraft, logAllFilled } from '../lib/setPrefill'
 import { useKeyboardInset } from '../lib/useKeyboardInset'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { haptic } from '../lib/native'
@@ -234,7 +234,7 @@ function initialWorkout(routine, userId) {
   if (draft && draft.exercises?.length) {
     return {
       name: draft.name || 'Workout',
-      exercises: draft.exercises,
+      exercises: adoptOldDraft(draft.exercises),
       startedAt: draft.started_at || null,
       // Rozdělaný trénink si barvu pamatuje, ať po návratu nezčerná.
       accent: draft.accent || null,
@@ -307,6 +307,8 @@ export default function ActiveWorkout() {
   // Dotaz při dokončení: dnešní složení se liší od plánu dne a nikdo ho
   // neuložil → uložit do splitu, nebo jen dokončit?
   const [askUpdate, setAskUpdate] = useState(false)
+  // Počet rozepsaných nezapsaných sérií, na které se ptáme před dokončením.
+  const [askUnlogged, setAskUnlogged] = useState(0)
   // Série ke smazání ({ i, j }) — vyplněná se maže až po potvrzení.
   const [askDeleteSet, setAskDeleteSet] = useState(null)
   // RANKY CVIKŮ: nejlepší váha na cvik (před tréninkem), nastavení strojů
@@ -531,11 +533,11 @@ export default function ActiveWorkout() {
             ],
           }
         }
-        // Nová série podědí váhu/opáčka z poslední (rychlejší zadávání).
+        // Nová série je prázdná: čísla jí ukáže předvyplnění (dnešní poslední
+        // zapsaná série). Dřív je zdědila natvrdo a při dokončení se pak
+        // uložila, i když ji nikdo neodcvičil.
         const last = ex.sets[ex.sets.length - 1]
-        const seed = last
-          ? { ...emptySet(), weight: last.weight, reps: last.reps }
-          : emptySet()
+        const seed = last?.target ? { ...emptySet(), target: last.target } : emptySet()
         return { ...ex, sets: [...ex.sets, seed] }
       })
     )
@@ -708,29 +710,23 @@ export default function ActiveWorkout() {
   }
 
   // layoutDecided: dotaz na uložení dne už padl (nebo se uložil) — neptat znovu.
-  async function finish({ layoutDecided = false } = {}) {
-    const payload = exercises
-      .map((ex) => ({
-        exercise_id: ex.exercise_id,
-        name: ex.name,
-        note: (ex.note || '').trim() || undefined,
-        // Série bez opakování se neodcvičila — jen v ní zůstala předvyplněná
-        // váha z návrhu progrese. Dřív se ukládala a počítala jako rekord
-        // váhy (milník splněný vahou, která se nikdy nezvedla).
-        sets: ex.sets
-          .filter((s) => Number(s.reps) > 0)
-          .map((s) => ({
-            reps: Math.round(Number(s.reps)) || 0,
-            weight: Number(s.weight) || 0,
-            rir: s.rir === '' ? null : Number(s.rir),
-            is_warmup: s.is_warmup,
-            ...(s.side ? { side: s.side } : {}),
-          })),
-      }))
-      .filter((ex) => ex.sets.length > 0)
+  // unloggedDecided: dotaz na rozepsané nezapsané série už padl.
+  // list: seznam cviků k uložení, když se liší od stavu (právě dozapsané série).
+  async function finish({ layoutDecided = false, unloggedDecided = false, list = null } = {}) {
+    const source = list || exercises
+    // Co se uloží, počítá čistá funkce (tests/workoutLogic.test.js): jen
+    // zapsané série, s čísly, která ukazuje obrazovka.
+    const { payload, unlogged } = finishPayload(source, (n) => prev[n]?.sets || [])
+
+    // Série s vyplněnými opakováními, které nikdo nezapsal: nezahazovat
+    // mlčky a neukládat mlčky — zeptat se.
+    if (!unloggedDecided && unlogged > 0) {
+      setAskUnlogged(unlogged)
+      return
+    }
 
     if (payload.length === 0) {
-      setNotice('Add at least one set with reps before you finish.')
+      setNotice('Log at least one set before you finish.')
       return
     }
 
@@ -738,7 +734,7 @@ export default function ActiveWorkout() {
     // Dřív se změna bez ručního ťuknutí na „Save…" tiše zahodila a příští
     // trénink začal se starým seznamem.
     if (!layoutDecided && layoutChanged) {
-      setAskUpdate(true)
+      setAskUpdate({ list })
       return
     }
 
@@ -836,14 +832,17 @@ export default function ActiveWorkout() {
     const gainsReps = review?.added?.reps || []
     const ups = latestRankUps(rankUps)
     const divisionUp = result.rankedUp && result.rankBefore && result.rankAfter.tier === result.rankBefore.tier
+    // Srovnává se jen s tréninkem téhož jména. Bez něj se netvrdí nic
+    // o „minule" (dřív se první Upper porovnal se včerejším Lower) a když
+    // se historie nenačetla, věta se neukáže vůbec.
     let compare = null
-    if (review?.volumePrev > 0) {
+    if (review?.comparedSameName && review.volumePrev > 0) {
       const d = review.volumeDeltaPct
       compare =
         Math.abs(d) < 1
           ? `Same volume as your last ${name}.`
           : `${Math.abs(Math.round(d))}% ${d > 0 ? 'more' : 'less'} volume than your last ${name}.`
-    } else if (review) {
+    } else if (review && !review.comparedSameName) {
       compare = `First ${name} on record. These are the numbers to beat.`
     }
 
@@ -852,7 +851,7 @@ export default function ActiveWorkout() {
         <p className="text-sm font-semibold text-ink2">{result.queued ? 'Saved on your phone' : 'Workout saved'}</p>
         <h1 className="mt-1 break-words text-5xl uppercase text-ink">{name}</h1>
 
-        <dl className="mt-6 grid grid-cols-[auto_1fr_auto] gap-6 border-y border-line py-4">
+        <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-line py-4">
           {[
             [done?.minutes != null ? String(done.minutes) : '–', 'minutes'],
             [volume.toLocaleString('en'), 'kg lifted'],
@@ -899,11 +898,13 @@ export default function ActiveWorkout() {
           </section>
         )}
 
+        {/* Bez přírůstků a s rekordem by oddíl tvrdil opak toho nad ním. */}
+        {(gainsWeight.length + gainsReps.length > 0 || result.prCount === 0) && (
         <section className="mt-8">
           <h2 className="sec-title">What went up</h2>
           {gainsWeight.length + gainsReps.length === 0 ? (
             <p className="mt-2 text-base text-ink2">
-              {review?.volumePrev > 0
+              {review?.comparedSameName
                 ? 'Nothing went up compared with last time. Holding the same numbers counts too.'
                 : 'Nothing to compare against yet.'}
             </p>
@@ -926,6 +927,7 @@ export default function ActiveWorkout() {
             </ul>
           )}
         </section>
+        )}
 
         {review && (
           <section className="mt-8">
@@ -967,7 +969,7 @@ export default function ActiveWorkout() {
         <div className="dock">
           <div className="mx-auto max-w-md">
             <button onClick={() => navigate('/')} className="btn-primary w-full">
-              Done
+              Back to Home
             </button>
             <button onClick={() => navigate('/history')} className="btn-text mt-1 w-full">
               Open history
@@ -1145,15 +1147,40 @@ export default function ActiveWorkout() {
           danger={false}
           onConfirm={async () => {
             if (savingLayout) return
+            const list = askUpdate.list || null
             const ok = await saveLayout()
             setAskUpdate(false)
-            if (ok) finish({ layoutDecided: true })
+            if (ok) finish({ layoutDecided: true, unloggedDecided: true, list })
           }}
           onCancel={() => {
+            const list = askUpdate.list || null
             setAskUpdate(false)
-            finish({ layoutDecided: true })
+            finish({ layoutDecided: true, unloggedDecided: true, list })
           }}
           onDismiss={() => setAskUpdate(false)}
+        />
+      )}
+
+      {/* Rozepsané, ale nezapsané série: uložit je, nebo dokončit bez nich. */}
+      {askUnlogged > 0 && (
+        <ConfirmSheet
+          title={`${askUnlogged} ${askUnlogged === 1 ? 'set has' : 'sets have'} reps but ${askUnlogged === 1 ? 'is' : 'are'} not logged`}
+          note="Only logged sets are saved. Log them now, or finish without them."
+          confirmLabel={askUnlogged === 1 ? 'Log it and finish' : 'Log them and finish'}
+          cancelLabel="Finish without them"
+          danger={false}
+          onConfirm={() => {
+            // Uloží se čísla, která obrazovka u těch sérií ukazuje.
+            const list = logAllFilled(exercises)
+            setExercises(list)
+            setAskUnlogged(0)
+            finish({ unloggedDecided: true, list })
+          }}
+          onCancel={() => {
+            setAskUnlogged(0)
+            finish({ unloggedDecided: true })
+          }}
+          onDismiss={() => setAskUnlogged(0)}
         />
       )}
 
@@ -1295,7 +1322,7 @@ export default function ActiveWorkout() {
           ustoupí — jinak prosvítá přes tlačítka listu. Pauza tím neztrácí
           čas, počítá se z endAt. Nad klávesnicí se lišta zvedne (webview
           na iPhonu stránku nezmenší, viz useKeyboardInset). */}
-      {!askDeleteSet && !askDiscard && askRemoveEx === null && !pickerOpen && !histFor && !stackFor && (
+      {!askDeleteSet && !askDiscard && !askUpdate && !askUnlogged && askRemoveEx === null && !pickerOpen && !histFor && !stackFor && (
         <div className="dock" style={keyboard ? { bottom: keyboard, paddingBottom: 12 } : undefined}>
           <div className="mx-auto max-w-md">
             {rest && !keyboard && <RestTimer rest={rest} onChange={setRest} />}
@@ -1344,7 +1371,7 @@ export default function ActiveWorkout() {
 
       {askDeleteSet && (
         <ConfirmSheet
-          title={`Delete set ${askDeleteSet.j + 1}?`}
+          title="Delete this set?"
           note={(() => {
             const s = exercises[askDeleteSet.i]?.sets[askDeleteSet.j]
             const what = s ? `${s.weight || 0} kg × ${s.reps || 0}` : 'This set'

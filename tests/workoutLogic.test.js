@@ -172,3 +172,115 @@ describe('pauza přežije zavření appky', () => {
     assert.equal(loadRest(now), null)
   })
 })
+
+// ---- Co se uloží při dokončení (nálezy revize logiky) ----
+const { finishPayload, adoptOldDraft, logAllFilled, cleanWeightInput, cleanRepsInput } = await import('../src/lib/setPrefill.js')
+const set = (o = {}) => ({ weight: '', reps: '', rir: '', is_warmup: false, done: false, ...o })
+const ex = (sets, o = {}) => ({ exercise_id: 'bench-press', name: 'Bench Press', sets, ...o })
+
+test('rozsah opakování z plánu („8–12") nezablokuje zápis jedním ťuknutím', () => {
+  const sets = [set({ target: '8–12' })]
+  const eff = effectiveSet(sets, 0, [{ weight: 60, reps: 9 }])
+  assert.deepEqual(eff, { weight: '60', reps: '9' })
+  assert.equal(canLog(eff), true)
+  // Cvik poprvé: spodní hranice rozsahu, ne text „8–12".
+  assert.deepEqual(effectiveSet([set({ target: '4–8' })], 0, []), { weight: '', reps: '4' })
+  assert.equal(canLog(effectiveSet([set({ target: 'AMRAP' })], 0, [])), false)
+  // Přesný cíl z návrhu progrese má dál přednost před minulem.
+  assert.equal(effectiveSet([set({ target: '10' })], 0, [{ weight: 60, reps: 8 }]).reps, '10')
+})
+
+test('ukládají se jen zapsané série — přidaná ani odznačená série se nepřičte', () => {
+  const sets = [
+    set({ weight: '100', reps: '8', done: true }),
+    set({ weight: '100', reps: '8', done: true }),
+    set({ weight: '100', reps: '8', done: false }), // „Mark as not done"
+    set(), // „Add set"
+  ]
+  const { payload, unlogged } = finishPayload([ex(sets)])
+  assert.equal(payload[0].sets.length, 2)
+  assert.equal(unlogged, 1)
+})
+
+test('zapsaná série se smazaným polem se neztratí ani nevynuluje — uloží se, co je na obrazovce', () => {
+  const prev = [{ weight: 60, reps: 8 }]
+  const noReps = finishPayload([ex([set({ weight: '100', reps: '', done: true })])], () => prev)
+  assert.deepEqual(noReps.payload[0].sets[0], { reps: 8, weight: 100, rir: null, is_warmup: false })
+  const noWeight = finishPayload([ex([set({ weight: '', reps: '8', done: true })])], () => prev)
+  assert.equal(noWeight.payload[0].sets[0].weight, 60)
+})
+
+test('rozepsaná nezapsaná série se neuloží s nulovou vahou — neuloží se vůbec a obrazovka se zeptá', () => {
+  const list = [ex([set({ reps: '8' })])]
+  const before = finishPayload(list, () => [{ weight: 60, reps: 8 }])
+  assert.deepEqual(before.payload, [])
+  assert.equal(before.unlogged, 1)
+  // „Log them and finish": uloží se s vahou, kterou obrazovka ukazovala.
+  const after = finishPayload(logAllFilled(list), () => [{ weight: 60, reps: 8 }])
+  assert.deepEqual(after.payload[0].sets[0], { reps: 8, weight: 60, rir: null, is_warmup: false })
+  assert.equal(after.unlogged, 0)
+})
+
+test('strana, rozcvička, RIR a poznámka projdou do uložení beze změny', () => {
+  const { payload } = finishPayload([
+    ex(
+      [
+        set({ weight: '20', reps: '10', done: true, is_warmup: true }),
+        set({ weight: '22.5', reps: '9', rir: '1', side: 'L', done: true }),
+        set({ weight: '22,5', reps: '8', rir: '0', side: 'R', done: true }),
+      ],
+      { note: '  seat 4  ' }
+    ),
+  ])
+  assert.equal(payload[0].note, 'seat 4')
+  assert.deepEqual(payload[0].sets, [
+    { reps: 10, weight: 20, rir: null, is_warmup: true },
+    { reps: 9, weight: 22.5, rir: 1, is_warmup: false, side: 'L' },
+    { reps: 8, weight: 22.5, rir: 0, is_warmup: false, side: 'R' },
+  ])
+})
+
+test('cvik s vlastní vahou (0 kg) a váha 999.5 se uloží', () => {
+  const { payload } = finishPayload([ex([set({ weight: '0', reps: '12', done: true }), set({ weight: '999.5', reps: '1', done: true })])])
+  assert.deepEqual(payload[0].sets.map((s) => s.weight), [0, 999.5])
+})
+
+test('rozdělaný trénink ze staré verze (bez pole done) se uloží celý', () => {
+  const old = [{ exercise_id: 'squat', name: 'Squat', sets: [{ weight: 80, reps: 5, rir: 2, is_warmup: false }, { weight: 80, reps: '', rir: '', is_warmup: false }] }]
+  const adopted = adoptOldDraft(old)
+  assert.deepEqual(adopted[0].sets.map((s) => s.done), [true, false])
+  const { payload, unlogged } = finishPayload(adopted)
+  assert.deepEqual(payload[0].sets, [{ reps: 5, weight: 80, rir: 2, is_warmup: false }])
+  assert.equal(unlogged, 0)
+  // Nový draft se nepřepisuje: nezapsaná série zůstane nezapsaná.
+  const fresh = [ex([set({ weight: '60', reps: '8', done: false })])]
+  assert.equal(adoptOldDraft(fresh), fresh)
+})
+
+test('ruční vstup: dvě tečky, čárka, strop a opakování s desetinou', () => {
+  assert.equal(cleanWeightInput('62..5'), '62.5')
+  assert.equal(cleanWeightInput('62,5'), '62.5')
+  assert.equal(cleanWeightInput('1.2.3'), '1.23')
+  assert.equal(cleanWeightInput('5000'), '1500')
+  assert.equal(cleanWeightInput('abc'), '')
+  assert.equal(cleanWeightInput('999.5'), '999.5')
+  assert.equal(cleanRepsInput('8,5'), '8')
+  assert.equal(cleanRepsInput('12'), '12')
+  assert.equal(cleanRepsInput(''), '')
+})
+
+test('rozbor: víc opakování s menší vahou není přírůstek; srovnání ví, jestli je se stejným dnem', async () => {
+  // sessionReview importuje bez přípon (psané pro Vite) — háčky z pomocníka
+  // testů to pod Node doplní, stejně jako u backendu.
+  const { loadBackend, makeStorage } = await import('./helpers/loadBackend.mjs')
+  await loadBackend({ env: {}, storage: makeStorage(), fetch: () => { throw new Error('síť ne') } })
+  const { buildReview } = await import('../src/lib/sessionReview.js')
+  const w = (name, weight, reps, at) => ({ id: at, name, finished_at: at, exercises: [{ name: 'Bench Press', sets: [{ weight, reps }] }] })
+  const lighter = buildReview(w('Upper', 60, 10, '2026-12-03'), [w('Upper', 100, 8, '2026-12-01')])
+  assert.deepEqual(lighter.added.reps, [])
+  assert.equal(lighter.comparedSameName, true)
+  const other = buildReview(w('Upper', 60, 10, '2026-12-03'), [w('Lower', 100, 8, '2026-12-02')])
+  assert.equal(other.comparedSameName, false)
+  const more = buildReview(w('Upper', 100, 9, '2026-12-03'), [w('Upper', 100, 8, '2026-12-01')])
+  assert.equal(more.added.reps.length, 1)
+})

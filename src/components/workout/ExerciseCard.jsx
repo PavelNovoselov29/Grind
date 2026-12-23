@@ -6,7 +6,7 @@ import { useState } from 'react'
 import PlateBar from '../PlateBar'
 import ActionSheet from '../ActionSheet'
 import { CheckIcon, HistoryIcon, MoreIcon, PlusIcon, MinusIcon } from '../icons'
-import { effectiveSet, weightStep, stepValue } from '../../lib/setPrefill'
+import { effectiveSet, weightStep, stepValue, cleanWeightInput, cleanRepsInput } from '../../lib/setPrefill'
 import { haptic } from '../../lib/native'
 
 // Velká číslice s kroky. Ťuknutím do čísla jde hodnotu přepsat ručně;
@@ -15,11 +15,7 @@ function Stepper({ unit, value, step, inputMode, onChange, min = 0, max, ariaLab
   // Rozepsaný text, dokud je pole aktivní. Bez něj by vymazané pole hned
   // skočilo zpátky na předvyplněnou hodnotu a nešlo by ji přepsat.
   const [draft, setDraft] = useState(null)
-  const clean = (raw) =>
-    inputMode === 'decimal'
-      ? // Čárka z české / ruské klávesnice → tečka.
-        raw.replace(',', '.').replace(/[^\d.]/g, '')
-      : raw.replace(/\D/g, '')
+  const clean = inputMode === 'decimal' ? cleanWeightInput : cleanRepsInput
   const bump = (dir) => {
     haptic('tap')
     setDraft(null)
@@ -133,7 +129,7 @@ export default function ExerciseCard({
 
       {/* Návrh progrese: jedno ťuknutí ho vloží do nezapsaných sérií. */}
       {suggestion && !complete && (
-        <button type="button" onClick={onApplySuggestion} className="btn-secondary w-full justify-start px-3 text-left text-sm">
+        <button type="button" onClick={onApplySuggestion} className="btn-text w-full justify-start px-0 text-left text-sm">
           <span>
             <span className="font-bold text-ink">
               Try {suggestion.weight} kg × {suggestion.reps}
@@ -152,11 +148,12 @@ export default function ExerciseCard({
             const step = weightStep(eff.weight, setting)
             return (
               <div key={j} id="set-editor" className="my-2 space-y-3 rounded-xl bg-raised p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="min-w-0 text-base font-bold text-ink">
-                    {/* Název cviku i tady: na malém telefonu je hlavička karty
-                        odrolovaná nad horní lištou. */}
-                    <span className="block truncate text-xs font-semibold text-ink2">{ex.name}</span>
+                {/* Název cviku i tady: na malém telefonu je hlavička karty
+                    odrolovaná nad horní lištou. Na vlastním řádku, ať se dlouhý
+                    název zalomí a neořízne. */}
+                <p className="break-words text-xs font-semibold text-ink2">{ex.name}</p>
+                <div className="!mt-0 flex items-center justify-between gap-2">
+                  <p className="min-w-0 whitespace-nowrap text-base font-bold text-ink">
                     Set {label} <span className="font-normal text-ink2">of {labelOf(ex.sets.length - 1).replace(/[LR]$/, '')}</span>
                     {s.done && (
                       <span className="ml-2 inline-flex items-center gap-1 text-sm font-semibold text-success">
@@ -177,7 +174,7 @@ export default function ExerciseCard({
                   inputMode="decimal"
                   onChange={(v) => onChange(j, 'weight', v)}
                 />
-                {isBarbell && <PlateBar weight={eff.weight} />}
+                {isBarbell && <PlateBar weight={eff.weight} height={56} />}
                 <Stepper
                   unit="reps"
                   ariaLabel="Repetitions"
@@ -206,18 +203,15 @@ export default function ExerciseCard({
                     })}
                   </div>
                 </div>
-                <div className="-mb-2 flex justify-between">
-                  {s.done ? (
+                {/* Smazání série je v nabídce „⋯" cviku, ne tady: červené
+                    tlačítko 40 px nad „Log set" si říkalo o omyl potným prstem. */}
+                {s.done && (
+                  <div className="-mb-2">
                     <button type="button" className="btn-text -ml-3 text-sm" onClick={() => onUncheck(j)}>
                       Mark as not done
                     </button>
-                  ) : (
-                    <span />
-                  )}
-                  <button type="button" className="btn-text -mr-3 text-sm text-danger" onClick={() => onDeleteSet(j)}>
-                    Delete set
-                  </button>
-                </div>
+                  </div>
+                )}
               </div>
             )
           }
@@ -247,7 +241,7 @@ export default function ExerciseCard({
               <span className={`text-sm font-semibold ${s.done ? 'text-ink' : 'text-ink2'}`}>Set {label}</span>
               <span className={`ml-auto t-num text-2xl ${s.done ? 'text-ink' : 'text-ink3'}`}>{shown}</span>
               {s.done && s.rir !== '' && s.rir != null && (
-                <span className="w-10 text-right text-xs text-ink2 tabular-nums">RIR {s.rir}</span>
+                <span className="min-w-[40px] whitespace-nowrap text-right text-xs text-ink2 tabular-nums">RIR {s.rir}</span>
               )}
             </button>
           )
@@ -288,6 +282,9 @@ export default function ExerciseCard({
               hint: ex.unilateral ? 'now: L / R' : '',
               onSelect: onToggleUnilateral,
             },
+            ...(focusJ != null && focusJ >= 0 && ex.sets[focusJ]
+              ? [{ label: `Delete set ${labelOf(focusJ)}`, danger: true, onSelect: () => onDeleteSet(focusJ) }]
+              : []),
             { label: 'Remove exercise', danger: true, onSelect: onRemove },
           ]}
         />

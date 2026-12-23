@@ -1,0 +1,32 @@
+{
+ "base": "http://localhost:5174",
+ "shots": [
+  {
+   "name": "range-start",
+   "path": "/",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Start Legs')).click()"
+   ],
+   "actionWait": 1200
+  },
+  {
+   "name": "range-logged",
+   "path": "/",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Start Legs')).click()",
+    "[...document.querySelectorAll('.dock button')].pop().click()"
+   ],
+   "actionWait": 1200
+  },
+  {
+   "name": "unlogged-ask",
+   "path": "/workout/active",
+   "seed": "mid",
+   "actions": [
+    "(()=>{const i=document.querySelector('#set-editor input[aria-label=\"Repetitions\"]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;i.focus();set.call(i,'7');i.dispatchEvent(new Event('input',{bubbles:true}));i.blur()})()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Finish').click()"
+   ],
+   "actionWait": 900
+  }
+ ]
+}

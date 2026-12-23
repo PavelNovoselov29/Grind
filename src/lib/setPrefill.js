@@ -33,9 +33,16 @@ function prevFor(prevSets, j) {
   return prevSets[j] || prevSets[prevSets.length - 1]
 }
 
+// Cíl opakování je u série buď číslo (z návrhu progrese), nebo rozsah
+// z plánu dne („8–12", „4–8"). Rozsah je jen nápověda: jako předvyplněná
+// hodnota by zablokoval zápis jedním ťuknutím („8–12" není počet).
+const exactTarget = (t) => (/^\s*\d+\s*$/.test(String(t ?? '')) ? String(t).trim() : '')
+const rangeLow = (t) => String(t ?? '').match(/\d+/)?.[0] || ''
+
 // Vrací { weight, reps } jako texty ('' = nevíme). Pořadí zdrojů:
 //   váha:  zadaná → dnešní poslední zapsaná → minule
-//   opak.: zadaná → cíl z návrhu progrese → minule → dnešní poslední zapsaná
+//   opak.: zadaná → přesný cíl → minule → dnešní poslední zapsaná
+//          → spodní hranice rozsahu z plánu (cvik děláš poprvé)
 export function effectiveSet(sets, j, prevSets) {
   const s = sets[j]
   if (!s) return { weight: '', reps: '' }
@@ -47,7 +54,7 @@ export function effectiveSet(sets, j, prevSets) {
   }
   return {
     weight: pick(s.weight, today?.weight, p?.weight),
-    reps: pick(s.reps, s.target, p?.reps, today?.reps),
+    reps: pick(s.reps, exactTarget(s.target), p?.reps, today?.reps, rangeLow(s.target)),
   }
 }
 
@@ -93,4 +100,83 @@ export function firstOpenSet(exercises) {
     for (let b = 0; b < exercises[a].sets.length; b++)
       if (!exercises[a].sets[b].done) return { i: a, j: b }
   return null
+}
+
+// ---- Ruční vstup ----
+// Váha: čárka i tečka, nejvýš jedna desetinná tečka („62..5" dřív prošlo
+// a uložilo se jako 0 kg), strop 1500 kg jako na serveru.
+export function cleanWeightInput(raw) {
+  let v = String(raw ?? '').replace(/,/g, '.').replace(/[^\d.]/g, '')
+  const dot = v.indexOf('.')
+  if (dot !== -1) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '').slice(0, 2)
+  if (Number(v) > 1500) v = '1500'
+  return v
+}
+// Opakování: celé číslo. „8,5" je 8, ne 85.
+export function cleanRepsInput(raw) {
+  const v = String(raw ?? '').split(/[.,]/)[0].replace(/\D/g, '').slice(0, 3)
+  return v
+}
+
+// ---- Co se při dokončení uloží ----
+// Ukládají se jen ZAPSANÉ série (done). Série s čísly, kterou nikdo
+// nezapsal, se dřív uložila taky — „Add set" tak přidal sérii navíc do
+// objemu, XP i rekordů. Zapsaná série se naopak nesmí ztratit ani
+// vynulovat, když v ní někdo při opravě smazal pole: vezme se to, co
+// ukazuje obrazovka (efektivní hodnota).
+// prevOf(name) → série z minulého tréninku cviku.
+export function finishPayload(exercises, prevOf = () => []) {
+  let unlogged = 0
+  const payload = exercises
+    .map((ex) => {
+      const prevSets = prevOf(ex.name) || []
+      const sets = []
+      ex.sets.forEach((s, j) => {
+        if (!s.done) {
+          // Rozepsaná, ale nezapsaná série: neukládá se, jen se spočítá,
+          // ať se na ni obrazovka může před dokončením zeptat.
+          if (has(s.reps) && Number(s.reps) > 0) unlogged++
+          return
+        }
+        const eff = effectiveSet(ex.sets, j, prevSets)
+        const reps = Math.round(Number(String(eff.reps).replace(',', '.'))) || 0
+        if (reps <= 0) return
+        const weight = Number(String(eff.weight).replace(',', '.'))
+        sets.push({
+          reps,
+          weight: Number.isFinite(weight) && weight > 0 ? weight : 0,
+          rir: s.rir === '' || s.rir == null ? null : Number(s.rir),
+          is_warmup: s.is_warmup,
+          ...(s.side ? { side: s.side } : {}),
+        })
+      })
+      return {
+        exercise_id: ex.exercise_id,
+        name: ex.name,
+        note: (ex.note || '').trim() || undefined,
+        sets,
+      }
+    })
+    .filter((ex) => ex.sets.length > 0)
+  return { payload, unlogged }
+}
+
+// Rozdělaný trénink ze starší verze nemá u sérií pole `done` — tehdy se
+// ukládalo všechno, co mělo opakování. Aby se po aktualizaci nic neztratilo,
+// berou se takové série jako zapsané.
+export function adoptOldDraft(exercises) {
+  const knowsDone = exercises.some((ex) => ex.sets.some((s) => Object.prototype.hasOwnProperty.call(s, 'done')))
+  if (knowsDone) return exercises
+  return exercises.map((ex) => ({
+    ...ex,
+    sets: ex.sets.map((s) => ({ ...s, done: Number(s.reps) > 0 })),
+  }))
+}
+
+// Všechny nezapsané série s vyplněnými opakováními označí za zapsané.
+export function logAllFilled(exercises) {
+  return exercises.map((ex) => ({
+    ...ex,
+    sets: ex.sets.map((s) => (!s.done && has(s.reps) && Number(s.reps) > 0 ? { ...s, done: true } : s)),
+  }))
 }
