@@ -1123,7 +1123,7 @@ export default function ActiveWorkout() {
             <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: routineTint(accent, 1) }} />
           )}
           <input
-            className="screen-title w-full min-w-0 bg-transparent outline-none"
+            className="screen-title min-h-[44px] w-full min-w-0 bg-transparent outline-none"
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-label="Workout name"

@@ -190,6 +190,8 @@ export function logAllFilled(exercises) {
 // jako minule, jinak tři. Nikdy méně než jedna a ne víc než šest — delší
 // seznam prázdných řádků by jen odsunul tlačítka pod ohyb.
 export function initialSetCount(prevSets) {
-  const last = (Array.isArray(prevSets) ? prevSets : []).filter((x) => x && !x.is_warmup).length
+  // Jednostranný cvik má minule dvojice L + R: počítá se jen jedna strana,
+  // jinak by oboustranně přidaný cvik dostal dvojnásobek sérií.
+  const last = (Array.isArray(prevSets) ? prevSets : []).filter((x) => x && !x.is_warmup && x.side !== 'R').length
   return Math.min(6, Math.max(1, last || 3))
 }

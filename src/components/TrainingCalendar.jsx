@@ -73,7 +73,7 @@ export default function TrainingCalendar({ workouts = [], selectedDay = null, on
         </button>
       </div>
 
-      <div className="mt-2 grid grid-cols-7 gap-1 text-center text-xs text-ink2" aria-hidden="true">
+      <div className="-mx-2 mt-2 grid grid-cols-7 gap-0.5 text-center text-xs text-ink2" aria-hidden="true">
         {DOW.map((d) => (
           <span key={d}>{d}</span>
         ))}
@@ -81,7 +81,8 @@ export default function TrainingCalendar({ workouts = [], selectedDay = null, on
 
       {/* Mřížka dnů. Buňka je 44 px vysoká (cíl pro palec). Den s tréninkem
           je vyplněný a tučný — ne akcentem, ten patří hlavní akci. */}
-      <div className="mt-1 grid grid-cols-7 gap-1">
+      {/* -mx-2 a užší mezera: na 375 px širokém telefonu měla buňka jen 41 px. */}
+      <div className="-mx-2 mt-1 grid grid-cols-7 gap-0.5">
         {cells.map((d, i) => {
           if (!d) return <span key={i} />
           const key = dayKey(d)

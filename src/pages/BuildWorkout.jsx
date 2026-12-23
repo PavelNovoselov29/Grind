@@ -83,7 +83,7 @@ export default function BuildWorkout() {
 
       <header className="mt-1">
         <input
-          className="screen-title w-full min-w-0 bg-transparent outline-none placeholder:text-ink3"
+          className="screen-title min-h-[44px] w-full min-w-0 bg-transparent outline-none placeholder:text-ink3"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Workout name"

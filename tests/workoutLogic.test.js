@@ -311,4 +311,7 @@ test('initialSetCount: přidaný cvik má tolik sérií jako minule, jinak tři'
   assert.equal(initialSetCount([{ is_warmup: true }]), 3)
   assert.equal(initialSetCount(Array.from({ length: 12 }, () => ({ weight: 1, reps: 1 }))), 6)
   assert.equal(initialSetCount('nesmysl'), 3)
+  // jednostranný cvik minule: 3× L + 3× R jsou tři série, ne šest
+  const lr = ['L', 'R', 'L', 'R', 'L', 'R'].map((side) => ({ weight: 20, reps: 10, side }))
+  assert.equal(initialSetCount(lr), 3)
 })
