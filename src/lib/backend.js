@@ -852,6 +852,9 @@ export async function getLastPerformance(userId) {
           weight: Number(s.weight) || 0,
           reps: Number(s.reps) || 0,
           rir: s.rir ?? null,
+          // Strana jednostranného cviku: podle ní se počítá, kolik sérií
+          // dostane cvik přidaný během tréninku (initialSetCount).
+          ...(s.side ? { side: s.side } : {}),
         }))
       if (sets.length) map[ex.name] = { sets, date: w.finished_at }
     }

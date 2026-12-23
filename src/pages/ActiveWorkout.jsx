@@ -345,7 +345,12 @@ export default function ActiveWorkout() {
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       const el = document.getElementById('set-editor')
-      if (!el) return
+      if (!el) {
+        // Žádná otevřená série: zapamatuj si polohu, ať pozdější přepočet
+        // pozná, že mezitím posunul člověk sám.
+        if (aligned.current.tick !== scrollTick) aligned.current = { tick: scrollTick, top: window.scrollY }
+        return
+      }
       const again = aligned.current.tick === scrollTick
       if (again && Math.abs(window.scrollY - aligned.current.top) > 4) return
       const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches

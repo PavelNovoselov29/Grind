@@ -159,3 +159,21 @@ test('export: obsahuje všechno ze starých dat a při chybě načtení soubor n
     assert.ok(k in data, `v záloze chybí ${k}`)
   }
 })
+
+test('minulý výkon jednostranného cviku nese stranu: přidaný cvik dostane tři série, ne šest', async () => {
+  reset()
+  const { initialSetCount } = await import('../src/lib/setPrefill.js')
+  const all = JSON.parse(store.gymrat_workouts)
+  const lr = ['L', 'R', 'L', 'R', 'L', 'R'].map((side) => ({ weight: 20, reps: 10, rir: null, is_warmup: false, side }))
+  all.push({
+    ...all.find((w) => w.user_id === A),
+    id: 'w-unilateral-test',
+    finished_at: '2099-01-01T10:00:00.000Z',
+    exercises: [{ name: 'Test Single-Arm Row', sets: lr }],
+  })
+  store.gymrat_workouts = JSON.stringify(all)
+  const prev = await be.getLastPerformance(A)
+  assert.equal(prev['Test Single-Arm Row'].sets.length, 6)
+  assert.equal(initialSetCount(prev['Test Single-Arm Row'].sets), 3)
+  reset()
+})

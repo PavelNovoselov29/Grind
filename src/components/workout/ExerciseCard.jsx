@@ -31,7 +31,13 @@ function Stepper({ unit, value, step, inputMode, onChange, min = 0, max, ariaLab
           className="num-field"
           // „999.5" se s velkým písmem do pole mezi − a + nevešlo a pětka
           // zmizela pod tlačítkem. Delší číslo se zmenší, kratší zůstane velké.
-          style={String(draft ?? value).length >= 6 ? { fontSize: '2.3rem' } : String(draft ?? value).length >= 5 ? { fontSize: '2.8rem' } : undefined}
+          // Výška zůstává jako u plné velikosti (pole ji má v em): jinak by
+          // řádek při přechodu 100 → 102.5 poskočil a tlačítka ujela pod palcem.
+          style={
+            String(draft ?? value).length >= 5
+              ? { fontSize: String(draft ?? value).length >= 6 ? '2.3rem' : '2.8rem', height: 'calc(3.76rem * 1.05)' }
+              : undefined
+          }
           type="text"
           inputMode={inputMode}
           enterKeyHint="done"

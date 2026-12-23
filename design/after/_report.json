@@ -1,6 +1,11 @@
 [
  {
-  "name": "08-exercise-detail",
+  "name": "03-active-workout",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "03b-active-workout-fold",
   "overflowX": 0,
   "errors": []
  }
