@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { listWorkouts } from '../lib/backend'
 import TrainingCalendar from '../components/TrainingCalendar'
+import LoadError from '../components/LoadError'
 import { ChevronRight } from '../components/icons'
 import { countSets, dayKey, formatDay, formatDuration, groupByMonth, toLocalDate } from '../lib/progressSummary'
 
@@ -21,16 +22,19 @@ export default function History() {
   const navigate = useNavigate()
   const [workouts, setWorkouts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [shown, setShown] = useState(FIRST_PAGE)
   const [day, setDay] = useState(null) // den vybraný v kalendáři („YYYY-MM-DD")
 
   useEffect(() => {
     if (!userId) return
-    listWorkouts(userId).then(({ data }) => {
+    listWorkouts(userId).then(({ data, error }) => {
       setWorkouts(data || [])
+      setFailed(Boolean(error) && !data)
       setLoading(false)
     })
-  }, [userId])
+  }, [userId, attempt])
 
   // Skupiny se počítají jen z vykreslené části seznamu.
   const groups = useMemo(() => groupByMonth(workouts.slice(0, shown)), [workouts, shown])
@@ -40,6 +44,15 @@ export default function History() {
   )
 
   if (loading) return <p className="mx-auto max-w-md px-4 pt-6 text-ink2">Loading…</p>
+  if (failed)
+    return (
+      <div className="mx-auto max-w-md px-4 pt-6">
+        <h1 className="screen-title">History</h1>
+        <div className="mt-8">
+          <LoadError onRetry={() => { setLoading(true); setAttempt((n) => n + 1) }} />
+        </div>
+      </div>
+    )
 
   const now = new Date()
   const left = workouts.length - shown

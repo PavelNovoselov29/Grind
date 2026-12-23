@@ -80,6 +80,8 @@ export default function Home() {
           workouts: w.data || [],
           splits: s.data || [],
           prev: prev || {},
+          // Nenačteno ≠ prázdné: bez téhle značky Home tvrdil „žádný trénink".
+          failed: (Boolean(w.error) && !w.data) || (Boolean(s.error) && !s.data),
         })
       }
     )
@@ -138,6 +140,13 @@ export default function Home() {
           <span className="text-sm font-semibold text-ink">{rankInfo.current.name}</span>
         </button>
       </header>
+
+      {data?.failed && (
+        <p role="alert" className="mt-3 rounded-xl border border-line px-4 py-3 text-sm text-ink">
+          <span className="font-semibold">Couldn't load your workouts.</span> Nothing is lost. Check your connection
+          and open the app again.
+        </p>
+      )}
 
       {/* HLAVNÍ BLOK — co dělat dnes. Jediné akcentové tlačítko obrazovky. */}
       <section className="mt-4" aria-label="Today">

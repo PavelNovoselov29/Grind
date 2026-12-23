@@ -221,21 +221,6 @@ h1 {
 }
 
 /* Jemné pulzující záření kolem odznaku ranku. */
-@keyframes pulseGlow {
-  0%,
-  100% {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.82;
-    transform: scale(1.03);
-  }
-}
-.rank-glow {
-  /* Jemnější a pomalejší dech — ať nervózně „nebliká". */
-  animation: pulseGlow 5s ease-in-out infinite;
-}
 
 /* ---- Dopaminové efekty (čisté CSS, žádná knihovna) ---- */
 
@@ -257,24 +242,8 @@ h1 {
     opacity: 1;
   }
 }
-.animate-pop {
-  animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
 
 /* Probliknutí splněné série (zelená záře přejede a zhasne). */
-@keyframes flashSuccess {
-  0% {
-    background-color: rgb(var(--color-success) / 0.25);
-    box-shadow: 0 0 18px rgb(var(--color-success) / 0.5);
-  }
-  100% {
-    background-color: transparent;
-    box-shadow: none;
-  }
-}
-.flash-success {
-  animation: flashSuccess 0.6s ease-out;
-}
 
 /* "PERSONAL RECORD" text — vyletí, podrží, zmizí. */
 @keyframes prPop {
@@ -300,14 +269,6 @@ h1 {
 }
 
 /* Nabíjecí kruh u rank-upu. */
-@keyframes spinFast {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.animate-spin-fast {
-  animation: spinFast 0.9s linear infinite;
-}
 
 /* Konfety padající dolů (pro rank-up). */
 @keyframes confettiFall {
@@ -330,40 +291,8 @@ h1 {
 }
 
 /* Částice vyletující do stran (PR burst). Směr přes --tx/--ty. */
-@keyframes prParticle {
-  0% {
-    transform: translate(0, 0) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--tx), var(--ty)) scale(0);
-    opacity: 0;
-  }
-}
-.pr-particle {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  animation: prParticle 0.8s ease-out forwards;
-}
 
 /* Postupné odkrytí (fade-in zdola) — nadpisy rank-upu. */
-@keyframes riseIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.animate-rise {
-  animation: riseIn 0.5s ease-out both;
-}
 
 /* Vlastní komponentové třídy pomocí @apply (kratší zápis v JSX). */
 @layer components {
@@ -520,17 +449,6 @@ h1 {
   /* Pole série (váha / opakování / RIR). Větší a tučnější než obecný
      .input: v posilovně se na čísla kouká letmo, z dálky a pod ostrým
      světlem. Pevná výška 44 px = cíl pro palec a řádek nepovyskočí. */
-  .set-input {
-    @apply h-11 w-full rounded-xl border border-line px-1 text-center
-           font-bold text-ink placeholder-ink3 outline-none bg-raised;
-    font-size: 1.06rem;
-    font-variant-numeric: tabular-nums;
-    transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out),
-      box-shadow 160ms var(--ease-out), color 160ms var(--ease-out);
-  }
-  .set-input-sm {
-    @apply text-sm font-semibold;
-  }
   /* Šipky number inputu (web/desktop) ukrajovaly z úzkého pole číslo. */
   .set-input::-webkit-inner-spin-button,
   .set-input::-webkit-outer-spin-button,
@@ -544,22 +462,7 @@ h1 {
     -moz-appearance: textfield;
     appearance: textfield;
   }
-  .set-input:focus {
-    border-color: rgb(var(--color-accent));
-    box-shadow: 0 0 0 3px rgb(var(--color-accent) / 0.18);
-  }
   /* Hotová série: zelený nádech řádku + fajfka (barva není jediný znak). */
-  .set-row-done {
-    background-color: rgb(var(--color-success) / 0.1);
-  }
-  .set-row-done .set-input {
-    border-color: transparent;
-    background-color: transparent;
-    color: rgb(var(--color-success));
-  }
-  .set-row {
-    transition: background-color 220ms var(--ease-out);
-  }
 
   /* Velká číslice s kroky − / + (váha, opakování). Číslo je zároveň pole:
      ťuknutím se dá přepsat ručně. */
@@ -609,17 +512,8 @@ h1 {
   }
   /* Dřív text vyplněný přechodem. Přechod na písmu byl ozdoba, která
      snižovala čitelnost; třída zůstává jen kvůli starým místům v kódu. */
-  .text-gradient {
-    color: rgb(var(--color-ink));
-  }
   /* Dřív skleněný povrch s rozostřením. Teď plný povrch — sklo pod ostrým
      světlem posilovny nečte a rozmazává obsah pod lištou. */
-  .glass {
-    background-color: rgb(var(--color-card));
-  }
-  .edge-light {
-    box-shadow: none;
-  }
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
@@ -660,7 +554,6 @@ h1 {
   }
 }
 
-
 /* Čisté prolnutí bez posunu — pro fixed vrstvy (oslava ranku), kde by
    transform udělal z kořene containing block pro fixed potomky. */
 @keyframes fadeIn {
@@ -688,11 +581,7 @@ h1 {
 }
 
 /* Pomalu rotující barevná záře za hero kartou. */
-@keyframes auraSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
+
 .aura {
   /* Rotující záře za kartou byla čistá ozdoba — vypnuto, prvek zůstává,
      ať se nemusí sahat do každé obrazovky. */
@@ -747,18 +636,6 @@ label {
    =========================================================== */
 /* Kratší a hustší než dřív (0.5 s a krok 60 ms): dlouhý seznam se dosouval
    skoro sekundu a poslední položky nešly hned ťuknout. */
-.stagger > * {
-  animation: fadeUp 0.35s var(--ease-out) both;
-}
-.stagger > *:nth-child(1) { animation-delay: 0.02s; }
-.stagger > *:nth-child(2) { animation-delay: 0.06s; }
-.stagger > *:nth-child(3) { animation-delay: 0.10s; }
-.stagger > *:nth-child(4) { animation-delay: 0.14s; }
-.stagger > *:nth-child(5) { animation-delay: 0.18s; }
-.stagger > *:nth-child(6) { animation-delay: 0.22s; }
-.stagger > *:nth-child(7) { animation-delay: 0.26s; }
-.stagger > *:nth-child(8) { animation-delay: 0.30s; }
-.stagger > *:nth-child(n + 9) { animation-delay: 0.32s; }
 
 /* ===========================================================
    POHYB GLYFŮ (src/components/glyphs.jsx)
@@ -896,10 +773,6 @@ label {
     opacity: 0;
   }
 }
-.ignite {
-  animation: ignite 380ms var(--ease-out) forwards;
-  filter: blur(2px);
-}
 
 /* ===========================================================
    TAP — jednotná odezva na dotek pro klikatelné plochy.
@@ -915,9 +788,6 @@ label {
     opacity: 0.85;
   }
   /* Větší plochy (karty) se smí zmáčknout jen decentně, ať to necuká. */
-  .tap-soft:active {
-    transform: scale(0.99);
-  }
 }
 
 /* Tichý „nadechni a poskoč" pro drobné odměny/ikony. */
@@ -976,27 +846,6 @@ label {
 
 /* ---- RANK UP! v tréninku (components/ExerciseRank.jsx) ----
    Nový odznak „dopadne" s přestřelem a nápis krátce probleskne. */
-.rank-up-badge {
-  display: inline-block;
-  transform: scale(0.2) rotate(-25deg);
-  opacity: 0;
-}
-.rank-up-badge.is-in {
-  animation: rankBadgeIn 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-@keyframes rankBadgeIn {
-  0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
-  60% { transform: scale(1.18) rotate(4deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
-}
-.rank-up-title {
-  animation: rankTitleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  text-shadow: 0 0 24px rgb(255 255 255 / 0.35);
-}
-@keyframes rankTitleIn {
-  0% { transform: scale(1.6); opacity: 0; letter-spacing: 0.3em; }
-  100% { transform: scale(1); opacity: 1; }
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .rank-up-badge, .rank-up-badge.is-in, .rank-up-title { animation: none; transform: none; opacity: 1; }
 }

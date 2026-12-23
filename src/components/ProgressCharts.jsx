@@ -5,6 +5,7 @@
 //
 // Soubor zároveň nese společný graf `SeriesChart` pro všechny obrazovky
 // se statistikou (cvik, váha, míry), ať vypadají a chovají se stejně.
+import LoadError from './LoadError'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts'
@@ -215,17 +216,21 @@ export default function ProgressCharts() {
   const userId = user?.id // efekty potřebují jen id, ne celý objekt
   const [workouts, setWorkouts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const navigate = useNavigate()
 
   useEffect(() => {
     if (!userId) return
-    listWorkouts(userId).then(({ data }) => {
+    listWorkouts(userId).then(({ data, error }) => {
       setWorkouts(data || [])
+      setFailed(Boolean(error) && !data)
       setLoading(false)
     })
-  }, [userId])
+  }, [userId, attempt])
 
   if (loading) return <p className="text-ink2">Loading…</p>
+  if (failed) return <LoadError onRetry={() => { setLoading(true); setAttempt((n) => n + 1) }} />
   // Prázdný stav má jednu cestu dál, aby se z něj dalo odejít klepnutím.
   if (workouts.length === 0)
     return (

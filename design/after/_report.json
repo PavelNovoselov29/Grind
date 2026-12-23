@@ -1,101 +1,101 @@
 [
  {
-  "name": "01-home-light",
+  "name": "01-home",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "02-dashboard-light",
+  "name": "02-dashboard",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "03-active-workout-light",
+  "name": "03-active-workout",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "03b-active-workout-fold-light",
+  "name": "03b-active-workout-fold",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "04-build-workout-light",
+  "name": "04-build-workout",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "05-history-light",
+  "name": "05-history",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "06-workout-detail-light",
+  "name": "06-workout-detail",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "07-stats-light",
+  "name": "07-stats",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "08-exercise-detail-light",
+  "name": "08-exercise-detail",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "09-ranks-light",
+  "name": "09-ranks",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "10-profile-light",
+  "name": "10-profile",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "11-settings-light",
+  "name": "11-settings",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "12-nutrition-light",
+  "name": "12-nutrition",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "13-weight-light",
+  "name": "13-weight",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "14-split-editor-light",
+  "name": "14-split-editor",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "15-first-launch-light",
+  "name": "15-first-launch",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "16-home-empty-light",
+  "name": "16-home-empty",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "17-history-empty-light",
+  "name": "17-history-empty",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "18-home-small-light",
+  "name": "18-home-small",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "19-active-small-light",
+  "name": "19-active-small",
   "overflowX": 0,
   "errors": []
  }
