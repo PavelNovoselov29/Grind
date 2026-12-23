@@ -1,11 +1,26 @@
 [
  {
-  "name": "finish-dark",
+  "name": "c-nutrition-chart",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "finish-light",
+  "name": "c-weight",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "c-weight-sheet",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "c-profile",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "c-home-fail",
   "overflowX": 0,
   "errors": []
  }

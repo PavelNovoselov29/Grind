@@ -315,6 +315,8 @@ function AddExerciseForm({ userId, defaultName, keyboard, onClose, onAdded }) {
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
         className="sheet max-h-full w-full max-w-md overflow-y-auto px-4 pt-4"
+        role="dialog"
+        aria-modal="true"
         aria-label="New custom exercise"
       >
         <div className="flex items-center justify-between gap-2">

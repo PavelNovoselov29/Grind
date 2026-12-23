@@ -1,0 +1,7 @@
+{"base":"http://localhost:5174","shots":[
+ {"name":"c-nutrition-chart","path":"/nutrition","seed":"year","wait":1500,"actionWait":1500,"actions":["window.scrollTo(0, document.body.scrollHeight)","1"]},
+ {"name":"c-weight","path":"/weight","seed":"year","wait":2000},
+ {"name":"c-weight-sheet","path":"/weight","seed":"year","wait":1500,"actionWait":700,"actions":["[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Log weight').click()"]},
+ {"name":"c-profile","path":"/profile","seed":"year","wait":1200},
+ {"name":"c-home-fail","path":"/","seed":"year","theme":"chalk","w":375,"h":667,"fontScale":1.35,"wait":1200}
+]}
