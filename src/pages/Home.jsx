@@ -230,7 +230,7 @@ export default function Home() {
           <button onClick={() => navigate(`/history/${last.id}`)} className="row">
             <span className="min-w-0 flex-1">
               <span className="block text-sm text-ink2">Last workout</span>
-              <span className="block truncate font-semibold text-ink">
+              <span className="block break-words font-semibold text-ink">
                 {last.name} · {relativeDay(last.finished_at)}
               </span>
             </span>
@@ -258,7 +258,7 @@ export default function Home() {
         <button onClick={() => navigate('/dashboard')} className="row">
           <span className="min-w-0 flex-1">
             <span className="block text-sm text-ink2">Plans</span>
-            <span className="block truncate font-semibold text-ink">
+            <span className="block break-words font-semibold text-ink">
               {active ? active.name : 'Splits and routines'}
             </span>
           </span>

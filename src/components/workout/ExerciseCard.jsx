@@ -29,6 +29,9 @@ function Stepper({ unit, value, step, inputMode, onChange, min = 0, max, ariaLab
       <label className="block min-w-0">
         <input
           className="num-field"
+          // „999.5" se s velkým písmem do pole mezi − a + nevešlo a pětka
+          // zmizela pod tlačítkem. Delší číslo se zmenší, kratší zůstane velké.
+          style={String(draft ?? value).length >= 6 ? { fontSize: '2.3rem' } : String(draft ?? value).length >= 5 ? { fontSize: '2.8rem' } : undefined}
           type="text"
           inputMode={inputMode}
           enterKeyHint="done"
@@ -159,7 +162,7 @@ export default function ExerciseCard({
                     Delete set
                   </button>
                 </div>
-                <div className="!mt-0 flex items-center justify-between gap-2">
+                <div className="!mt-0 flex flex-wrap items-center justify-between gap-x-2">
                   <p className="min-w-0 whitespace-nowrap text-base font-bold text-ink">
                     Set {label} <span className="font-normal text-ink2">of {labelOf(ex.sets.length - 1).replace(/[LR]$/, '')}</span>
                     {s.done && (
@@ -168,7 +171,7 @@ export default function ExerciseCard({
                       </span>
                     )}
                   </p>
-                  <button type="button" onClick={() => onHistory(j)} className="btn-text -my-2 -mr-2 shrink-0 whitespace-nowrap text-right text-sm tabular-nums">
+                  <button type="button" onClick={() => onHistory(j)} className="btn-text -my-2 -mr-2 ml-auto shrink-0 whitespace-nowrap text-right text-sm tabular-nums">
                     {p ? `Last time ${p.weight} × ${p.reps}` : 'No earlier set'}
                   </button>
                 </div>
@@ -247,8 +250,8 @@ export default function ExerciseCard({
               >
                 <CheckIcon size={14} />
               </span>
-              <span className={`text-sm font-semibold ${s.done ? 'text-ink' : 'text-ink2'}`}>Set {label}</span>
-              <span className={`ml-auto t-num text-2xl ${s.done ? 'text-ink' : 'text-ink3'}`}>{shown}</span>
+              <span className={`whitespace-nowrap text-sm font-semibold ${s.done ? 'text-ink' : 'text-ink2'}`}>Set {label}</span>
+              <span className={`ml-auto whitespace-nowrap t-num text-2xl ${s.done ? 'text-ink' : 'text-ink3'}`}>{shown}</span>
               {s.done && s.rir !== '' && s.rir != null && (
                 <span className="min-w-[40px] whitespace-nowrap text-right text-xs text-ink2 tabular-nums">RIR {s.rir}</span>
               )}

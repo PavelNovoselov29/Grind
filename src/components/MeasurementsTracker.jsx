@@ -118,9 +118,9 @@ export default function MeasurementsTracker() {
           {/* Poslední hodnoty jako řádky seznamu, ne mřížka dlaždic. */}
           <dl className="mt-2">
             {known.map((s) => (
-              <div key={s.key} className="flex items-baseline gap-3 border-t border-line py-2 first:border-t-0">
-                <dt className="min-w-0 flex-1 text-ink">{s.label}</dt>
-                <dd className="text-sm text-ink2 tabular-nums">
+              <div key={s.key} className="flex flex-wrap items-baseline gap-x-3 border-t border-line py-2 first:border-t-0">
+                <dt className="flex-1 whitespace-nowrap text-ink">{s.label}</dt>
+                <dd className="order-last w-full text-sm text-ink2 tabular-nums empty:hidden">
                   {s.since && s.change !== 0
                     ? `${s.change > 0 ? '+' : '−'}${trimNum(Math.abs(s.change), 1)} cm since ${formatDay(s.since, now)}`
                     : ''}

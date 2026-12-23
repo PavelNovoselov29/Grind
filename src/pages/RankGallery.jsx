@@ -29,7 +29,7 @@ function tierNote(t) {
   if (t.items.length < 2) return 'The top tier. It has no divisions and nothing above it.'
   const step = t.items[1].minXp - t.items[0].minXp
   const first = t.items[0].minXp === 0 ? 'Where everyone starts. ' : ''
-  return `${first}Each division takes ${xpText(step)} XP.`
+  return `${first}Each division takes ${xpText(step)}\u00a0XP.`
 }
 
 // Za co se XP dostává. Čísla se berou přímo z pravidel výpočtu (lib/xp.js),
@@ -196,8 +196,8 @@ export default function RankGallery() {
                   {!reached && <LockIcon size={16} className="text-ink2" role="img" aria-label="Locked" />}
                 </div>
                 <p className="mt-1 text-sm tabular-nums text-ink2">
-                  {reached ? `From ${xpText(t.items[0].minXp)} XP` : `Unlocks at ${xpText(t.items[0].minXp)} XP`}
-                  {t.items.length > 1 ? ` · ${t.items.length} divisions` : ''}
+                  {reached ? `From ${xpText(t.items[0].minXp)}\u00a0XP` : `Unlocks at ${xpText(t.items[0].minXp)}\u00a0XP`}
+                  {t.items.length > 1 ? ` · ${t.items.length}\u00a0divisions` : ''}
                 </p>
                 {(isMine || isNext || !reached) && <p className="mt-1 text-sm text-ink2">{tierNote(t)}</p>}
                 {isNext && !nextIsNextTier && (

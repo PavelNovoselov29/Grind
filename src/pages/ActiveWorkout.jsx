@@ -861,14 +861,16 @@ export default function ActiveWorkout() {
         <p className="text-sm font-semibold text-ink2">{result.queued ? 'Saved on your phone' : 'Workout saved'}</p>
         <h1 className="mt-1 break-words text-5xl uppercase text-ink">{name}</h1>
 
-        <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-line py-4">
+        {/* Ne pevná mřížka 3×: s velkým písmem se „1,660" do třetiny šířky
+            nevešlo a čísla přes sebe přelézala. Řada se teď zalomí. */}
+        <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-y border-line py-4">
           {[
             [done?.minutes != null ? String(done.minutes) : '–', done?.minutes === 1 ? 'minute' : 'minutes'],
             [volume.toLocaleString('en'), 'kg lifted'],
             [done?.sets != null ? String(done.sets) : '–', done?.sets === 1 ? 'set' : 'sets'],
           ].map(([value, label]) => (
             <div key={label}>
-              <dd className="t-num text-4xl text-ink">{value}</dd>
+              <dd className="whitespace-nowrap t-num text-4xl text-ink">{value}</dd>
               <dt className="mt-1 text-xs text-ink2">{label}</dt>
             </div>
           ))}
@@ -890,7 +892,7 @@ export default function ActiveWorkout() {
             <div className="mt-2">
               {result.prCount > 0 && (
                 <p className="row font-semibold text-pr">
-                  <TrophyIcon size={20} />
+                  <TrophyIcon size={20} className="shrink-0" />
                   <span>
                     {result.prCount} personal {result.prCount === 1 ? 'record' : 'records'} today
                     {/* Rekord se měří proti historickému maximu, řádky níž
@@ -925,14 +927,14 @@ export default function ActiveWorkout() {
             </p>
           ) : (
             <ul className="mt-2">
-              {gainsWeight.map((g) => (
-                <li key={`w-${g.name}`} className="row">
+              {gainsWeight.map((g, gi) => (
+                <li key={`w-${g.name}-${gi}`} className="row">
                   <span className="min-w-0 flex-1 break-words text-ink">{g.name}</span>
                   <span className="shrink-0 font-semibold text-ink tabular-nums">+{g.delta} kg</span>
                 </li>
               ))}
-              {gainsReps.map((g) => (
-                <li key={`r-${g.name}`} className="row">
+              {gainsReps.map((g, gi) => (
+                <li key={`r-${g.name}-${gi}`} className="row">
                   <span className="min-w-0 flex-1 break-words text-ink">{g.name}</span>
                   <span className="shrink-0 font-semibold text-ink tabular-nums">
                     +{g.delta} {g.delta === 1 ? 'rep' : 'reps'}

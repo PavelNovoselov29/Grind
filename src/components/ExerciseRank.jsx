@@ -179,14 +179,14 @@ export function RankStrip({ info, onSetup, onOpen }) {
             ) : noLift ? (
               // Prázdný pruh bez vysvětlení vypadal jako chyba.
               <>
-                No lift logged yet · {progress.next.name} at {fmtKg(progress.next.weight)} kg
+                No lift logged yet · {progress.next.name} at <span className="whitespace-nowrap">{fmtKg(progress.next.weight)} kg</span>
               </>
             ) : (
               <>
-                <span className="font-semibold text-ink">{fmtKg(best)} kg</span>
+                <span className="whitespace-nowrap font-semibold text-ink">{fmtKg(best)} kg</span>
                 <span aria-hidden="true"> → </span>
                 <span className="sr-only"> now, </span>
-                {progress.next.name} at {fmtKg(progress.next.weight)} kg
+                {progress.next.name} at <span className="whitespace-nowrap">{fmtKg(progress.next.weight)} kg</span>
               </>
             )}
           </span>

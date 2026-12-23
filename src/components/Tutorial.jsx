@@ -158,7 +158,7 @@ export default function Tutorial() {
           </div>
 
           <p className="mt-4 text-base text-ink">Weight and reps come filled in. One tap logs the set.</p>
-          {!replay && <p className="mt-2 text-sm text-ink2">Reopen this guide in Settings.</p>}
+          {!replay && <p className="mt-2 pb-4 text-sm text-ink2">Reopen this guide in Settings.</p>}
         </div>
       </div>
 

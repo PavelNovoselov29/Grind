@@ -64,10 +64,10 @@ export default function SessionReview({ review, showAdded = true, summary = fals
       {/* Cvik po cviku — co se stalo s nejlepší sérií */}
       {showItems && (
       <ul className="mt-3">
-        {review.items.map((i) => {
+        {review.items.map((i, idx) => {
           const v = VERDICT[i.verdict] || VERDICT.same
           return (
-            <li key={i.name} className="flex items-start gap-3 border-t border-line py-3">
+            <li key={`${i.name}-${idx}`} className="flex items-start gap-3 border-t border-line py-3">
               <span className="min-w-0 flex-1">
                 <span className="block break-words font-semibold text-ink">{i.name}</span>
                 <span className="block text-sm text-ink2 tabular-nums">
@@ -109,8 +109,8 @@ export default function SessionReview({ review, showAdded = true, summary = fals
         <div className="mt-6">
           <h3 className="text-base font-bold text-ink">Plateau</h3>
           <ul className="mt-2 space-y-2">
-            {review.plateaus.map((p) => (
-              <li key={p.name} className="text-sm text-ink2">
+            {review.plateaus.map((p, idx) => (
+              <li key={`${p.name}-${idx}`} className="text-sm text-ink2">
                 <span className="font-semibold text-ink">{p.name}:</span> no new best for {p.sessions} session
                 {p.sessions > 1 ? 's' : ''}
                 {p.weeks > 0 && ` (${p.weeks} week${p.weeks > 1 ? 's' : ''})`}. Change something: rep range, machine, or rest.
