@@ -108,7 +108,7 @@ export function loginAsGuest() {
   let user = users.find((u) => u.id === GUEST_ID)
   const isNew = !user
   if (!user) {
-    user = { id: GUEST_ID, email: 'host@local', password: null, username: 'Host' }
+    user = { id: GUEST_ID, email: 'host@local', password: null, username: 'Guest' }
     users.push(user)
     save(K_USERS, users)
   }
@@ -116,7 +116,7 @@ export function loginAsGuest() {
   if (!profiles[GUEST_ID]) {
     profiles[GUEST_ID] = {
       id: GUEST_ID,
-      username: 'Host',
+      username: 'Guest',
       total_xp: 0,
       current_streak: 0,
       longest_streak: 0,

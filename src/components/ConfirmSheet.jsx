@@ -19,6 +19,7 @@
 //      />
 //    )}
 // =============================================================
+import { useSheetFocus } from '../lib/useSheetFocus'
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -48,6 +49,7 @@ export default function ConfirmSheet({
   // samostatnou vrstvu — z-index uvnitř ní nepřebije spodní lištu, která je
   // vedle ní. Tlačítka listu pak na iPhonu ležela POD lištou a smazání účtu
   // nešlo potvrdit. Spodní padding počítá i se safe-area (domovská linka).
+  const focusRef = useSheetFocus()
   return createPortal(
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 animate-fade-up"
@@ -55,7 +57,9 @@ export default function ConfirmSheet({
       role="presentation"
     >
       <div
-        className="sheet w-full max-w-md px-4 pt-6"
+        ref={focusRef}
+        tabIndex={-1}
+        className="sheet w-full max-w-md px-4 pt-6 outline-none"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

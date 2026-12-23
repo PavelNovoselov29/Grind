@@ -4,6 +4,7 @@
 // řádkem „More themes" (dřív mřížka 2×4 stejných dlaždic s prázdnou buňkou).
 // Účet (odhlášení a zrušení) je schválně až úplně dole: sem se nedá dostat
 // omylem palcem, na rozdíl od konce Profilu těsně nad spodní lištou.
+import { goBackOr } from '../lib/useSheetFocus'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { THEMES, applyTheme, getSavedTheme } from '../lib/theme'
@@ -106,7 +107,7 @@ export default function Settings() {
   return (
     <div className="mx-auto max-w-md px-4 pt-2">
       <header>
-        <button onClick={() => navigate(-1)} className="btn-icon -ml-3" aria-label="Back">
+        <button onClick={() => goBackOr(navigate, '/profile')} className="btn-icon -ml-3" aria-label="Back">
           <ChevronLeft size={24} />
         </button>
         <h1 className="screen-title mt-2">Settings</h1>

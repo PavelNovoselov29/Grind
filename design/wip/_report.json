@@ -1,6 +1,26 @@
 [
  {
-  "name": "unlogged-ask",
+  "name": "aw2-dark",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "aw2-light-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "aw2-big-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "aw2-menu",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "aw2-empty-reps",
   "overflowX": 0,
   "errors": []
  }

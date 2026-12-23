@@ -319,7 +319,7 @@ export default function SplitEditor() {
     )
   }
 
-  const saveLabel = isNew ? 'Create split' : 'Save changes'
+  const saveLabel = isNew ? 'Create a split' : 'Save changes'
   const menuIndex = split.days.findIndex((d) => d.id === dayMenu)
   const menuDay = menuIndex >= 0 ? split.days[menuIndex] : null
 

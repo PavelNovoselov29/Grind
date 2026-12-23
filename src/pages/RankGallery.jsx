@@ -9,6 +9,7 @@
 //
 // Barvu tieru nese jen odznak. Dřív jí byly obarvené i nadpisy, rámečky a
 // pruhy — na světlém tématu pak stříbrná a zlatá na bílé nešly přečíst.
+import { goBackOr } from '../lib/useSheetFocus'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -104,7 +105,7 @@ export default function RankGallery() {
     <div className="mx-auto max-w-md px-4 pb-6 pt-2">
       {/* Zpět je všude v appce stejně: samotná ikona na vlastním řádku
           vlevo nahoře, nadpis obrazovky pod ní. */}
-      <button onClick={() => navigate(-1)} className="btn-icon -ml-3" aria-label="Back">
+      <button onClick={() => goBackOr(navigate, '/profile')} className="btn-icon -ml-3" aria-label="Back">
         <ChevronLeft size={24} />
       </button>
       <h1 className="screen-title mt-2">Ranks</h1>

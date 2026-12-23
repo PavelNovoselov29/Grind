@@ -1,6 +1,7 @@
 // Výživa — denní trackování kalorií a maker. Nastavíš cíl (ručně nebo
 // spočítáš z váhy), přidáváš jídla (z databáze potravin i vlastní),
 // vidíš „snědeno vs. cíl" a log dne. Data drží backend.
+import { goBackOr } from '../lib/useSheetFocus'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -121,7 +122,7 @@ export default function Nutrition() {
     <div className="route-view mx-auto max-w-md px-4 pb-[calc(24px+env(safe-area-inset-bottom))] pt-2">
       {/* Výživa nemá spodní lištu, takže cesta zpět je nahoře. */}
       <header>
-        <button onClick={() => navigate(-1)} className="btn-icon -ml-3" aria-label="Back">
+        <button onClick={() => goBackOr(navigate, '/profile')} className="btn-icon -ml-3" aria-label="Back">
           <ChevronLeft size={24} />
         </button>
         <h1 className="screen-title mt-2">Nutrition</h1>

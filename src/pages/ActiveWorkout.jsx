@@ -755,7 +755,7 @@ export default function ActiveWorkout() {
       setSaving(false)
     }
     if (error) {
-      setNotice(`Couldn't save: ${error.message}`)
+      setNotice(`Couldn't save: ${error.message} Your workout is kept on this phone. Tap Finish to try again.`)
       return
     }
     clearDraft(user.id)
@@ -1041,7 +1041,7 @@ export default function ActiveWorkout() {
       {pr && (
         <div className="pointer-events-none fixed inset-x-0 top-1/3 z-50 flex justify-center">
           <div className="animate-pr text-center">
-            <p className="rounded-xl bg-card px-4 py-2 font-num text-4xl font-extrabold text-pr shadow-e3">New record</p>
+            <p role="status" className="rounded-xl bg-card px-4 py-2 font-num text-4xl font-extrabold text-pr shadow-e3">New record</p>
             <p className="text-sm font-semibold text-pr">
               {pr} <Gl name="trophy" size={18} motion="breathe" />
             </p>
@@ -1055,9 +1055,9 @@ export default function ActiveWorkout() {
       <div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 mb-4 border-b border-line bg-bg px-2">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1">
           <button onClick={cancel} disabled={saving} className="btn-text justify-self-start">
-            Cancel
+            Discard
           </button>
-          <span className="flex items-center gap-2 t-num text-2xl text-ink" aria-label="Workout time">
+          <span className="flex items-center gap-2 t-num text-2xl text-ink" role="timer" aria-label="Workout time">
             <ClockIcon size={18} className="text-ink2" /> <ElapsedClock startedAt={startedAt.current} />
           </span>
           {exercises.length > 0 ? (
@@ -1165,9 +1165,9 @@ export default function ActiveWorkout() {
       {askUnlogged > 0 && (
         <ConfirmSheet
           title={`${askUnlogged} ${askUnlogged === 1 ? 'set has' : 'sets have'} reps but ${askUnlogged === 1 ? 'is' : 'are'} not logged`}
-          note="Only logged sets are saved. Log them now, or finish without them."
+          note={askUnlogged === 1 ? 'Only logged sets are saved. Log it now, or finish without it.' : 'Only logged sets are saved. Log them now, or finish without them.'}
           confirmLabel={askUnlogged === 1 ? 'Log it and finish' : 'Log them and finish'}
-          cancelLabel="Finish without them"
+          cancelLabel={askUnlogged === 1 ? 'Finish without it' : 'Finish without them'}
           danger={false}
           onConfirm={() => {
             // Uloží se čísla, která obrazovka u těch sérií ukazuje.
@@ -1336,7 +1336,7 @@ export default function ActiveWorkout() {
               </button>
             ) : curSet.done ? (
               <button onClick={() => setFocus(firstOpenSet(exercises) ? null : { i: -1, j: -1 })} className="btn-primary w-full">
-                Save changes
+                Done editing
               </button>
             ) : (
               <button

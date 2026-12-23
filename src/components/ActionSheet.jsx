@@ -6,6 +6,7 @@
 //     { label: 'Move up', onSelect: …, disabled: false },
 //     { label: 'Remove exercise', danger: true, onSelect: … },
 //   ]} />
+import { useSheetFocus } from '../lib/useSheetFocus'
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -20,6 +21,7 @@ export default function ActionSheet({ title, actions, onClose }) {
 
   // Portál do <body> ze stejného důvodu jako ConfirmSheet: uvnitř
   // .route-view by sheet nepřebil spodní lištu.
+  const focusRef = useSheetFocus()
   return createPortal(
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 animate-fade-up"
@@ -27,7 +29,9 @@ export default function ActionSheet({ title, actions, onClose }) {
       role="presentation"
     >
       <div
-        className="sheet w-full max-w-md px-4 pt-6"
+        ref={focusRef}
+        tabIndex={-1}
+        className="sheet w-full max-w-md px-4 pt-6 outline-none"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

@@ -1,4 +1,5 @@
 // Detail jednoho tréninku — souhrn, rozbor a cviky se sériemi v tabulce.
+import { goBackOr } from '../lib/useSheetFocus'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -104,7 +105,7 @@ export default function WorkoutDetail() {
     <div className="mx-auto max-w-md px-4 pt-2">
       {/* Zpět: jen ikona, sama na řádku vlevo nahoře, nadpis pod ní —
           stejně na všech obrazovkách druhé úrovně. */}
-      <button onClick={() => navigate('/history')} className="btn-icon -ml-3" aria-label="Back">
+      <button onClick={() => goBackOr(navigate, '/history')} className="btn-icon -ml-3" aria-label="Back">
         <ChevronLeft size={24} aria-hidden="true" />
       </button>
 

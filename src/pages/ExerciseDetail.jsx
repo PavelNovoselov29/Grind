@@ -11,6 +11,7 @@
 //
 //  Otevírá se ze Stats → Strength a z detailu tréninku (/exercise/:name).
 // =============================================================
+import { goBackOr } from '../lib/useSheetFocus'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -162,7 +163,7 @@ export default function ExerciseDetail() {
     <div className="mx-auto max-w-md px-4 pt-2">
       {/* Zpět: jen ikona, sama na řádku vlevo nahoře, nadpis pod ní —
           stejně na všech obrazovkách druhé úrovně. */}
-      <button onClick={() => navigate(-1)} className="btn-icon -ml-3" aria-label="Back">
+      <button onClick={() => goBackOr(navigate, '/stats')} className="btn-icon -ml-3" aria-label="Back">
         <ChevronLeft size={24} aria-hidden="true" />
       </button>
 

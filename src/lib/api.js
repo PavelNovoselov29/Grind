@@ -206,8 +206,8 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
     error: {
       offline: !signal?.aborted,
       message: signal?.aborted
-        ? (networkError?.message || 'Požadavek zrušen.')
-        : 'Server neodpovídá. Zkontroluj připojení a zkus to prosím znovu.',
+        ? (networkError?.message || 'The request was cancelled.')
+        : 'The server is not responding. Check your connection and try again.',
     },
   }
 }

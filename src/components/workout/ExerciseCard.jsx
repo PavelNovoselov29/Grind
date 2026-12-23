@@ -151,7 +151,14 @@ export default function ExerciseCard({
                 {/* Název cviku i tady: na malém telefonu je hlavička karty
                     odrolovaná nad horní lištou. Na vlastním řádku, ať se dlouhý
                     název zalomí a neořízne. */}
-                <p className="break-words text-xs font-semibold text-ink2">{ex.name}</p>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-w-0 break-words pt-1 text-xs font-semibold text-ink2">{ex.name}</p>
+                  {/* Nahoře, daleko od „Log set": dole u hlavního tlačítka si
+                      mazání říkalo o omyl, v nabídce „⋯" ho zase nikdo nenašel. */}
+                  <button type="button" className="btn-text -mr-3 -mt-3 shrink-0 text-xs text-ink2" onClick={() => onDeleteSet(j)}>
+                    Delete set
+                  </button>
+                </div>
                 <div className="!mt-0 flex items-center justify-between gap-2">
                   <p className="min-w-0 whitespace-nowrap text-base font-bold text-ink">
                     Set {label} <span className="font-normal text-ink2">of {labelOf(ex.sets.length - 1).replace(/[LR]$/, '')}</span>
