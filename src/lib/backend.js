@@ -1484,3 +1484,40 @@ export async function saveExerciseSetting(userId, exercise, setting) {
   await api('/exercise-settings', { method: 'PUT', body: { exercise: name, ...clean } })
   return { data: clean, error: null }
 }
+
+// =============================================================
+//  EXPORT — čtení pro zálohu
+// =============================================================
+// Běžné čtecí funkce při výpadku tiše vracejí kopii z telefonu nebo prázdnou
+// mapu (appka má fungovat i bez serveru). Záloha ale nesmí vzniknout
+// z neúplných dat, proto má vlastní čtení, které chybu NEskryje a starou
+// kopii z keše (`stale`) bere jako chybu.
+export async function readForExport(userId) {
+  const local = {
+    weight_goal: getWeightGoal(userId),
+    split_prefs: getSplitPrefs(userId),
+    routine_layout: load(K_LAYOUT_PREFIX + userId, null),
+    workout_in_progress: loadDraft(userId),
+    waiting_to_upload: pendingWorkouts(userId),
+    not_accepted_by_server: rejectedWorkouts(userId),
+  }
+  const strict = (r) => (r?.stale ? { data: null, error: { message: 'offline copy' } } : r)
+  const parts = {
+    profile: () => getProfile(userId),
+    workouts: () => listWorkouts(userId),
+    bodyweight: () => getBodyweightLog(userId),
+    measurements: () => getMeasurements(userId),
+    splits: () => listSplits(userId),
+    routines: () => listRoutines(userId),
+    nutrition_goal: () => getNutritionGoal(userId),
+    food_log: () => getFoodLog(userId),
+    exercises: () => listExercises(),
+    exercise_settings: () =>
+      LOCAL_MODE ? { data: load(K_EXSET_PREFIX + userId, {}) || {}, error: null } : api('/exercise-settings'),
+    form_resets: () =>
+      LOCAL_MODE ? { data: load(K_FORMRESET_PREFIX + userId, {}), error: null } : api('/form-resets'),
+  }
+  const names = Object.keys(parts)
+  const results = await Promise.all(names.map((n) => Promise.resolve(parts[n]()).then(strict)))
+  return { names, results, local }
+}

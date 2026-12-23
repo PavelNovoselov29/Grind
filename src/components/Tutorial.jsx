@@ -77,6 +77,7 @@ export default function Tutorial() {
   }, [])
 
   const userId = user?.id
+  const [closed, setClosed] = useState(false)
   const guest = userId === 'guest'
   // Na přihlášení a registraci ne: v lokálním režimu tam už sedí automatický
   // host a průvodce by zakryl formulář, který člověk právě vyplňuje.
@@ -87,6 +88,7 @@ export default function Tutorial() {
     pathname !== '/register' &&
     pathname !== '/rank-preview' &&
     (guest || flag(ONBOARD_KEY + userId)) &&
+    !closed &&
     !flag(TUTORIAL_KEY + userId)
 
   // Ptáme se, jen když je průvodce vidět — při běžném startu appky žádný
@@ -118,6 +120,9 @@ export default function Tutorial() {
     } catch {
       /* ignore */
     }
+    // Plné úložiště příznak neuloží — bez tohohle by průvodce nešel zavřít
+    // a zůstal by přes celou appku. Takhle se nanejvýš ukáže příště znovu.
+    setClosed(true)
     setTick((n) => n + 1)
   }
 

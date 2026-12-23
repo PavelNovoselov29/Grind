@@ -157,17 +157,23 @@ test('Wi-Fi portál (200 + HTML) není úspěch: nic se neuloží a seznam nevyp
   mode = 'portal'
 
   const written = await be.addBodyweight(USER, 81.4, '2026-12-22')
-  assert.deepEqual(written, { data: null, error: null }, 'takhle to klient vrátí')
-  assert.deepEqual(readWriteResponse(written), { ok: false, reason: 'unconfirmed' })
+  // Klient dřív vracel { data: null, error: null } a rozpoznání nechával na
+  // obrazovce; teď stránku portálu sám hlásí jako výpadek.
+  assert.equal(written.data, null)
+  assert.equal(written.error.offline, true)
+  assert.equal(readWriteResponse(written).ok, false)
 
   const list = await be.getBodyweightLog(USER)
   const read = readLogResponse(list)
-  assert.equal(read.kind, 'error')
-  assert.equal(read.log, null)
+  // Je tu kopie z dřívějška, takže se ukáže ona (označená jako neaktuální),
+  // ne prázdný seznam ani HTML portálu.
+  assert.equal(read.kind, 'stale')
+  assert.deepEqual(read.log, first.data)
 
   const deleted = await be.deleteBodyweight(USER, '2026-12-20')
   const settled = settleDelete(first.data, '2026-12-20', deleted, list)
-  assert.deepEqual(settled, { ok: false, reason: 'unconfirmed', log: first.data })
+  assert.equal(settled.ok, false)
+  assert.deepEqual(settled.log, first.data)
   assert.deepEqual(serverLog, [{ date: '2026-12-20', weight: 82 }], 'na serveru se nic nezměnilo')
 })
 
@@ -295,4 +301,36 @@ test('smazání účtu uklidí z telefonu i cíl trackeru — a jen svůj', asyn
   assert.equal(store['gymrat_weight_goal_' + USER], undefined)
   assert.equal(be.getWeightGoal(USER), null)
   assert.equal(store.gymrat_weight_goal_u_other, JSON.stringify('cut'), 'cíl jiného účtu zůstává')
+})
+
+test('Wi-Fi portál: seznam bez kopie hlásí chybu a dobrou kopii v keši HTML nepřepíše', async () => {
+  start([])
+  // Dřívější testy keš mažou (smazání účtu) — kopii si tu založíme znovu.
+  store.setItem('gymrat_cache:/workouts', JSON.stringify([{ id: 1, name: 'Push' }]))
+  store.removeItem('gymrat_cache:/measurements')
+  mode = 'portal'
+  const cacheBefore = store.getItem('gymrat_cache:/workouts')
+  // /measurements v keši není → žádná kopie, musí přijít chyba, ne „prázdno".
+  const m = await be.getMeasurements(USER)
+  assert.equal(m.data, null)
+  assert.equal(m.error.offline, true)
+  // /workouts kopii má → ukáže se ona a v keši zůstane.
+  const w = await be.listWorkouts(USER)
+  assert.deepEqual(w.data, [{ id: 1, name: 'Push' }])
+  assert.equal(w.stale, true)
+  assert.equal(store.getItem('gymrat_cache:/workouts'), cacheBefore)
+})
+
+test('export v API režimu: stará kopie z keše ani výpadek nejsou záloha', async () => {
+  const { collectExport } = await import('../src/lib/exportData.js')
+  start([])
+  mode = 'portal'
+  const viaPortal = await collectExport(be, USER)
+  assert.equal(viaPortal.data, undefined)
+  assert.match(viaPortal.error, /^Could not load /)
+  // Server odpovídá, ale /form-resets a další cesty vrací 404 → taky žádný soubor.
+  mode = 'ok'
+  const partial = await collectExport(be, USER)
+  assert.equal(partial.data, undefined)
+  assert.match(partial.error, /^Could not load /)
 })

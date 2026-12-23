@@ -158,12 +158,28 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
       const text = await res.text()
       // Render při výpadku služby vrací HTML stránku, ne JSON.
       let data = null
+      let garbled = false
       try {
         data = text ? JSON.parse(text) : null
       } catch {
         data = null
+        garbled = true
       }
       setWaking(false)
+      // 200 s něčím, co není JSON = přihlašovací stránka Wi-Fi v posilovně
+      // nebo proxy, ne náš server. Dřív to prošlo jako „prázdná data":
+      // historie tvrdila „No workouts yet" a HTML přepsalo dobrou kopii
+      // v keši i uložené splity. Bereme to jako výpadek.
+      if (res.ok && garbled) {
+        if (cached !== undefined) return fallback()
+        return {
+          data: null,
+          error: {
+            offline: true,
+            message: 'This network is blocking Grind. Sign in to the Wi-Fi or switch to mobile data, then try again.',
+          },
+        }
+      }
       if (!res.ok) {
         // Neplatný / vypršelý token (nebo smazaný účet) → zahodíme ho, ať appka
         // spadne zpět na přihlášení místo mrtvé chyby.

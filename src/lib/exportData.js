@@ -54,33 +54,30 @@ export function workoutsToCSV(workouts) {
 // Vrací { data } nebo { error }: když se některá část nenačte, záloha se
 // NEVYTVOŘÍ. Dřív výpadek sítě vyrobil soubor s nula tréninky a hlášku
 // o úspěchu — člověk si odnesl prázdnou „zálohu".
+// Části, které mají být seznam, resp. mapa; null je v pořádku jen u cíle
+// výživy (nemusí být nastavený).
+const LISTS = ['workouts', 'bodyweight', 'measurements', 'splits', 'food_log', 'exercises']
+const MAPS = ['profile', 'exercise_settings', 'form_resets']
+
 export async function collectExport(be, userId) {
-  const parts = {
-    profile: () => be.getProfile(userId),
-    workouts: () => be.listWorkouts(userId),
-    bodyweight: () => be.getBodyweightLog(userId),
-    measurements: () => be.getMeasurements(userId),
-    splits: () => be.listSplits(userId),
-    routines: () => be.listRoutines(userId),
-    nutrition_goal: () => be.getNutritionGoal(userId),
-    food_log: () => be.getFoodLog(userId),
-    exercise_settings: () => be.getExerciseSettings(userId),
-    form_resets: () => be.getFormResets(userId),
-  }
-  const names = Object.keys(parts)
-  const results = await Promise.all(names.map((n) => parts[n]()))
+  const { names, results, local } = await be.readForExport(userId)
   const out = { exported_at: new Date().toISOString() }
   for (let i = 0; i < names.length; i++) {
+    const name = names[i]
     const r = results[i]
-    if (r?.error) return { error: `Could not load ${names[i].replace('_', ' ')}.` }
-    // Funkce backendu vracejí buď { data }, nebo rovnou hodnotu.
-    out[names[i]] = r && typeof r === 'object' && 'data' in r ? r.data : r
+    const label = name.replace(/_/g, ' ')
+    if (!r || r.error) return { error: `Could not load ${label}.` }
+    let v = r.data
+    if (name === 'routines') v = v?.custom
+    if (name === 'exercises') v = Array.isArray(v) ? v.filter((x) => x?.is_custom || x?.custom) : v
+    const okShape =
+      name === 'routines' || LISTS.includes(name)
+        ? Array.isArray(v)
+        : MAPS.includes(name)
+          ? v !== null && typeof v === 'object' && !Array.isArray(v)
+          : true
+    if (!okShape) return { error: `Could not load ${label}.` }
+    out[name === 'exercises' ? 'custom_exercises' : name] = v
   }
-  if (!Array.isArray(out.workouts)) return { error: 'Could not load workouts.' }
-  out.routines = out.routines?.custom || []
-  out.weight_goal = be.getWeightGoal(userId)
-  out.workout_in_progress = be.loadDraft(userId)
-  out.waiting_to_upload = be.pendingWorkouts(userId)
-  out.not_accepted_by_server = be.rejectedWorkouts(userId)
-  return { data: out }
+  return { data: { ...out, ...local } }
 }

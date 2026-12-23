@@ -161,12 +161,17 @@ export function finishPayload(exercises, prevOf = () => []) {
   return { payload, unlogged }
 }
 
-// Rozdělaný trénink ze starší verze nemá u sérií pole `done` — tehdy se
-// ukládalo všechno, co mělo opakování. Aby se po aktualizaci nic neztratilo,
-// berou se takové série jako zapsané.
-export function adoptOldDraft(exercises) {
-  const knowsDone = exercises.some((ex) => ex.sets.some((s) => Object.prototype.hasOwnProperty.call(s, 'done')))
-  if (knowsDone) return exercises
+// Verze formátu rozdělaného tréninku. Ukládá se do draftu jako `v`.
+export const DRAFT_VERSION = 2
+
+// Rozdělaný trénink z vydané verze (1.0.22 a starší, bez `v`): tehdy se při
+// dokončení ukládala KAŽDÁ série s opakováními, ať byla odškrtnutá, nebo ne
+// — a odškrtnutá prázdná se neuložila. Nová verze ukládá jen zapsané série,
+// takže by po aktualizaci vyplněné série propadly a prázdná odškrtnutá by se
+// naopak uložila s čísly z minula. Proto se starý draft převede na to, co by
+// stará verze uložila: zapsaná = má opakování.
+export function adoptOldDraft(exercises, version) {
+  if (Number(version) >= DRAFT_VERSION) return exercises
   return exercises.map((ex) => ({
     ...ex,
     sets: ex.sets.map((s) => ({ ...s, done: Number(s.reps) > 0 })),

@@ -245,16 +245,31 @@ test('cvik s vlastní vahou (0 kg) a váha 999.5 se uloží', () => {
   assert.deepEqual(payload[0].sets.map((s) => s.weight), [0, 999.5])
 })
 
-test('rozdělaný trénink ze staré verze (bez pole done) se uloží celý', () => {
-  const old = [{ exercise_id: 'squat', name: 'Squat', sets: [{ weight: 80, reps: 5, rir: 2, is_warmup: false }, { weight: 80, reps: '', rir: '', is_warmup: false }] }]
-  const adopted = adoptOldDraft(old)
-  assert.deepEqual(adopted[0].sets.map((s) => s.done), [true, false])
-  const { payload, unlogged } = finishPayload(adopted)
-  assert.deepEqual(payload[0].sets, [{ reps: 5, weight: 80, rir: 2, is_warmup: false }])
+test('rozdělaný trénink z vydané verze se uloží tak, jak by ho uložila ona', async () => {
+  const { DRAFT_VERSION } = await import('../src/lib/setPrefill.js')
+  // Vydaná 1.0.22: série mají done:false a ukládalo se vše s opakováními.
+  const released = [
+    {
+      exercise_id: 'squat',
+      name: 'Squat',
+      sets: [
+        set({ weight: '80', reps: '5' }), // vyplněná, neodškrtnutá → uložit
+        set({ weight: '80', reps: '5' }),
+        set({ done: true }), // odškrtnutá prázdná → stará verze ji neuložila
+      ],
+    },
+  ]
+  const adopted = adoptOldDraft(released, undefined)
+  assert.deepEqual(adopted[0].sets.map((s) => s.done), [true, true, false])
+  const { payload, unlogged } = finishPayload(adopted, () => [{ weight: 77.5, reps: 6 }])
+  assert.deepEqual(payload[0].sets.map((s) => [s.weight, s.reps]), [[80, 5], [80, 5]])
   assert.equal(unlogged, 0)
-  // Nový draft se nepřepisuje: nezapsaná série zůstane nezapsaná.
+  // Ještě starší formát úplně bez pole done.
+  const older = [{ exercise_id: 'squat', name: 'Squat', sets: [{ weight: 80, reps: 5, rir: 2, is_warmup: false }, { weight: 80, reps: '', rir: '', is_warmup: false }] }]
+  assert.deepEqual(adoptOldDraft(older)[0].sets.map((s) => s.done), [true, false])
+  // Draft nové verze se nepřepisuje: nezapsaná série zůstane nezapsaná.
   const fresh = [ex([set({ weight: '60', reps: '8', done: false })])]
-  assert.equal(adoptOldDraft(fresh), fresh)
+  assert.equal(adoptOldDraft(fresh, DRAFT_VERSION), fresh)
 })
 
 test('ruční vstup: dvě tečky, čárka, strop a opakování s desetinou', () => {

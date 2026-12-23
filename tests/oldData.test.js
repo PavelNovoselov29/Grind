@@ -137,8 +137,25 @@ test('export: obsahuje všechno ze starých dat a při chybě načtení soubor n
   assert.equal(snapshot(store), OLD)
 
   // Jedna část selže (server neodpověděl) → žádná „záloha" s nulou tréninků.
-  const broken = { ...be, listWorkouts: async () => ({ data: null, error: { message: 'offline' } }) }
-  const failed = await collectExport(broken, A)
+  const breakPart = (name, value) => ({
+    ...be,
+    readForExport: async (id) => {
+      const r = await be.readForExport(id)
+      r.results[r.names.indexOf(name)] = value
+      return r
+    },
+  })
+  const failed = await collectExport(breakPart('workouts', { data: null, error: { message: 'offline' } }), A)
   assert.equal(failed.data, undefined)
   assert.match(failed.error, /workouts/)
+  // Odpověď bez chyby, ale i bez dat (prázdné tělo) není seznam → žádný soubor.
+  assert.match((await collectExport(breakPart('bodyweight', { data: null, error: null }), A)).error, /bodyweight/)
+  assert.match((await collectExport(breakPart('form_resets', { data: null, error: { status: 500 } }), A)).error, /form resets/)
+  // Cvik pojmenovaný „error" nebo „data" v mapě nastavení export nerozbije.
+  const odd = await collectExport(breakPart('exercise_settings', { data: { error: { kind: 'stack' }, data: { kind: 'plates' } }, error: null }), A)
+  assert.deepEqual(Object.keys(odd.data.exercise_settings), ['error', 'data'])
+  // Záloha nese i to, co je jen v telefonu.
+  for (const k of ['custom_exercises', 'split_prefs', 'routine_layout', 'weight_goal', 'waiting_to_upload', 'not_accepted_by_server']) {
+    assert.ok(k in data, `v záloze chybí ${k}`)
+  }
 })

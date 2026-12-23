@@ -69,6 +69,7 @@ export default function Home() {
   const owner = isOwner(user)
   const [data, setData] = useState(null) // { profile, workouts, splits, prev }
   // Rozdělaný trénink leží jen v telefonu — čte se hned, bez čekání na síť.
+  const [attempt, setAttempt] = useState(0)
   const [draft] = useState(() => (userId ? loadDraft(userId) : null))
 
   useEffect(() => {
@@ -81,11 +82,11 @@ export default function Home() {
           splits: s.data || [],
           prev: prev || {},
           // Nenačteno ≠ prázdné: bez téhle značky Home tvrdil „žádný trénink".
-          failed: (Boolean(w.error) && !w.data) || (Boolean(s.error) && !s.data),
+          failed: (Boolean(w.error) && !w.data) || (Boolean(p.error) && !p.data),
         })
       }
     )
-  }, [userId])
+  }, [userId, attempt])
 
   const profile = data?.profile || {}
   const workouts = data?.workouts || []
@@ -142,10 +143,13 @@ export default function Home() {
       </header>
 
       {data?.failed && (
-        <p role="alert" className="mt-3 rounded-xl border border-line px-4 py-3 text-sm text-ink">
+        <div role="alert" className="mt-3 rounded-xl border border-line px-4 py-3 text-sm text-ink">
           <span className="font-semibold">Couldn't load your workouts.</span> Nothing is lost. Check your connection
-          and open the app again.
-        </p>
+          and try again.
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="btn-secondary mt-3 w-full">
+            Try again
+          </button>
+        </div>
       )}
 
       {/* HLAVNÍ BLOK — co dělat dnes. Jediné akcentové tlačítko obrazovky. */}

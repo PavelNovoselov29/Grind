@@ -42,7 +42,7 @@ import SessionReview from '../components/SessionReview'
 import SetHistorySheet from '../components/SetHistorySheet'
 import RestTimer from '../components/RestTimer'
 import ExerciseCard from '../components/workout/ExerciseCard'
-import { effectiveSet, canLog, nextOpenSet, firstOpenSet, finishPayload, adoptOldDraft, logAllFilled, initialSetCount } from '../lib/setPrefill'
+import { effectiveSet, canLog, nextOpenSet, firstOpenSet, finishPayload, adoptOldDraft, DRAFT_VERSION, logAllFilled, initialSetCount } from '../lib/setPrefill'
 import { useKeyboardInset } from '../lib/useKeyboardInset'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { haptic } from '../lib/native'
@@ -234,7 +234,7 @@ function initialWorkout(routine, userId) {
   if (draft && draft.exercises?.length) {
     return {
       name: draft.name || 'Workout',
-      exercises: adoptOldDraft(draft.exercises),
+      exercises: adoptOldDraft(draft.exercises, draft.v),
       startedAt: draft.started_at || null,
       // Rozdělaný trénink si barvu pamatuje, ať po návratu nezčerná.
       accent: draft.accent || null,
@@ -388,7 +388,7 @@ export default function ActiveWorkout() {
       clearDraft(userId)
       return
     }
-    saveDraft(userId, { name, exercises, started_at: startedAt.current, accent, source, baseline, rank_ups: rankUps })
+    saveDraft(userId, { v: DRAFT_VERSION, name, exercises, started_at: startedAt.current, accent, source, baseline, rank_ups: rankUps })
   }, [userId, name, exercises, accent, source, baseline, rankUps])
 
   function readLifts() {
@@ -1359,7 +1359,14 @@ export default function ActiveWorkout() {
                 {saving ? 'Saving…' : 'Finish workout'}
               </button>
             ) : curSet.done ? (
-              <button onClick={() => setFocus(firstOpenSet(exercises) ? null : { i: -1, j: -1 })} className="btn-primary w-full">
+              <button
+                onClick={() => {
+                  // Na stejném místě se hned objeví „Finish workout" — stejná ochrana jako po zápisu série.
+                  lastLogAt.current = Date.now()
+                  setFocus(firstOpenSet(exercises) ? null : { i: -1, j: -1 })
+                }}
+                className="btn-primary w-full"
+              >
                 Done editing
               </button>
             ) : (
