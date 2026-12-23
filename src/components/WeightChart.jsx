@@ -186,7 +186,11 @@ export default function WeightChart({ series, today }) {
         <Placeholder>{CHART_EMPTY}</Placeholder>
       ) : (
         <>
-          <div role="group" aria-label={CHART_PERIOD_GROUP} className="mt-3 grid grid-cols-4 gap-2">
+          {/* Období je filtr grafu, ne volba jako cíl o kousek výš: proto jen
+              text s podtržením, ne stejné čipy. Vybrané se pozná podtržením
+              I tučností. Zóna nahoru i do stran je 44 pt, i když je vidět jen
+              text; -ml-3 srovná první popisek s okrajem obsahu. */}
+          <div role="group" aria-label={CHART_PERIOD_GROUP} className="-ml-3 mt-1 flex">
             {CHART_PERIODS.map((p) => (
               <button
                 key={p.id}
@@ -194,9 +198,15 @@ export default function WeightChart({ series, today }) {
                 aria-pressed={period === p.id}
                 aria-label={PERIOD_NAMES[p.id]}
                 onClick={() => setPeriod(p.id)}
-                className={`chip ${period === p.id ? 'chip-on' : ''}`}
+                className="flex min-h-[44px] min-w-[56px] items-center justify-center px-3"
               >
-                {PERIOD_LABELS[p.id]}
+                <span
+                  className={`border-b-2 pb-1 text-sm ${
+                    period === p.id ? 'border-ink font-bold text-ink' : 'border-transparent font-semibold text-ink2'
+                  }`}
+                >
+                  {PERIOD_LABELS[p.id]}
+                </span>
               </button>
             ))}
           </div>

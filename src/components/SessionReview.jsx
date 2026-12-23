@@ -7,14 +7,10 @@
 //  „down"), barva ho jen podtrhuje — sama o sobě by nestačila.
 // =============================================================
 
+import { VERDICT } from '../lib/verdict'
+
 const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
 
-const VERDICT = {
-  up: { label: 'Up', cls: 'text-success' },
-  down: { label: 'Down', cls: 'text-danger' },
-  same: { label: 'Same', cls: 'text-ink2' },
-  new: { label: 'New', cls: 'text-ink2' },
-}
 
 // Cvik s vlastní vahou má váhu 0 — „0 kg × 8" by vypadalo jako chyba.
 const best = (n) => (Number(n.weight) > 0 ? `${kg(n.weight)} kg × ${n.reps}` : `${n.reps} reps`)
@@ -30,7 +26,13 @@ function change(i) {
 // showAdded=false pro souhrn hned po tréninku — přírůstky tam mají vlastní
 // oddíl a tady by se jen zopakovaly. V historii (WorkoutDetail) je ale
 // rozbor jediné místo, kde se o nich člověk dozví, tak tam zůstávají.
-export default function SessionReview({ review, showAdded = true }) {
+// summary=true (hned po tréninku): bez titulku a řádku o objemu — srovnání
+// s minulým tréninkem stojí o kus výš a dvě věty o tomtéž si odporovaly
+// („95 % less volume" vedle „Held the line").
+// showItems=false (detail tréninku): směr změny je už v nadpisu každého
+// cviku, seznam by cviky vypsal podruhé.
+// Skóre 0–100 se počítá dál, ale neukazuje: číslo bez vysvětlení nic neříká.
+export default function SessionReview({ review, showAdded = true, summary = false, showItems = true }) {
   if (!review) return null
 
   const dv = Math.round(review.volumeDeltaPct)
@@ -38,12 +40,20 @@ export default function SessionReview({ review, showAdded = true }) {
 
   return (
     <div className="text-left">
-      <h2 className="sec-title">Session review</h2>
-      <p className="mt-2 text-base text-ink">{review.headline}</p>
-      <p className="mt-1 text-sm text-ink2 tabular-nums">
-        Score {review.score} of 100 · total load {Math.round(review.volumeNow).toLocaleString('en')} kg
-        {review.volumePrev > 0 && `, ${dv > 0 ? '+' : dv < 0 ? '−' : ''}${Math.abs(dv)}% vs last time`}
-      </p>
+      <h2 className="sec-title">{summary ? 'Exercise by exercise' : 'Session review'}</h2>
+      {!summary && (
+        <p className="mt-2 text-base text-ink">
+          {review.headline}
+          {review.volumePrev > 0 && !/[.!?]$/.test(review.headline) && '.'}
+          {review.volumePrev > 0 && (
+            <span className="text-ink2 tabular-nums">
+              {' '}
+              Total load {dv > 0 ? '+' : dv < 0 ? '−' : ''}
+              {Math.abs(dv)}% vs last time.
+            </span>
+          )}
+        </p>
+      )}
 
       {added.length > 0 && (
         <p className="mt-3 text-sm text-ink">
@@ -52,6 +62,7 @@ export default function SessionReview({ review, showAdded = true }) {
       )}
 
       {/* Cvik po cviku — co se stalo s nejlepší sérií */}
+      {showItems && (
       <ul className="mt-3">
         {review.items.map((i) => {
           const v = VERDICT[i.verdict] || VERDICT.same
@@ -61,7 +72,7 @@ export default function SessionReview({ review, showAdded = true }) {
                 <span className="block break-words font-semibold text-ink">{i.name}</span>
                 <span className="block text-sm text-ink2 tabular-nums">
                   {/* Když se nic nezměnilo (nebo je cvik poprvé), promluví celá věta. */}
-                  {i.dWeight || i.dReps ? `${change(i)} → ${best(i.now)}` : i.note}
+                  {i.dWeight || i.dReps ? `${change(i)} → ${best(i.now)}` : i.verdict === 'same' ? best(i.now) : i.note}
                 </span>
               </span>
               <span className={`shrink-0 text-right text-sm font-semibold tabular-nums ${v.cls}`}>
@@ -77,6 +88,7 @@ export default function SessionReview({ review, showAdded = true }) {
           )
         })}
       </ul>
+      )}
 
       {/* Na co si dát pozor */}
       {review.watch.length > 0 && (

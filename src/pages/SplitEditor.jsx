@@ -23,7 +23,7 @@ import {
   BUILTIN_SPLIT_ID,
 } from '../lib/backend'
 import { SPLIT_COLORS, SPLIT_ICONS, SPLIT_PRESETS, newDayId } from '../lib/splits'
-import { DEFAULT_ROUTINES, onAccentText } from '../lib/routines'
+import { DEFAULT_ROUTINES, onAccentText, routineTint } from '../lib/routines'
 import { MUSCLE_LABELS } from '../lib/exercises'
 import { isOwner } from '../lib/owner'
 import ExercisePicker from '../components/ExercisePicker'
@@ -70,6 +70,10 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 // Den bez názvu se jmenuje podle pořadí — stejně, jak ho ukazuje karta.
 const dayName = (d, i) => d.name.trim() || `Day ${i + 1}`
 const MAX_DAYS = 14
+// Jména barev palety ve stejném pořadí jako SPLIT_COLORS. Sbalený řádek
+// „Color" potřebuje slovo vedle vzorku (barva nesmí být jediný znak) a
+// čtečka dřív slyšela jen „Color 4 of 8".
+const COLOR_NAMES = ['Blue', 'Red', 'Green', 'Amber', 'Purple', 'Pink', 'Teal', 'Steel']
 
 export default function SplitEditor() {
   const { id } = useParams()
@@ -99,6 +103,9 @@ export default function SplitEditor() {
   // Výběr ikony je sbalený do jednoho řádku: ikona se volí jednou za život
   // splitu a osm barevných glyfů v řadě dělalo z první obrazovky paletu nálepek.
   const [iconOpen, setIconOpen] = useState(false)
+  // Barva stejně: osm jasných ploch zabíralo čtvrtinu obrazovky nad seznamem
+  // dnů, kvůli kterému sem člověk chodí.
+  const [colorOpen, setColorOpen] = useState(false)
   const keyboard = useKeyboardInset()
 
   useEffect(() => {
@@ -322,6 +329,11 @@ export default function SplitEditor() {
   const saveLabel = isNew ? 'Create a split' : 'Save changes'
   const menuIndex = split.days.findIndex((d) => d.id === dayMenu)
   const menuDay = menuIndex >= 0 ? split.days[menuIndex] : null
+  // Uložená barva nemusí být z palety (starší splity, převedený Upper/Lower).
+  // Pak ukážeme její vzorek tak, jak ho kreslí Plány, a slovo „Custom" —
+  // dřív v takovém případě nebyla označená žádná plocha.
+  const colorIndex = SPLIT_COLORS.indexOf(split.accent)
+  const colorName = colorIndex >= 0 ? COLOR_NAMES[colorIndex] || `Color ${colorIndex + 1}` : 'Custom'
 
   // ---- Krok 2: editor ----
   return (
@@ -336,7 +348,7 @@ export default function SplitEditor() {
         </p>
       )}
 
-      {/* Identita splitu: název, barva (tečka u názvu v Plánech) a ikona. */}
+      {/* Identita splitu: název, barva (vzorek u názvu v Plánech) a ikona. */}
       <section>
         <label htmlFor="split-name" className="block text-sm text-ink2">
           Split name
@@ -354,37 +366,63 @@ export default function SplitEditor() {
           <span className="whitespace-nowrap">{plural(stats.exercises, 'exercise')}</span>
         </p>
 
-        <p id="split-color-label" className="mt-4 text-sm text-ink2">
-          Color
-        </p>
-        {/* Mřížka 4×2: osm koleček v řadě se na 375 px nevešlo a osmé padalo
-            samo na druhý řádek. Barevná plocha je celý cíl pro palec (44 pt),
-            ne 36px kolečko uvnitř. */}
-        <div className="mt-2 grid grid-cols-4 gap-2" role="group" aria-labelledby="split-color-label">
-          {SPLIT_COLORS.map((c, i) => {
-            const on = split.accent === c
-            return (
-              <button
-                key={c}
-                onClick={() => patch({ accent: c })}
-                // Vybraná barva nese fajfku a obrys — ne jen jiný odstín.
-                className={`flex h-11 items-center justify-center rounded-xl ${
-                  on ? 'outline outline-2 outline-offset-2 outline-ink' : ''
-                }`}
-                style={{ background: c, color: onAccentText(c) }}
-                aria-label={`Color ${i + 1} of ${SPLIT_COLORS.length}`}
-                aria-pressed={on}
-              >
-                {on && <CheckIcon size={20} />}
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Ikona: jeden tichý řádek, mřížka až po ťuknutí. Glyfy jsou tu
-            jednobarevné siluety — jsou to ovládací prvky, ne ilustrace;
-            uložená hodnota (klíč glyfu) se nemění. */}
+        {/* Barva a ikona: dva tiché řádky, mřížka až po ťuknutí. Volí se
+            jednou za život splitu, takže nemají stát nad seznamem dnů. */}
         <div className="mt-4 border-t border-line">
+          <button
+            onClick={() => setColorOpen((o) => !o)}
+            className="row"
+            aria-expanded={colorOpen}
+            aria-controls="split-color-grid"
+          >
+            <span id="split-color-label" className="min-w-0 flex-1 text-ink">
+              Color
+            </span>
+            {/* Stejný čtvereček-vzorek jako u názvu splitu v Plánech. */}
+            <span
+              aria-hidden="true"
+              className="h-3 w-3 shrink-0 rounded-[4px]"
+              style={{ background: routineTint(split.accent, 1) }}
+            />
+            <span className="text-sm text-ink2">{colorName}</span>
+            {colorOpen ? (
+              <ChevronUp size={18} className="shrink-0 text-ink2" />
+            ) : (
+              <ChevronDown size={18} className="shrink-0 text-ink2" />
+            )}
+          </button>
+          {colorOpen && (
+            // Mřížka 4×2: osm koleček v řadě se na 375 px nevešlo. Barevná
+            // plocha je celý cíl pro palec (44 pt), ne kolečko uvnitř.
+            <div
+              id="split-color-grid"
+              className="grid grid-cols-4 gap-2 pb-3"
+              role="group"
+              aria-labelledby="split-color-label"
+            >
+              {SPLIT_COLORS.map((c, i) => {
+                const on = split.accent === c
+                return (
+                  <button
+                    key={c}
+                    onClick={() => patch({ accent: c })}
+                    // Vybraná barva nese fajfku a obrys — ne jen jiný odstín.
+                    className={`flex h-11 items-center justify-center rounded-xl ${
+                      on ? 'outline outline-2 outline-offset-2 outline-ink' : ''
+                    }`}
+                    style={{ background: c, color: onAccentText(c) }}
+                    aria-label={`Color: ${COLOR_NAMES[i] || i + 1}`}
+                    aria-pressed={on}
+                  >
+                    {on && <CheckIcon size={20} />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Glyfy ikon jsou tu jednobarevné siluety — jsou to ovládací
+              prvky, ne ilustrace; uložená hodnota (klíč glyfu) se nemění. */}
           <button
             onClick={() => setIconOpen((o) => !o)}
             className="row"
@@ -593,9 +631,9 @@ function TopBar({ title, step, onBack }) {
 
 // Jeden den splitu jako řádek seznamu. Sbalený: pořadí, název, počet cviků
 // a jejich seznam. Rozbalený: přejmenování, nabídka dne (pořadí, odebrání),
-// cviky se sériemi / opáčky a přidání.
+// cviky se sériemi / opáčky a přidání. Jednoruční zápis je v nabídce cviku.
 function DayRow({ day, index, open, onToggle, onRename, onMenu, onAddExercise, onChangeExercises }) {
-  // Index cviku s otevřenou nabídkou „⋯" (pořadí, odebrání).
+  // Index cviku s otevřenou nabídkou „⋯" (jednoruční zápis, pořadí, odebrání).
   const [menuEx, setMenuEx] = useState(null)
   const setEx = (i, fields) =>
     onChangeExercises((list) => list.map((e, idx) => (idx === i ? { ...e, ...fields } : e)))
@@ -675,94 +713,84 @@ function DayRow({ day, index, open, onToggle, onRename, onMenu, onAddExercise, o
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="break-words font-semibold text-ink">{ex.name}</p>
-                      <p className="text-sm text-ink2">{MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}</p>
+                      {/* Jednoruční zápis se přepíná v nabídce „⋯"; tady je
+                          vidět slovem, ať se stav neschová za ťuknutí. */}
+                      <p className="break-words text-sm text-ink2">
+                        {MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}
+                        {ex.unilateral ? ' · one side at a time' : ''}
+                      </p>
                     </div>
-                    {/* Odebrání je v nabídce „⋯": křížek ležel hned nad šipkami
-                        pořadí a jedno ťuknutí vedle smazalo cvik bez dotazu.
-                        Šipky zůstaly přímo — pořadí se mění častěji. */}
-                    <button
-                      onClick={() => setMenuEx(i)}
-                      className="btn-icon -mr-2 -mt-2"
-                      aria-label={`More actions for ${ex.name}`}
-                    >
-                      <MoreIcon size={22} />
-                    </button>
-                  </div>
-
-                  {/* Série a opáčka jako dva řádky „popisek vlevo, ovládání
-                      vpravo". Vedle sebe se na 375 px s velkým písmem nevešly
-                      a pole opáček odpadlo na vlastní řádek bez souvislosti. */}
-                  <div className="mt-1 flex items-center justify-between gap-3">
-                    <span className="text-sm text-ink2">Sets</span>
-                    <div className="flex items-center gap-1" role="group" aria-label={`Sets for ${ex.name}`}>
+                    {/* Šipky pořadí zůstaly přímo (pořadí se mění častěji než
+                        cokoli v nabídce), ale v hlavičce cviku: vlastní třetí
+                        řádek pod opáčky natahoval každý cvik. Každá má plnou
+                        zónu 44×44 a mezi sebou mezeru. Odebrání je v nabídce
+                        „⋯" — jedno ťuknutí vedle šipky nesmí cvik smazat. */}
+                    <div className="-mr-2 -mt-2 flex shrink-0 items-center gap-2">
                       <button
-                        onClick={() => bumpSets(i, ex, -1)}
-                        disabled={sets <= 1}
-                        className="btn-secondary h-11 min-h-0 w-11 px-0"
-                        aria-label="One set fewer"
+                        onClick={() => moveEx(i, -1)}
+                        disabled={i === 0}
+                        className="btn-icon disabled:opacity-40"
+                        aria-label={`Move ${ex.name} up`}
                       >
-                        <MinusIcon size={18} />
+                        <ChevronUp size={22} />
                       </button>
-                      <span className="min-w-[3rem] text-center font-bold text-ink tabular-nums" aria-live="polite">
-                        {sets}
-                      </span>
                       <button
-                        onClick={() => bumpSets(i, ex, 1)}
-                        disabled={sets >= 10}
-                        className="btn-secondary h-11 min-h-0 w-11 px-0"
-                        aria-label="One set more"
+                        onClick={() => moveEx(i, 1)}
+                        disabled={i === count - 1}
+                        className="btn-icon disabled:opacity-40"
+                        aria-label={`Move ${ex.name} down`}
                       >
-                        <PlusIcon size={18} />
+                        <ChevronDown size={22} />
+                      </button>
+                      <button
+                        onClick={() => setMenuEx(i)}
+                        className="btn-icon"
+                        aria-label={`More actions for ${ex.name}`}
+                      >
+                        <MoreIcon size={22} />
                       </button>
                     </div>
                   </div>
-                  <label className="mt-2 flex items-center justify-between gap-3">
-                    <span className="text-sm text-ink2">Reps</span>
-                    {/* Stejně široké jako krokovač sérií nad ním (2 × 44 + mezery
-                        + číslo), ať pravý okraj obou řádků drží zákryt. */}
-                    <input
-                      className="input h-11 min-h-0 w-[calc(96px+3rem)] px-2 text-center font-bold tabular-nums"
-                      value={ex.reps || ''}
-                      onChange={(e) => setEx(i, { reps: e.target.value.slice(0, 12) })}
-                      placeholder="8–12"
-                      aria-label={`Target reps for ${ex.name}`}
-                    />
-                  </label>
 
-                  <div className="mt-1 flex items-center gap-2">
-                    {/* Jednoruční cvik — každá strana jde v tréninku jako vlastní
-                        série (1L, 1R…), ať se dají zapsat různá čísla pro každou ruku. */}
-                    <button
-                      onClick={() => setEx(i, { unilateral: !ex.unilateral })}
-                      className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left text-sm"
-                      aria-pressed={!!ex.unilateral}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 ${
-                          ex.unilateral ? 'border-ink bg-ink text-bg' : 'border-ink3'
-                        }`}
-                      >
-                        {ex.unilateral && <CheckIcon size={14} />}
-                      </span>
-                      <span className={ex.unilateral ? 'font-semibold text-ink' : 'text-ink2'}>One side at a time</span>
-                    </button>
-                    <button
-                      onClick={() => moveEx(i, -1)}
-                      disabled={i === 0}
-                      className="btn-icon disabled:opacity-40"
-                      aria-label={`Move ${ex.name} up`}
-                    >
-                      <ChevronUp size={22} />
-                    </button>
-                    <button
-                      onClick={() => moveEx(i, 1)}
-                      disabled={i === count - 1}
-                      className="btn-icon -mr-2 disabled:opacity-40"
-                      aria-label={`Move ${ex.name} down`}
-                    >
-                      <ChevronDown size={22} />
-                    </button>
+                  {/* Série a opáčka v jednom řádku. Na 375 px s velkým písmem
+                      se nevejdou — pak se opáčka zalomí pod série i se svým
+                      popiskem, takže nikdy nezůstanou bez souvislosti. */}
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm text-ink2">Sets</span>
+                      <div className="flex items-center gap-1" role="group" aria-label={`Sets for ${ex.name}`}>
+                        <button
+                          onClick={() => bumpSets(i, ex, -1)}
+                          disabled={sets <= 1}
+                          className="btn-secondary h-11 min-h-0 w-11 px-0"
+                          aria-label="One set fewer"
+                        >
+                          <MinusIcon size={18} />
+                        </button>
+                        <span className="min-w-[2rem] text-center font-bold text-ink tabular-nums" aria-live="polite">
+                          {sets}
+                        </span>
+                        <button
+                          onClick={() => bumpSets(i, ex, 1)}
+                          disabled={sets >= 10}
+                          className="btn-secondary h-11 min-h-0 w-11 px-0"
+                          aria-label="One set more"
+                        >
+                          <PlusIcon size={18} />
+                        </button>
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2">
+                      <span className="text-sm text-ink2">Reps</span>
+                      {/* Šířka v rem: roste s písmem, „10–14" se vejde vždy. */}
+                      <input
+                        className="input h-11 min-h-0 w-24 px-2 text-center font-bold tabular-nums"
+                        value={ex.reps || ''}
+                        onChange={(e) => setEx(i, { reps: e.target.value.slice(0, 12) })}
+                        placeholder="8–12"
+                        aria-label={`Target reps for ${ex.name}`}
+                      />
+                    </label>
                   </div>
                 </div>
               )
@@ -780,6 +808,14 @@ function DayRow({ day, index, open, onToggle, onRename, onMenu, onAddExercise, o
           title={menuExercise.name}
           onClose={() => setMenuEx(null)}
           actions={[
+            // Jednoruční cvik — každá strana jde v tréninku jako vlastní série
+            // (1L, 1R…), ať se dají zapsat různá čísla pro každou ruku.
+            // Nastavuje se jednou, proto tady a ne jako řádek u každého cviku.
+            {
+              label: 'Log one side at a time',
+              hint: menuExercise.unilateral ? 'On' : 'Off',
+              onSelect: () => setEx(menuEx, { unilateral: !menuExercise.unilateral }),
+            },
             { label: 'Move up', disabled: menuEx === 0, onSelect: () => moveEx(menuEx, -1) },
             { label: 'Move down', disabled: menuEx === count - 1, onSelect: () => moveEx(menuEx, 1) },
             {

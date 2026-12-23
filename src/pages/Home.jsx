@@ -243,7 +243,7 @@ export default function Home() {
         <div className="row">
           <button onClick={() => navigate('/weight')} className="min-w-0 flex-1 text-left">
             <span className="block text-sm text-ink2">Body weight</span>
-            <span className="block truncate font-semibold text-ink tabular-nums">
+            <span className="block break-words font-semibold text-ink tabular-nums">
               {Number(profile.bodyweight) > 0 ? `${profile.bodyweight} kg · see trend` : 'Track it to see your trend'}
             </span>
           </button>
@@ -295,7 +295,7 @@ function NextUp({ routine, prev, onStart }) {
             <li key={i} className="flex items-baseline justify-between gap-3 border-t border-line py-2">
               <span className="min-w-0 break-words text-base text-ink">{e.name}</span>
               <span className="shrink-0 text-sm text-ink2 tabular-nums">
-                {top ? `${top.weight} kg × ${top.reps}` : e.sets ? `${e.sets} sets` : ''}
+                {top ? (Number(top.weight) > 0 ? `${top.weight} kg × ${top.reps}` : `${top.reps} reps`) : e.sets ? `${e.sets} sets` : ''}
               </span>
             </li>
           )

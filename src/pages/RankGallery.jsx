@@ -1,7 +1,7 @@
 // Ranky (/ranks): nahoře TVŮJ rank (odznak, divize, XP do dalšího), pod ním
 // žebřík tierů jako časová osa a úplně dole pravidla, za co se XP dostává.
-// Dosažené tiery mají fajfku, tvůj je rozbalený s divizemi, zamčené mají
-// zámek a zšedlý odznak.
+// Dosažené tiery mají fajfku, tvůj je rozbalený s divizemi (jediné místo,
+// kde jsou divize vidět), zamčené mají zámek a zšedlý odznak.
 //
 // Karta „Your rank" je schválně nízká (odznak vedle textu): dřív měla 450 pt
 // se 150px ilustrací a žebřík, kvůli kterému sem člověk jde, začínal až na
@@ -53,10 +53,13 @@ const XP_SOURCES = [
 
 // Zamčený odznak. Vlastní „dim" silueta odznaku je bílá s 16% krytím, takže
 // na světlém tématu zmizí; zšednutí a ztlumení obalu funguje v obou.
+// Ztlumení je jen mírné (80 %): s 50 % byly tmavé odznaky vyšších tierů na
+// tmavém pozadí skoro neviditelné. Že je tier zamčený, říká hlavně ztráta
+// barvy, zámek u názvu a „Unlocks at…".
 // Filtr je na obalu samotného SVG — žádné fixed okno pod ním není.
 function Emblem({ rank, size, locked = false }) {
   return (
-    <span className={`block shrink-0 ${locked ? 'opacity-50 grayscale' : ''}`}>
+    <span className={`block shrink-0 ${locked ? 'opacity-80 grayscale' : ''}`}>
       <RankBadge rank={rank} size={size} emblemOnly glow={false} />
     </span>
   )
@@ -99,7 +102,10 @@ export default function RankGallery() {
     g.items.push(r)
   }
   const myTierIdx = tiers.findIndex((t) => t.tier === me.tier)
-  const myTier = tiers[myTierIdx]
+  // „Next tier · N XP away" v žebříku jen tehdy, když další rank NENÍ první
+  // divize dalšího tieru. Jinak je to totéž číslo, které už říká horní karta
+  // („N XP to …"), a stálo na obrazovce dvakrát.
+  const nextIsNextTier = Boolean(info.next) && info.next.tier !== me.tier
 
   return (
     <div className="mx-auto max-w-md px-4 pb-6 pt-2">
@@ -120,33 +126,9 @@ export default function RankGallery() {
             <p className="text-sm font-semibold text-ink2">Your rank</p>
             <p className="mt-1 break-words font-num text-4xl font-extrabold uppercase leading-none text-ink">{me.name}</p>
 
-            {myTier.items.length > 1 && (
-              <ol className="mt-3 flex flex-wrap items-center gap-y-1" aria-label="Divisions">
-                {myTier.items.map((r, i) => {
-                  const got = info.totalXp >= r.minXp
-                  const isMe = r.name === me.name
-                  return (
-                    <li key={r.name} className="flex items-center">
-                      {i > 0 && <span className={`h-0.5 w-4 ${got ? 'bg-ink' : 'bg-line'}`} aria-hidden="true" />}
-                      {/* Tvoje divize vyplněná a tučná, dosažená s plným obrysem,
-                          další s tenkým — pozná se i bez barvy. */}
-                      <span
-                        className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm ${
-                          isMe
-                            ? 'bg-ink font-bold text-bg'
-                            : got
-                              ? 'border-2 border-ink font-semibold text-ink'
-                              : 'border border-line text-ink2'
-                        }`}
-                      >
-                        {r.division}
-                        <span className="sr-only">{isMe ? ' (your division)' : got ? ' (reached)' : ' (locked)'}</span>
-                      </span>
-                    </li>
-                  )
-                })}
-              </ol>
-            )}
+            {/* Divize tu nejsou: ukazuje je žebřík níž (odznaky tvého tieru).
+                Dřív byly na obrazovce dvakrát — tady kroužky III–II–I a o pár
+                centimetrů níž tytéž tři jako odznaky. */}
           </div>
         </div>
 
@@ -215,7 +197,7 @@ export default function RankGallery() {
                   {t.items.length > 1 ? ` · ${t.items.length} divisions` : ''}
                 </p>
                 {(isMine || isNext || !reached) && <p className="mt-1 text-sm text-ink2">{tierNote(t)}</p>}
-                {isNext && (
+                {isNext && !nextIsNextTier && (
                   <p className="mt-2 text-sm font-semibold tabular-nums text-ink">
                     Next tier · {xpText(t.items[0].minXp - info.totalXp)} XP away
                   </p>

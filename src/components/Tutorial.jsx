@@ -1,25 +1,30 @@
-// Průvodce appkou — jedna obrazovka se třemi krátkými body, které nový
-// člověk potřebuje jako první: kde začít trénink, jak se zapíše série
-// a kde si postavit split. Zbytek (jednoruční cviky, změna pořadí, ranky)
-// se dá objevit za chodu; šest odstavců před prvním ťuknutím nikdo nečetl
-// a šestý bod na malém telefonu zalezl pod tlačítko.
+// Průvodce appkou — jedna obrazovka, která novému člověku ukáže to jediné,
+// co potřebuje vědět před prvním tréninkem: jak vypadá zápis série. Zbytek
+// (split v Plans, jednoruční cviky, změna pořadí, ranky) se dá objevit za
+// chodu; šest odstavců před prvním ťuknutím nikdo nečetl.
 // Onboarding (váha, cíl) se ptá na data; tohle jen vysvětluje, proto je to
 // zvlášť a jde si to kdykoli pustit znovu z Nastavení.
 //
-// Dřív to bylo šest celoobrazovkových kroků s nakreslenými náhledy obrazovek.
-// Náhledy vypadaly jako skutečné karty a tlačítka, na která nešlo ťuknout,
-// a po každém redesignu zastaraly; šest ťuknutí navíc stálo mezi člověkem
-// a prvním tréninkem. Teď je to seznam, který se dá přelétnout očima
-// a zavřít jedním tlačítkem (to je pořád na obrazovce, takže „přeskočit"
-// není potřeba hledat).
+// Historie: nejdřív šest celoobrazovkových kroků s nakreslenými náhledy
+// obrazovek (zastaraly po každém redesignu a šest ťuknutí stálo mezi člověkem
+// a prvním tréninkem), potom seznam tří vět — ten nechal 60 % obrazovky
+// prázdných a slovy popisoval něco, co je rychlejší vidět. Teď je tu JEDEN
+// náhled, složený ze stejných tříd jako skutečná série (.step-btn, .t-num),
+// takže se s redesignem mění sám, a jedna věta pod ním.
+//
+// Hlavní tlačítko říká další krok, ne „zavřít": kdo ještě necvičil, jde
+// rovnou do prvního tréninku. Při puštění z Nastavení (nebo když už člověk
+// tréninky má) není kam vést, tam je to „Got it".
 //
 // Ukazuje se jednou na účet, a to až PO onboardingu — dvě celoobrazovková
 // okna přes sebe by se prala o z-index i o pozornost. Existující uživatelé ho
 // uvidí jednou po aktualizaci; jinak by se o nových funkcích nedozvěděli.
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { listWorkouts } from '../lib/backend'
 import { TUTORIAL_EVENT, TUTORIAL_KEY } from '../lib/tutorial'
+import { MinusIcon, PlusIcon } from './icons'
 
 const ONBOARD_KEY = 'grind_onboarded_'
 
@@ -31,20 +36,38 @@ function flag(key) {
   }
 }
 
-// Texty popisují, co je na obrazovkách doopravdy (názvy tlačítek sedí
-// s appkou). Když se obrazovka změní, oprav i větu tady.
-// Každý bod: jeden řádek nadpisu a nejvýš jeden řádek textu — všechno se
-// musí vejít na 375×667 s největším písmem bez rolování.
-const STEPS = [
-  { title: 'Start from Home', text: 'Today’s workout opens in one tap.' },
-  { title: 'Log a set in one tap', text: 'Weight and reps are already filled in.' },
-  { title: 'Build your split once', text: 'Set your days and exercises in Plans.' },
-]
+// Příklad v náhledu. Jedna sada čísel na třech místech (váha, opakování,
+// tlačítko), ať je vidět, že tlačítko zapisuje právě to, co je nad ním.
+const DEMO = { weight: 60, reps: 8 }
+
+// Neklikací obraz jedné číslice s kroky — stejné třídy jako Stepper
+// v components/workout/ExerciseCard.jsx, jen bez pole a bez tlačítek.
+function DemoStepper({ value, unit }) {
+  return (
+    <div className="grid grid-cols-[56px_1fr_56px] items-center gap-2">
+      <span className="step-btn">
+        <MinusIcon size={24} />
+      </span>
+      <span className="block min-w-0 text-center">
+        <span className="t-num block text-6xl text-ink">{value}</span>
+        <span className="block text-xs font-semibold text-ink2">{unit}</span>
+      </span>
+      <span className="step-btn">
+        <PlusIcon size={24} />
+      </span>
+    </div>
+  )
+}
 
 export default function Tutorial() {
   const { user } = useAuth()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [, setTick] = useState(0)
+  // { userId, count } — počet tréninků toho, komu se průvodce ukazuje.
+  // Dokud není znát (nebo se dotaz nepovedl), bere se, jako by tréninky byly:
+  // „Got it" jen zavře, kdežto omylem nabídnutý „první trénink" by lhal.
+  const [workouts, setWorkouts] = useState(null)
 
   // Překreslit, když Onboarding skončí nebo Nastavení průvodce pustí znovu.
   useEffect(() => {
@@ -53,22 +76,55 @@ export default function Tutorial() {
     return () => window.removeEventListener(TUTORIAL_EVENT, on)
   }, [])
 
-  if (!user) return null
+  const userId = user?.id
+  const guest = userId === 'guest'
   // Na přihlášení a registraci ne: v lokálním režimu tam už sedí automatický
   // host a průvodce by zakryl formulář, který člověk právě vyplňuje.
-  if (pathname === '/login' || pathname === '/register' || pathname === '/rank-preview') return null
-  const guest = user.id === 'guest'
   // Host onboarding nemá, takže na něj nečekáme.
-  if (!guest && !flag(ONBOARD_KEY + user.id)) return null
-  if (flag(TUTORIAL_KEY + user.id)) return null
+  const visible =
+    Boolean(userId) &&
+    pathname !== '/login' &&
+    pathname !== '/register' &&
+    pathname !== '/rank-preview' &&
+    (guest || flag(ONBOARD_KEY + userId)) &&
+    !flag(TUTORIAL_KEY + userId)
+
+  // Ptáme se, jen když je průvodce vidět — při běžném startu appky žádný
+  // dotaz navíc.
+  useEffect(() => {
+    if (!visible) return
+    let alive = true
+    listWorkouts(userId)
+      .then((res) => {
+        if (alive && Array.isArray(res?.data)) setWorkouts({ userId, count: res.data.length })
+      })
+      .catch(() => {
+        // bez odpovědi zůstane „Got it"
+      })
+    return () => {
+      alive = false
+    }
+  }, [visible, userId])
+
+  if (!visible) return null
+
+  // Znovu puštěný průvodce se pozná podle místa: pouští ho jen Nastavení.
+  const replay = pathname === '/settings'
+  const firstWorkout = !replay && workouts?.userId === userId && workouts.count === 0
 
   function close() {
     try {
-      localStorage.setItem(TUTORIAL_KEY + user.id, '1')
+      localStorage.setItem(TUTORIAL_KEY + userId, '1')
     } catch {
       /* ignore */
     }
     setTick((n) => n + 1)
+  }
+
+  // Stejná cesta jako „+" ve spodní liště (BottomNav): rovnou trénink.
+  function startFirstWorkout() {
+    close()
+    navigate('/workout/active')
   }
 
   return (
@@ -79,28 +135,45 @@ export default function Tutorial() {
       aria-label="How Grind works"
     >
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-md px-4 pb-6 pt-8">
+        <div className="mx-auto max-w-md px-4 pb-4 pt-6">
           <h1 className="screen-title">How Grind works</h1>
-          {/* Bez číslic před body: pořadí tu nic neznamená, byla to ozdoba. */}
-          <ul className="mt-4">
-            {STEPS.map((s) => (
-              <li key={s.title} className="border-t border-line py-3 first:border-t-0">
-                <h2 className="font-semibold text-ink">{s.title}</h2>
-                <p className="text-sm text-ink2">{s.text}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 border-t border-line pt-3 text-sm text-ink2">Reopen this guide in Settings.</p>
+
+          {/* Obraz zápisu série. Pro čtečku skrytý (všechno říká věta pod
+              ním) a bez reakce na dotyk, ať se nikdo nesnaží ťukat na kroky.
+              „Tlačítko" dole má tvar hlavního tlačítka, ale ne jeho barvu:
+              akcent smí mít na obrazovce jen to skutečné, na které se dá
+              ťuknout. */}
+          <div aria-hidden="true" className="pointer-events-none mt-4 select-none space-y-3 rounded-xl bg-raised p-3">
+            <DemoStepper value={DEMO.weight} unit="kg" />
+            <DemoStepper value={DEMO.reps} unit="reps" />
+            <div className="flex min-h-[56px] items-center justify-center rounded-xl border border-line bg-card px-4 text-center font-bold tabular-nums text-ink">
+              Log set · {DEMO.weight} kg × {DEMO.reps}
+            </div>
+          </div>
+
+          <p className="mt-4 text-base text-ink">Weight and reps come filled in. One tap logs the set.</p>
+          {!replay && <p className="mt-2 text-sm text-ink2">Reopen this guide in Settings.</p>}
         </div>
       </div>
 
-      {/* Tlačítko je přilepené dole a vidět hned, bez rolování: kdo číst
-          nechce, zavře průvodce jedním ťuknutím. */}
+      {/* Tlačítka jsou přilepená dole a vidět hned, bez rolování: kdo číst
+          nechce, je jedním ťuknutím pryč. */}
       <div className="border-t border-line bg-bg px-4 py-3">
         <div className="mx-auto max-w-md">
-          <button onClick={close} className="btn-primary w-full">
-            Close guide
-          </button>
+          {firstWorkout ? (
+            <>
+              <button type="button" onClick={startFirstWorkout} className="btn-primary w-full">
+                Start first workout
+              </button>
+              <button type="button" onClick={close} className="btn-text mt-1 w-full">
+                Not now
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={close} className="btn-primary w-full">
+              Got it
+            </button>
+          )}
         </div>
       </div>
     </div>

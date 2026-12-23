@@ -192,10 +192,12 @@ export default function Dashboard() {
             <div className="min-w-0 flex-1">
               <p className="text-sm text-ink2">Active split</p>
               <h2 className="sec-title flex items-center gap-2">
-                {/* Barva splitu jako tečka — poznávací znak, ne výzdoba. */}
+                {/* Barva splitu jako čtvereček-vzorek, ne kulatá tečka: tu má
+                    na Úvodu popisek „Next up" a kolečko v barvě akcentu tady
+                    vypadalo jako tentýž znak „tohle je na řadě". */}
                 <span
                   aria-hidden="true"
-                  className="h-3 w-3 shrink-0 rounded-full"
+                  className="h-3 w-3 shrink-0 rounded-[4px]"
                   style={{ background: routineTint(active.accent, 1) }}
                 />
                 <span className="min-w-0 break-words">{active.name}</span>
@@ -248,7 +250,9 @@ export default function Dashboard() {
       )}
 
       {/* Sekundární cesta — prázdný trénink pro toho, kdo chce vlastní výběr. */}
-      <button onClick={() => navigate('/workout/new')} className="btn-secondary mt-3 w-full">
+      {/* Jen text, stejně jako na Úvodu: tři stejná šedá tlačítka pod sebou
+          (Edit split, tohle, Create a split) neříkala, které je důležitější. */}
+      <button onClick={() => navigate('/workout/new')} className="btn-text mt-2 w-full">
         Start an empty workout
       </button>
 
@@ -275,9 +279,10 @@ export default function Dashboard() {
               const exCount = s.days.reduce((n, d) => n + (d.exercises?.length || 0), 0)
               return (
                 <div key={s.id} className="row">
+                  {/* Stejný čtvereček jako u nadpisu aktivního splitu. */}
                   <span
                     aria-hidden="true"
-                    className="h-3 w-3 shrink-0 rounded-full"
+                    className="h-3 w-3 shrink-0 rounded-[4px]"
                     style={{ background: routineTint(s.accent, 1) }}
                   />
                   <div className="min-w-0 flex-1">
@@ -355,29 +360,37 @@ export default function Dashboard() {
 
 // Jeden den splitu nebo rutina: celý řádek je tlačítko, které trénink rovnou
 // spustí. Ukazuje, co je uvnitř (počet a první cviky), aby se to nemuselo
-// otevírat. Den na řadě nese nápis „Next up" a plné tlačítko — poznat ho jde
-// i bez barev.
+// otevírat. Den na řadě nese nápis „Next up" a plné, vyšší tlačítko — poznat
+// ho jde i bez barev.
 function StartRow({ routine, isNext, onStart }) {
   const count = routine.exercises.length
   return (
     <button onClick={onStart} className="row" aria-label={`Start ${routine.name}${isNext ? ', next up' : ''}`}>
       <span className="min-w-0 flex-1">
-        {isNext && <span className="block text-sm font-bold text-ink">Next up</span>}
+        {/* Tichý popisek jako na Úvodu; váhu nese název dne a tlačítko. */}
+        {isNext && <span className="mb-1 block text-sm text-ink2">Next up</span>}
         <span className="block break-words font-num text-2xl font-extrabold uppercase leading-none text-ink">
           {routine.name}
         </span>
-        <span className="mt-1 block text-pretty break-words text-sm text-ink2">
+        {/* Nejvýš dva řádky: s velkým písmem měl souhrn pět řádků a den na
+            řadě vytlačil ostatní pod ohyb. Je to jen ochutnávka — celé názvy
+            cviků jsou v editoru a v tréninku, tam se neořezávají. */}
+        <span className="mt-1 line-clamp-2 text-pretty break-words text-sm text-ink2">
           <span className="whitespace-nowrap">{plural(count, 'exercise')}</span>
           {count ? ` · ${exerciseSummary(routine.exercises)}` : ''}
         </span>
         {/* Poznámka dne (třeba „pauzy 3 min") patří k tomu, co je uvnitř. */}
         {routine.note && <span className="mt-1 block break-words text-sm text-ink2">{routine.note}</span>}
       </span>
+      {/* Den na řadě je hlavní akce obrazovky, proto .btn-primary (56 pt
+          a vroubkování); ostatní dny zůstávají nižší a obrysové. */}
       <span
         aria-hidden="true"
-        className={`flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-sm font-bold ${
-          isNext ? 'bg-accent text-onAccent' : 'border border-line bg-raised text-ink'
-        }`}
+        className={
+          isNext
+            ? 'btn-primary shrink-0 gap-1 whitespace-nowrap px-4'
+            : 'flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-line bg-raised px-3 text-sm font-bold text-ink'
+        }
       >
         <PlayIcon size={16} /> Start
       </span>

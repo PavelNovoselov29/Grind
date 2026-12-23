@@ -1,26 +1,36 @@
 [
  {
-  "name": "onboarding-dark",
+  "name": "tutorial-dark",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "onboarding-filled-light",
+  "name": "tutorial-fresh-guest",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "onboarding-invalid-small-large",
+  "name": "tutorial-light-small-large",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "onboarding-error-small-large",
+  "name": "tutorial-small-dark-large",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "onboarding-error-light",
+  "name": "tutorial-replay-settings",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "tutorial-has-workouts-light",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "tutorial-start-click",
   "overflowX": 0,
   "errors": []
  }

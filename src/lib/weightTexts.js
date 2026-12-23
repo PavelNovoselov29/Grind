@@ -59,6 +59,13 @@ export const formatDayShort = (key) => formatDay(key, { month: 'short', day: 'nu
 export const formatDayWeekday = (key) => formatDay(key, { weekday: 'short', month: 'short', day: 'numeric' }) // Tue, Dec 22
 export const formatDayYear = (key) => formatDay(key, { month: 'short', day: 'numeric', year: 'numeric' }) // Dec 22, 2026
 export const formatDayFull = (key) => formatDay(key, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) // Tue, Dec 22, 2026
+// Vybraný den v listu zápisu: „Wed, Dec 23", v jiném roce i s rokem.
+// Systémové pole data by ho napsalo podle jazyka telefonu („23.12.2026"),
+// i když je appka anglicky.
+export function formatDayPicked(key, today) {
+  if (dayNumber(key) === null) return DATE_EMPTY
+  return String(key).slice(0, 4) === String(today).slice(0, 4) ? formatDayWeekday(key) : formatDayFull(key)
+}
 // Popisek osy u dlouhých období: „Dec ’26". Rok dvojciferně a s apostrofem,
 // aby se „Dec 26" nepletlo s 26. prosincem.
 export function formatMonthYear(key) {
@@ -193,6 +200,7 @@ export const SHEET_ADD_TITLE = 'Log weight'
 export const SHEET_EDIT_TITLE = 'Edit weight'
 export const FIELD_WEIGHT = 'Weight'
 export const FIELD_DATE = 'Date'
+export const DATE_EMPTY = 'Pick a date'
 export const STEP_DOWN = `Decrease by ${WEIGHT_STEP_KG} kg`
 export const STEP_UP = `Increase by ${WEIGHT_STEP_KG} kg`
 export const SAVE = 'Save weight'

@@ -401,6 +401,44 @@
     "(()=>{const el=document.querySelector('#login-password');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'hunter22');el.dispatchEvent(new Event('input',{bubbles:true}))})()",
     "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Show')).click()"
    ]
+  },
+  {
+   "name": "tutorial-replay-settings",
+   "path": "/settings",
+   "seed": "empty",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Show how Grind works')).click()"
+   ]
+  },
+  {
+   "name": "tutorial-has-workouts-light",
+   "path": "/",
+   "theme": "chalk",
+   "storage": {
+    "grind_tutorial_u_nightseed0001": ""
+   }
+  },
+  {
+   "name": "tutorial-start-click",
+   "path": "/",
+   "seed": "empty",
+   "storage": {
+    "grind_tutorial_u_nightseed0001": ""
+   },
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start first workout').click()"
+   ]
+  },
+  {
+   "name": "profile-light-small-large",
+   "path": "/profile",
+   "full": true,
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "actions": [
+    "document.documentElement.style.fontSize='23px'"
+   ]
   }
  ]
 }

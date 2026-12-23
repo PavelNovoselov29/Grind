@@ -176,7 +176,7 @@ export function buildReview(current, history = []) {
     if (i.rir !== null && i.rir >= 2) {
       watch.push({
         name: i.name,
-        text: `${i.rir.toFixed(1)} reps left in the tank on average — the plan calls for taking sets to failure.`,
+        text: `${String(Math.round(i.rir * 10) / 10)} reps left in the tank on average — the plan calls for taking sets to failure.`,
       })
     }
     // Spadl objem u cviku (méně sérií / lehčí váhy).

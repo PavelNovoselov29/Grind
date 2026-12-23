@@ -421,18 +421,18 @@ function StatusBlock({ analysis }) {
     body = (
       <>
         {/* Čtečka dostane rozsah jednou větou; rozdělení na části je jen pro oko.
-            Části stojí pod sebou (slovo, číslo, jednotka): na jednom řádku se
-            při velkém písmu rozpadly — „about" viselo vlevo u účaří a jednotka
-            spadla sama na další řádek. Takhle vypadá blok stejně při každém písmu. */}
-        <p className="mt-2" aria-label={rangeText(analysis.range)}>
-          <span aria-hidden="true" className="block text-sm text-ink2">
+            Slovo, číslo a jednotka sedí na jednom účaří, když se vejdou —
+            pod sebou to byly tři řádky tří stylů a závěr se četl po kouskách.
+            Když se nevejdou (úzký telefon s velkým písmem), zalomí se po
+            celých částech: nejdřív odskočí slovo nad číslo, až potom jednotka
+            pod něj. Samotné číslo se nezalomí nikdy. */}
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2" aria-label={rangeText(analysis.range)}>
+          <span aria-hidden="true" className="text-sm text-ink2">
             {parts.prefix}
           </span>
-          <span aria-hidden="true" className="t-num block whitespace-nowrap text-6xl leading-none text-ink">
-            {parts.figure}
-          </span>
-          <span aria-hidden="true" className="mt-1 block text-sm text-ink2">
-            {parts.unit}
+          <span aria-hidden="true" className="flex flex-wrap items-baseline gap-x-2">
+            <span className="t-num whitespace-nowrap text-6xl leading-none text-ink">{parts.figure}</span>
+            <span className="whitespace-nowrap text-sm text-ink2">{parts.unit}</span>
           </span>
         </p>
         <p className="mt-3 text-base text-ink">{HINT_TEXTS[analysis.hint]}</p>
@@ -496,7 +496,10 @@ function HistoryRow({ row, today, disabled, onOpen }) {
             <span className="block text-sm tabular-nums text-ink2">{trendLabel(row.trend)}</span>
           )}
         </span>
-        <span className="t-num shrink-0 whitespace-nowrap text-2xl text-ink">{weightText}</span>
+        {/* Běžné tučné písmo, ne velká úzká číslice: ta patří aktuální
+            hodnotě u nadpisu Trend. Dřív byla čísla v historii výraznější
+            než ona a čtrnáct jich pod sebou přebilo všechno ostatní. */}
+        <span className="shrink-0 whitespace-nowrap text-base font-bold tabular-nums text-ink">{weightText}</span>
         {unreadable ? (
           <TrashIcon size={18} className="shrink-0 text-ink2" aria-hidden="true" />
         ) : (

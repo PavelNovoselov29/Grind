@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { getWorkout, listWorkouts, renameWorkout, deleteWorkout } from '../lib/backend'
 import ConfirmSheet from '../components/ConfirmSheet'
 import SessionReview from '../components/SessionReview'
+import { VERDICT } from '../lib/verdict'
 import { buildReview } from '../lib/sessionReview'
 import { ChevronLeft, ChevronRight, PencilIcon } from '../components/icons'
 import { formatDay, formatDuration, formatTime, trimNum } from '../lib/progressSummary'
@@ -172,7 +173,7 @@ export default function WorkoutDetail() {
       {/* Rozbor je hotová komponenta s vlastní kartou — bez dalšího obalu. */}
       {review && (
         <div className="mt-6">
-          <SessionReview review={review} />
+          <SessionReview review={review} showItems={false} />
         </div>
       )}
 
@@ -187,6 +188,10 @@ export default function WorkoutDetail() {
         // u všech sérií — jinak jde o cvik se zátěží a 0 je skutečná hodnota.
         const bodyweightOnly = ex.sets.length > 0 && ex.sets.every((s) => !(Number(s.weight) > 0))
         let n = 0 // číslo pracovní série (rozcvičky se nepočítají)
+        // Směr proti minulému tréninku patří k nadpisu cviku: dřív stál
+        // v samostatném seznamu nad tabulkami a cviky se vypisovaly dvakrát.
+        const item = review?.items?.find((it) => it.name === ex.name)
+        const verdict = item && item.verdict !== 'new' ? VERDICT[item.verdict] : null
         return (
           <section key={i} className="mt-8">
             <button
@@ -195,6 +200,7 @@ export default function WorkoutDetail() {
               aria-label={`${ex.name}: open exercise progress`}
             >
               <h2 className="sec-title min-w-0 flex-1 break-words">{ex.name}</h2>
+              {verdict && <span className={`shrink-0 whitespace-nowrap text-sm font-semibold ${verdict.cls}`}>{verdict.label}</span>}
               {top > 0 && <span className="shrink-0 whitespace-nowrap text-sm text-ink2 tabular-nums">top {trimNum(top, 2)} kg</span>}
               <ChevronRight size={18} className="shrink-0 text-ink3" />
             </button>
@@ -202,7 +208,9 @@ export default function WorkoutDetail() {
             {ex.sets.length > 0 && (
               <table className="mt-1 w-full table-fixed border-collapse tabular-nums">
                 <caption className="sr-only">Sets of {ex.name}</caption>
-                <thead>
+                {/* Hlavička sloupců je vidět jen u první tabulky; u dalších
+                    zůstává pro čtečku. Pětkrát pod sebou to byl jen šum. */}
+                <thead className={i > 0 ? 'sr-only' : undefined}>
                   <tr className="text-left text-xs text-ink2">
                     <th scope="col" className="w-1/4 py-2 font-medium">Set</th>
                     <th scope="col" className="py-2 text-right font-medium">kg</th>
@@ -215,7 +223,7 @@ export default function WorkoutDetail() {
                     if (!s.is_warmup) n++
                     return (
                       <tr key={j} className={`border-t border-line ${s.is_warmup ? 'text-ink2' : 'text-ink'}`}>
-                        <th scope="row" className="py-2 text-left text-sm font-medium text-ink2">
+                        <th scope="row" className="w-1/4 py-2 text-left text-sm font-medium text-ink2">
                           {s.is_warmup ? 'Warm-up' : n}
                           {s.side ? ` ${s.side}` : ''}
                         </th>

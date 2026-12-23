@@ -14,6 +14,7 @@ import {
   FIELD_DATE,
   FIELD_WEIGHT,
   formatDayFull,
+  formatDayPicked,
   formatKgInput,
   INPUT_ERRORS,
   SAVE,
@@ -26,7 +27,7 @@ import {
   UPDATE,
   WAKING,
 } from '../lib/weightTexts'
-import { MinusIcon, PlusIcon } from './icons'
+import { ChevronDown, MinusIcon, PlusIcon } from './icons'
 
 const INPUT_MAX_CHARS = 7 // „300.00" + rezerva; delší text váha být nemůže
 const STEPS_PER_KG = Math.round(1 / WEIGHT_STEP_KG) // zaokrouhlení po kroku (0.1 + 0.2 není 0.3)
@@ -210,15 +211,38 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
             <label htmlFor="weight-entry-date" className="mt-6 block text-sm font-semibold text-ink2">
               {FIELD_DATE}
             </label>
-            <input
-              id="weight-entry-date"
-              type="date"
-              value={date}
-              max={today}
-              disabled={saving}
-              onChange={(e) => changeDate(e.target.value)}
-              className="input mt-1"
-            />
+            {/* Systémové pole data píše den podle jazyka telefonu („23.12.2026"),
+                appka je ale anglicky. Pole proto zůstává (výběr dne i strop
+                „max" dělá dál systém), jen je průhledné a leží přes náš text
+                ve formátu appky. Ťuknutí kamkoli do řádku tak padne na
+                skutečné pole a otevře systémový výběr. */}
+            <div
+              className={`input relative mt-1 flex items-center justify-between gap-3 focus-within:border-ink ${saving ? 'opacity-[0.45]' : ''}`}
+            >
+              <span aria-hidden="true" className="min-w-0 break-words py-2 tabular-nums">
+                {formatDayPicked(date, today)}
+              </span>
+              <ChevronDown size={18} className="shrink-0 text-ink2" aria-hidden="true" />
+              <input
+                id="weight-entry-date"
+                type="date"
+                value={date}
+                max={today}
+                disabled={saving}
+                onChange={(e) => changeDate(e.target.value)}
+                // Na počítači otevírá výběr jen ikonka kalendáře uvnitř pole,
+                // a ta je průhledná — proto ho otevřeme sami. Kde showPicker
+                // není (starší iOS), otevře výběr samo ťuknutí na pole.
+                onClick={(e) => {
+                  try {
+                    e.currentTarget.showPicker?.()
+                  } catch {
+                    // výběr už je otevřený nebo ho prohlížeč nedovolil — nevadí
+                  }
+                }}
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              />
+            </div>
             {existing && <p className="mt-2 text-sm text-ink2">{alreadyLogged(existing.weight)}</p>}
           </>
         )}

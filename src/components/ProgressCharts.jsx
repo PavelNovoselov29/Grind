@@ -277,7 +277,7 @@ export default function ProgressCharts() {
   const totalXp = workouts.reduce((s, w) => s + (Number(w.xp_earned) || 0), 0)
   // Tuny až od tisíce kil — „0 t lifted" po prvním tréninku by znělo jako výsměch.
   const lifted =
-    totalVolume >= 1000 ? `${trimNum(totalVolume / 1000, totalVolume >= 100000 ? 0 : 1)} t` : `${Math.round(totalVolume)} kg`
+    totalVolume >= 1000 ? `${totalVolume >= 100000 ? Math.round(totalVolume / 1000).toLocaleString('en') : trimNum(totalVolume / 1000, 1)} t` : `${Math.round(totalVolume)} kg`
 
   return (
     <div className="space-y-8">

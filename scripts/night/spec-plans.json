@@ -195,7 +195,7 @@
    "path": "/split/s_seed1",
    "full": true,
    "actions": [
-    "document.querySelectorAll('button.row[aria-expanded]')[1].click()"
+    "document.querySelectorAll('button.row[aria-expanded]:not([aria-controls])')[0].click()"
    ]
   },
   {
@@ -204,7 +204,7 @@
    "theme": "chalk",
    "full": true,
    "actions": [
-    "document.querySelectorAll('button.row[aria-expanded]')[1].click()"
+    "document.querySelectorAll('button.row[aria-expanded]:not([aria-controls])')[0].click()"
    ]
   },
   {
@@ -215,14 +215,14 @@
    "full": true,
    "actions": [
     "document.documentElement.style.fontSize='23px'",
-    "document.querySelectorAll('button.row[aria-expanded]')[1].click()"
+    "document.querySelectorAll('button.row[aria-expanded]:not([aria-controls])')[0].click()"
    ]
   },
   {
    "name": "split-day-menu",
    "path": "/split/s_seed1",
    "actions": [
-    "document.querySelectorAll('button.row[aria-expanded]')[1].click()",
+    "document.querySelectorAll('button.row[aria-expanded]:not([aria-controls])')[0].click()",
     "document.querySelector('[aria-label^=\"Move or remove\"]').click()"
    ]
   },
@@ -338,7 +338,7 @@
    "full": true,
    "fontScale": 1.35,
    "actions": [
-    "document.querySelectorAll('button.row[aria-expanded]')[1].click()"
+    "document.querySelectorAll('button.row[aria-expanded]:not([aria-controls])')[0].click()"
    ]
   },
   {
@@ -347,7 +347,7 @@
    "w": 375,
    "h": 667,
    "actions": [
-    "document.querySelectorAll('button.row[aria-expanded]')[1].click()",
+    "document.querySelectorAll('button.row[aria-expanded]:not([aria-controls])')[0].click()",
     "document.querySelector('[aria-label^=\"More actions for\"]').click()"
    ]
   },
@@ -374,8 +374,40 @@
    "w": 375,
    "h": 667,
    "actions": [
-    "document.querySelector('[aria-label=\"Color 4 of 8\"]').click()",
-    "document.querySelector('[aria-controls=split-icon-grid]').click()"
+    "document.querySelector('[aria-controls=split-color-grid]').click()",
+    "document.querySelector('[aria-label=\"Color: Amber\"]').click()"
+   ]
+  },
+  {
+   "name": "split-color-open",
+   "path": "/split/s_seed1",
+   "actions": [
+    "document.querySelector('[aria-controls=split-color-grid]').click()"
+   ]
+  },
+  {
+   "name": "split-color-open-light-small-large",
+   "path": "/split/s_seed1",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35,
+   "actions": [
+    "document.querySelector('[aria-controls=split-color-grid]').click()"
+   ]
+  },
+  {
+   "name": "split-ex-menu-unilateral-light",
+   "path": "/split/s_seed1",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "actions": [
+    "document.querySelectorAll('button.row[aria-expanded]:not([aria-controls])')[0].click()",
+    "document.querySelector('[aria-label^=\"More actions for\"]').click()",
+    "[...document.querySelectorAll('.sheet button')].find(b=>b.textContent.includes('one side')).click()",
+    "document.querySelector('[aria-label^=\"More actions for\"]').click()"
    ]
   }
  ]

@@ -1,31 +1,31 @@
 [
  {
-  "name": "overlay-d",
+  "name": "ranks-d",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "overlay-d-small-big",
+  "name": "ranks-d-small-big",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "overlay-l",
+  "name": "ranks-d-empty",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "overlay-l-small-big",
+  "name": "ranks-l",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "overlay-motion-mid",
+  "name": "ranks-l-small-big",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "overlay-motion-end",
+  "name": "ranks-l-empty",
   "overflowX": 0,
   "errors": []
  }

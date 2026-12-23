@@ -932,7 +932,7 @@ export default function ActiveWorkout() {
         {review && (
           <section className="mt-8">
             {/* Přírůstky jsou vypsané výš — tady by se jen opakovaly. */}
-            <SessionReview review={review} showAdded={false} />
+            <SessionReview review={review} showAdded={false} summary />
           </section>
         )}
 
@@ -942,7 +942,7 @@ export default function ActiveWorkout() {
           <div className="mt-2 flex items-center gap-3">
             {rankAfterInfo && <RankBadge rank={rankAfterInfo.current} size={40} emblemOnly glow={false} />}
             <p className="min-w-0 flex-1">
-              <span className="t-num text-3xl text-gold">+{xpShown} XP</span>
+              <span className="text-lg font-bold tabular-nums text-ink">+{xpShown} XP</span>
               {rankAfterInfo && <span className="block text-sm text-ink2">{rankAfterInfo.current.name}</span>}
             </p>
           </div>

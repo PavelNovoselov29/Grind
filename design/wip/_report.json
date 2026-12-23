@@ -1,26 +1,21 @@
 [
  {
-  "name": "aw2-dark",
+  "name": "huge-home",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "aw2-light-small",
+  "name": "huge-history",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "aw2-big-small",
+  "name": "huge-stats",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "aw2-menu",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "aw2-empty-reps",
+  "name": "huge-workout",
   "overflowX": 0,
   "errors": []
  }

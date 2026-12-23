@@ -205,7 +205,7 @@ export function RankStrip({ info, onSetup, onOpen }) {
   // Bez onOpen není co rozbalit — pak to nesmí vypadat ani se hlásit jako tlačítko.
   if (!onOpen) return <div className={rowCls}>{body}</div>
   return (
-    <button type="button" onClick={onOpen} className={`${rowCls} bg-raised active:bg-line`}>
+    <button type="button" onClick={onOpen} className={`${rowCls} active:bg-raised`}>
       {body}
       <ChevronRight size={18} className="shrink-0 rotate-90 text-ink2" role="img" aria-label="Show all ranks" />
     </button>

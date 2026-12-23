@@ -138,7 +138,7 @@
    },
    "full": true,
    "actions": [
-    "[...document.querySelectorAll('.chip')].find(b=>b.textContent.trim()==='1M').click()"
+    "[...document.querySelectorAll('[aria-label=\"Chart period\"] button')].find(b=>b.textContent.trim()==='1M').click()"
    ]
   },
   {
@@ -209,7 +209,7 @@
    "full": true,
    "maxH": 1700,
    "actions": [
-    "[...document.querySelectorAll('.chip')].find(b=>b.textContent.trim()==='All').click()"
+    "[...document.querySelectorAll('[aria-label=\"Chart period\"] button')].find(b=>b.textContent.trim()==='All').click()"
    ]
   },
   {
@@ -218,7 +218,7 @@
    "name": "w-1y",
    "path": "/weight",
    "actions": [
-    "[...document.querySelectorAll('.chip')].find(b=>b.textContent.trim()==='1Y').click()"
+    "[...document.querySelectorAll('[aria-label=\"Chart period\"] button')].find(b=>b.textContent.trim()==='1Y').click()"
    ]
   },
   {

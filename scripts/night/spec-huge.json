@@ -1,0 +1,6 @@
+{"base":"http://localhost:5174","shots":[
+ {"name":"huge-home","path":"/","seed":"huge","wait":1200},
+ {"name":"huge-history","path":"/history","seed":"huge","wait":1200},
+ {"name":"huge-stats","path":"/stats","seed":"huge","wait":1500},
+ {"name":"huge-workout","path":"/workout/active","seed":"huge","wait":1500}
+]}

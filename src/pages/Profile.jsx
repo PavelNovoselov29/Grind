@@ -1,5 +1,5 @@
-// Profil — kdo jsem (jméno, rank, XP) a rozcestník na věci mimo trénink
-// (ranky, výživa, nastavení). Odhlášení a zrušení účtu jsou na konci
+// Profil — kdo jsem (jméno, rank, XP, série) a rozcestník na věci mimo
+// trénink (ranky, váha, plány, výživa, nastavení). Odhlášení a zrušení účtu jsou na konci
 // Nastavení: červené tlačítko „Delete account" tu dřív sedělo těsně nad
 // spodní lištou, v zóně palce, a bylo nejvýraznější věcí na obrazovce.
 // Dřív tu byl rank třikrát (velký odznak, pruh, dlaždice „Total XP") a pod
@@ -12,6 +12,8 @@ import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
 import { ChevronRight } from '../components/icons'
+
+const dayCount = (n) => `${n} ${n === 1 ? 'day' : 'days'}`
 
 export default function Profile() {
   const { user, logout } = useAuth()
@@ -105,20 +107,48 @@ export default function Profile() {
         <p className="mt-2 text-sm text-ink2 tabular-nums">
           {next ? `${xpToNext.toLocaleString('en')} XP to ${next.name}` : 'Top rank reached'}
         </p>
-        {/* Série jednou větou. Dřív to byla dvě čísla velkým číselným písmem,
-            větší než cokoli užitečného na obrazovce; série je tu doplněk
-            k ranku, ne hlavní údaj. */}
-        <p className="mt-1 text-sm text-ink2 tabular-nums">
-          {streak > 0 ? `${streak}-day streak` : 'No active streak'}
-          {longest > 0 ? ` · best ${longest}` : ''}
-        </p>
       </section>
+
+      {/* Série zvlášť, jako číslo s popiskem. Dřív stála šedou větou hned pod
+          „N XP to …" — dva stejně vypadající řádky o různých věcech splývaly.
+          Číslo je tučné základním písmem (jako název ranku), ne obří číslice:
+          série je doplněk, ne hlavní údaj obrazovky. */}
+      <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4" aria-label="Streak">
+        <div>
+          <dt className="text-sm text-ink2">Current streak</dt>
+          <dd className="text-xl font-bold tabular-nums text-ink">{dayCount(streak)}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-ink2">Best streak</dt>
+          <dd className="text-xl font-bold tabular-nums text-ink">{dayCount(longest)}</dd>
+        </div>
+      </dl>
 
       <nav className="mt-6 border-t border-line" aria-label="More">
         <button onClick={() => navigate('/ranks')} className="row">
           <span className="min-w-0 flex-1">
             <span className="block font-semibold text-ink">Ranks</span>
             <span className="block text-sm text-ink2">All tiers and how XP is earned</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-ink3" />
+        </button>
+        {/* Váha a plány mají vstup i na úvodní obrazovce; tady jsou proto, že
+            profil je rozcestník „všechno ostatní" a se třemi řádky zůstávala
+            víc než půlka obrazovky prázdná. Podtitul váhy ukazuje poslední
+            zapsanou váhu z profilu, když nějaká je. */}
+        <button onClick={() => navigate('/weight')} className="row">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">Body weight</span>
+            <span className="block text-sm text-ink2 tabular-nums">
+              {Number(profile.bodyweight) > 0 ? `${Number(profile.bodyweight)} kg · trend and weigh-ins` : 'Trend and weigh-ins'}
+            </span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-ink3" />
+        </button>
+        <button onClick={() => navigate('/dashboard')} className="row">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">Plans</span>
+            <span className="block text-sm text-ink2">Your split and workout days</span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-ink3" />
         </button>
