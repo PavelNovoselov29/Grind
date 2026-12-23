@@ -1,0 +1,103 @@
+{
+ "base": "http://localhost:5174",
+ "shots": [
+  {
+   "name": "t-lead-workout",
+   "path": "/workout/active",
+   "seed": "mid",
+   "theme": "lead",
+   "wait": 1500
+  },
+  {
+   "name": "t-lead-home",
+   "path": "/",
+   "seed": "year",
+   "theme": "lead",
+   "wait": 1200
+  },
+  {
+   "name": "t-midnight-workout",
+   "path": "/workout/active",
+   "seed": "mid",
+   "theme": "midnight",
+   "wait": 1500
+  },
+  {
+   "name": "t-midnight-home",
+   "path": "/",
+   "seed": "year",
+   "theme": "midnight",
+   "wait": 1200
+  },
+  {
+   "name": "t-green-workout",
+   "path": "/workout/active",
+   "seed": "mid",
+   "theme": "green",
+   "wait": 1500
+  },
+  {
+   "name": "t-green-home",
+   "path": "/",
+   "seed": "year",
+   "theme": "green",
+   "wait": 1200
+  },
+  {
+   "name": "t-purple-workout",
+   "path": "/workout/active",
+   "seed": "mid",
+   "theme": "purple",
+   "wait": 1500
+  },
+  {
+   "name": "t-purple-home",
+   "path": "/",
+   "seed": "year",
+   "theme": "purple",
+   "wait": 1200
+  },
+  {
+   "name": "t-orange-workout",
+   "path": "/workout/active",
+   "seed": "mid",
+   "theme": "orange",
+   "wait": 1500
+  },
+  {
+   "name": "t-orange-home",
+   "path": "/",
+   "seed": "year",
+   "theme": "orange",
+   "wait": 1200
+  },
+  {
+   "name": "t-cyan-workout",
+   "path": "/workout/active",
+   "seed": "mid",
+   "theme": "cyan",
+   "wait": 1500
+  },
+  {
+   "name": "t-cyan-home",
+   "path": "/",
+   "seed": "year",
+   "theme": "cyan",
+   "wait": 1200
+  },
+  {
+   "name": "t-neon-workout",
+   "path": "/workout/active",
+   "seed": "mid",
+   "theme": "neon",
+   "wait": 1500
+  },
+  {
+   "name": "t-neon-home",
+   "path": "/",
+   "seed": "year",
+   "theme": "neon",
+   "wait": 1200
+  }
+ ]
+}
