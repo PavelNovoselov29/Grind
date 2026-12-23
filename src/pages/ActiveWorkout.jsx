@@ -852,7 +852,8 @@ export default function ActiveWorkout() {
           ? `Same volume as your last ${name}.`
           : `${Math.abs(Math.round(d))}% ${d > 0 ? 'more' : 'less'} volume than your last ${name}.`
     } else if (review && !review.comparedSameName) {
-      compare = `First ${name} on record. These are the numbers to beat.`
+      // Výchozí název „Workout" uprostřed věty s velkým W vypadal jako chyba.
+      compare = `First ${name === 'Workout' ? 'workout' : name} on record. These are the numbers to beat.`
     }
 
     return (
@@ -862,7 +863,7 @@ export default function ActiveWorkout() {
 
         <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-line py-4">
           {[
-            [done?.minutes != null ? String(done.minutes) : '–', 'minutes'],
+            [done?.minutes != null ? String(done.minutes) : '–', done?.minutes === 1 ? 'minute' : 'minutes'],
             [volume.toLocaleString('en'), 'kg lifted'],
             [done?.sets != null ? String(done.sets) : '–', done?.sets === 1 ? 'set' : 'sets'],
           ].map(([value, label]) => (
@@ -892,6 +893,10 @@ export default function ActiveWorkout() {
                   <TrophyIcon size={20} />
                   <span>
                     {result.prCount} personal {result.prCount === 1 ? 'record' : 'records'} today
+                    {/* Rekord se měří proti historickému maximu, řádky níž
+                        proti minulému tréninku — bez téhle věty si „record"
+                        a „Same" vedle sebe odporovaly. */}
+                    <span className="block text-sm font-normal text-ink2">Measured against your all-time best, not only last time.</span>
                   </span>
                 </p>
               )}
@@ -1363,7 +1368,7 @@ export default function ActiveWorkout() {
                 disabled={!canLog(curEff)}
                 className="btn-primary w-full tabular-nums"
               >
-                {canLog(curEff) ? `Log set · ${curEff.weight || 0} kg × ${curEff.reps}` : 'Enter reps to log this set'}
+                {canLog(curEff) ? `Log set · ${Number(curEff.weight) > 0 ? `${curEff.weight} kg × ${curEff.reps}` : `${curEff.reps} reps`}` : 'Enter reps to log this set'}
               </button>
             )}
           </div>
@@ -1393,7 +1398,7 @@ export default function ActiveWorkout() {
           title="Delete this set?"
           note={(() => {
             const s = exercises[askDeleteSet.i]?.sets[askDeleteSet.j]
-            const what = s ? `${s.weight || 0} kg × ${s.reps || 0}` : 'This set'
+            const what = s ? (Number(s.weight) > 0 ? `${s.weight} kg × ${s.reps || 0}` : `${s.reps || 0} reps`) : 'This set'
             return `${what} in ${exercises[askDeleteSet.i]?.name ?? 'this exercise'} will be removed from this workout.`
           })()}
           confirmLabel="Delete set"

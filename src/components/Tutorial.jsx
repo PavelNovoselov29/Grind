@@ -144,6 +144,7 @@ export default function Tutorial() {
               akcent smí mít na obrazovce jen to skutečné, na které se dá
               ťuknout. */}
           <div aria-hidden="true" className="pointer-events-none mt-4 select-none space-y-3 rounded-xl bg-raised p-3">
+            <p className="text-xs font-semibold text-ink2">Example</p>
             <DemoStepper value={DEMO.weight} unit="kg" />
             <DemoStepper value={DEMO.reps} unit="reps" />
             <div className="flex min-h-[56px] items-center justify-center rounded-xl border border-line bg-card px-4 text-center font-bold tabular-nums text-ink">

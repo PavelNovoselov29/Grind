@@ -118,13 +118,16 @@ export default function RankGallery() {
 
       {/* TVŮJ RANK */}
       <section className="card mt-4" aria-label="Your rank">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <span className="shrink-0" aria-hidden="true">
-            <Emblem rank={me} size={112} />
+            <Emblem rank={me} size={96} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink2">Your rank</p>
-            <p className="mt-1 break-words font-num text-4xl font-extrabold uppercase leading-none text-ink">{me.name}</p>
+            <p className="mt-1 font-num text-4xl font-extrabold uppercase leading-none text-ink">
+              {/* „Diamond I": divize nesmí zůstat sama na dalším řádku. */}
+              {me.name.replace(/ (I{1,3})$/, '\u00a0$1')}
+            </p>
 
             {/* Divize tu nejsou: ukazuje je žebřík níž (odznaky tvého tieru).
                 Dřív byly na obrazovce dvakrát — tady kroužky III–II–I a o pár

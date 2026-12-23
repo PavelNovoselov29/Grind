@@ -34,7 +34,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 // Co je uvnitř dne / rutiny: pár prvních názvů a kolik jich zbývá. Celý
 // seznam by u sedmi cviků udělal z řádku odstavec.
-function exerciseSummary(exercises, max = 4) {
+function exerciseSummary(exercises, max = 2) {
   const names = exercises.slice(0, max).map((e) => e.name)
   const more = exercises.length - names.length
   return names.join(', ') + (more > 0 ? ` and ${more} more` : '')
@@ -375,7 +375,7 @@ function StartRow({ routine, isNext, onStart }) {
         {/* Nejvýš dva řádky: s velkým písmem měl souhrn pět řádků a den na
             řadě vytlačil ostatní pod ohyb. Je to jen ochutnávka — celé názvy
             cviků jsou v editoru a v tréninku, tam se neořezávají. */}
-        <span className="mt-1 line-clamp-2 text-pretty break-words text-sm text-ink2">
+        <span className="mt-1 block text-pretty break-words text-sm text-ink2">
           <span className="whitespace-nowrap">{plural(count, 'exercise')}</span>
           {count ? ` · ${exerciseSummary(routine.exercises)}` : ''}
         </span>
@@ -392,7 +392,8 @@ function StartRow({ routine, isNext, onStart }) {
             : 'flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-line bg-raised px-3 text-sm font-bold text-ink'
         }
       >
-        <PlayIcon size={16} /> Start
+        {/* Na hlavním tlačítku bez ikony: seděla přímo na vroubkování. */}
+        {!isNext && <PlayIcon size={16} />} Start
       </span>
     </button>
   )

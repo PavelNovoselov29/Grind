@@ -1,21 +1,11 @@
 [
  {
-  "name": "huge-home",
+  "name": "finish-dark",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "huge-history",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "huge-stats",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "huge-workout",
+  "name": "finish-light",
   "overflowX": 0,
   "errors": []
  }

@@ -223,7 +223,9 @@ export default function ExerciseCard({
             )
           }
           const shown = eff.reps
-            ? `${eff.weight || 0} kg × ${eff.reps}`
+            ? Number(eff.weight) > 0
+              ? `${eff.weight} kg × ${eff.reps}`
+              : `${eff.reps} reps` // vlastní váha: „0 kg × 6" vypadá jako chyba
             : eff.weight
               ? `${eff.weight} kg`
               : '–'
