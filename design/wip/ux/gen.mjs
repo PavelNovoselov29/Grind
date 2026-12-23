@@ -80,14 +80,14 @@ scenario('s07-addex', { seed: 'mid', path: '/workout/active' }, [
 // 9 finish -> home
 scenario('s09-finish', { seed: 'mid', path: '/workout/active' }, [
   ['finish', click('Finish'), text],
-  ['done', click('Done'), text],
+  ['done', click('Back to Home'), text],
 ])
 // 9b finish from planned workout with layout changed (remove exercise)
 scenario('s09b-finish-plan', { seed: 'year', path: '/' }, [
   ['start', sel('section[aria-label=Today] .btn-primary')],
   ['log1', sel('.dock .btn-primary')],
   ['finish', click('Finish'), text],
-  ['done', click('Done'), text],
+  ['done', click('Back to Home'), text],
 ])
 // 10 find a workout from a past day
 scenario('s10-history', { seed: 'year', path: '/' }, [
@@ -133,18 +133,18 @@ scenario('s15-range', { seed: 'year', path: '/', storage: { ['gymrat_splits_' + 
   ['plusreps', sel('button[aria-label^="Repetitions: plus"]'), draft],
 ])
 // misc screens for reading
-shots.push({ name: 'm-home-year', path: '/', seed: 'year', actions: [dump(text)] })
-shots.push({ name: 'm-home-small', path: '/', seed: 'year', w: 375, h: 667, actions: [dump("''")] })
-shots.push({ name: 'm-plus-with-plan', path: '/', seed: 'year', actionWait: 700, actions: [sel('nav[aria-label=Main] button'), dump(text)] })
-shots.push({ name: 'm-aw-menu', path: '/workout/active', seed: 'mid', actionWait: 700, actions: [sel('button[aria-label^="More actions"]'), dump(text)] })
-shots.push({ name: 'm-aw-cancel', path: '/workout/active', seed: 'mid', actionWait: 700, actions: [click('Cancel'), dump("''")] })
-shots.push({ name: 'm-register', path: '/register', seed: 'fresh', actions: [dump(text)] })
-shots.push({ name: 'm-stats-body', path: '/stats', seed: 'year', full: true, actionWait: 700, actions: [click('Body'), dump("''")] })
-shots.push({ name: 'm-weight', path: '/weight', seed: 'year', actions: [dump("''")] })
-shots.push({ name: 'm-settings-full', path: '/settings', seed: 'year', full: true, actions: [dump("''")] })
-shots.push({ name: 'm-profile-full', path: '/profile', seed: 'year', full: true, actions: [dump("''")] })
-shots.push({ name: 'm-nutrition', path: '/nutrition', seed: 'year', actions: [dump("''")] })
-shots.push({ name: 'm-exercise-full', path: '/exercise/Bench%20Press', seed: 'year', full: true, actions: [dump("''")] })
 
-writeFileSync(new URL('./spec-ux.json', import.meta.url), JSON.stringify({ base: 'http://localhost:5174', shots }, null, 1))
+
+
+
+
+
+
+
+
+
+
+
+
+writeFileSync(new URL('./spec-ux3.json', import.meta.url), JSON.stringify({ base: 'http://localhost:5174', shots }, null, 1))
 console.log(shots.length, 'shots')

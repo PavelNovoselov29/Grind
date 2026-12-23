@@ -1,5 +1,8 @@
-// Průvodce appkou — jedna obrazovka se šesti krátkými body: další trénink,
-// vlastní split, zápis sérií, jednoruční cviky, změna pořadí a ranky.
+// Průvodce appkou — jedna obrazovka se třemi krátkými body, které nový
+// člověk potřebuje jako první: kde začít trénink, jak se zapíše série
+// a kde si postavit split. Zbytek (jednoruční cviky, změna pořadí, ranky)
+// se dá objevit za chodu; šest odstavců před prvním ťuknutím nikdo nečetl
+// a šestý bod na malém telefonu zalezl pod tlačítko.
 // Onboarding (váha, cíl) se ptá na data; tohle jen vysvětluje, proto je to
 // zvlášť a jde si to kdykoli pustit znovu z Nastavení.
 //
@@ -30,31 +33,12 @@ function flag(key) {
 
 // Texty popisují, co je na obrazovkách doopravdy (názvy tlačítek sedí
 // s appkou). Když se obrazovka změní, oprav i větu tady.
+// Každý bod: jeden řádek nadpisu a nejvýš jeden řádek textu — všechno se
+// musí vejít na 375×667 s největším písmem bez rolování.
 const STEPS = [
-  {
-    title: 'Your next workout is on Home',
-    text: 'Home shows the next day of your split. Tap Start and it opens with your exercises, sets and last numbers filled in.',
-  },
-  {
-    title: 'Build your split once',
-    text: 'In Plans, name your training days and pick the exercises, sets and target reps for each. After that, starting a workout is one tap.',
-  },
-  {
-    title: 'Log a set with one tap',
-    text: 'Weight and reps are pre-filled from last time. Adjust with − and +, tap Log set, and the rest timer starts on its own.',
-  },
-  {
-    title: 'One side at a time',
-    text: 'For single-arm or single-leg work, open the ⋯ menu on the exercise and choose “Log left and right separately”.',
-  },
-  {
-    title: 'Change the day and keep it',
-    text: 'Move or remove exercises from the same ⋯ menu. A save button then appears at the bottom, so the day opens that way next time.',
-  },
-  {
-    title: 'Earn XP and ranks',
-    text: 'Every workout earns XP for showing up, volume, streaks and records. XP moves you up the ranks.',
-  },
+  { title: 'Start from Home', text: 'Today’s workout opens in one tap.' },
+  { title: 'Log a set in one tap', text: 'Weight and reps are already filled in.' },
+  { title: 'Build your split once', text: 'Set your days and exercises in Plans.' },
 ]
 
 export default function Tutorial() {
@@ -97,22 +81,16 @@ export default function Tutorial() {
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-md px-4 pb-6 pt-8">
           <h1 className="screen-title">How Grind works</h1>
-          <p className="mt-2 text-base text-ink2">
-            Six things worth knowing. You can reopen this guide from Profile, then Settings.
-          </p>
-          <ol className="mt-6">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="flex gap-4 border-t border-line py-4">
-                <span className="t-num w-6 shrink-0 text-2xl text-ink2" aria-hidden="true">
-                  {i + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-semibold text-ink">{s.title}</h2>
-                  <p className="mt-1 text-sm text-ink2">{s.text}</p>
-                </div>
+          {/* Bez číslic před body: pořadí tu nic neznamená, byla to ozdoba. */}
+          <ul className="mt-4">
+            {STEPS.map((s) => (
+              <li key={s.title} className="border-t border-line py-3 first:border-t-0">
+                <h2 className="font-semibold text-ink">{s.title}</h2>
+                <p className="text-sm text-ink2">{s.text}</p>
               </li>
             ))}
-          </ol>
+          </ul>
+          <p className="mt-2 border-t border-line pt-3 text-sm text-ink2">Reopen this guide in Settings.</p>
         </div>
       </div>
 

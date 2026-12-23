@@ -117,7 +117,11 @@ function WorkoutRow({ w, now, onOpen }) {
   const sets = countSets(w)
   const dur = formatDuration(w.started_at, w.finished_at)
   const volume = Math.round(Number(w.total_volume) || 0)
-  const facts = [formatDay(w.finished_at, now), dur, sets ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : null].filter(Boolean)
+  // Pevné mezery uvnitř každého údaje: řádek se smí zalomit jen mezi údaji
+  // (u tečky), ne mezi číslem a jednotkou („1 h 10 / min", „15 / sets").
+  const facts = [formatDay(w.finished_at, now), dur, sets ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : null]
+    .filter(Boolean)
+    .map((f) => f.replace(/ /g, '\u00a0'))
   return (
     <button onClick={onOpen} className="row">
       <span className="min-w-0 flex-1">
@@ -125,7 +129,7 @@ function WorkoutRow({ w, now, onOpen }) {
         <span className="block text-sm text-ink2 tabular-nums">{facts.join(' · ')}</span>
       </span>
       <span className="shrink-0 text-right">
-        {volume > 0 && <span className="block text-base font-semibold text-ink tabular-nums">{volume.toLocaleString('en')} kg</span>}
+        {volume > 0 && <span className="block whitespace-nowrap text-base font-semibold text-ink tabular-nums">{volume.toLocaleString('en')} kg</span>}
         {Number(w.xp_earned) > 0 && <span className="block text-xs text-ink2 tabular-nums">+{w.xp_earned} XP</span>}
       </span>
       <ChevronRight size={18} className="shrink-0 text-ink3" />

@@ -168,5 +168,40 @@
   "name": "w-tooltip",
   "overflowX": 0,
   "errors": []
+ },
+ {
+  "name": "w-light-normal-3s",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "w-light-full-3s",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "w-large-light-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "w-few-large-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "w-empty-large-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "w-sheet-edit-large-light",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "w-from-stats",
+  "overflowX": 0,
+  "errors": []
  }
 ]

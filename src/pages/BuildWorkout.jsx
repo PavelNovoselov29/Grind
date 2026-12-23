@@ -8,7 +8,8 @@ import ExercisePicker from '../components/ExercisePicker'
 import { MUSCLE_LABELS } from '../lib/exercises'
 import { useKeyboardInset } from '../lib/useKeyboardInset'
 import { haptic } from '../lib/native'
-import { PlusIcon, XIcon, MinusIcon, ChevronLeft, ChevronRight } from '../components/icons'
+import ActionSheet from '../components/ActionSheet'
+import { PlusIcon, MinusIcon, ChevronLeft, ChevronUp, ChevronDown, MoreIcon } from '../components/icons'
 
 export default function BuildWorkout() {
   const navigate = useNavigate()
@@ -17,6 +18,7 @@ export default function BuildWorkout() {
   const [name, setName] = useState('Workout')
   const [exercises, setExercises] = useState([]) // { exercise_id, name, muscle_group, sets }
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [menuFor, setMenuFor] = useState(null) // index cviku s otevřenou nabídkou „⋯"
 
   function addExercise(ex) {
     setExercises((list) => {
@@ -73,14 +75,13 @@ export default function BuildWorkout() {
     // Spodní odsazení = výška přilepené lišty s hlavním tlačítkem; pod ní je
     // ještě navigace, se kterou počítá layout.
     <div className="mx-auto max-w-md px-4 pt-4 pb-[96px]">
-      <div className="-ml-3 flex items-center">
-        <button onClick={back} className="btn-icon" aria-label="Back">
-          <ChevronLeft size={22} />
-        </button>
-        <p className="text-sm text-ink2">New workout</p>
-      </div>
+      {/* Zpět je samotná ikona na vlastním řádku. Dřív vedle ní stálo
+          „New workout" a hned pod tím nadpis „WORKOUT" — dvakrát totéž. */}
+      <button onClick={back} className="btn-icon -ml-3" aria-label="Back">
+        <ChevronLeft size={22} />
+      </button>
 
-      <header className="mt-2">
+      <header className="mt-1">
         <input
           className="screen-title w-full min-w-0 bg-transparent outline-none placeholder:text-ink3"
           value={name}
@@ -94,7 +95,13 @@ export default function BuildWorkout() {
         />
         {!empty && (
           <p className="mt-1 text-sm text-ink2 tabular-nums">
-            {exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'} · {totalSets} sets
+            <span className="whitespace-nowrap">
+              {exercises.length} {exercises.length === 1 ? 'exercise' : 'exercises'}
+            </span>{' '}
+            ·{' '}
+            <span className="whitespace-nowrap">
+              {totalSets} {totalSets === 1 ? 'set' : 'sets'}
+            </span>
           </p>
         )}
       </header>
@@ -116,12 +123,15 @@ export default function BuildWorkout() {
                     <p className="break-words font-semibold text-ink">{ex.name}</p>
                     <p className="text-sm text-ink2">{MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}</p>
                   </div>
+                  {/* Odebrání je v nabídce „⋯": křížek ležel hned nad šipkami
+                      pořadí a ťuknutí vedle smazalo cvik bez dotazu. Šipky
+                      zůstaly přímo, pořadí se mění častěji. */}
                   <button
-                    onClick={() => removeExercise(i)}
+                    onClick={() => setMenuFor(i)}
                     className="btn-icon -mr-2 -mt-2"
-                    aria-label={`Remove ${ex.name}`}
+                    aria-label={`More actions for ${ex.name}`}
                   >
-                    <XIcon size={20} />
+                    <MoreIcon size={22} />
                   </button>
                 </div>
 
@@ -136,7 +146,7 @@ export default function BuildWorkout() {
                     >
                       <MinusIcon size={18} />
                     </button>
-                    <span className="min-w-[4.5rem] text-center text-ink tabular-nums" aria-live="polite">
+                    <span className="min-w-[4.5rem] whitespace-nowrap text-center text-ink tabular-nums" aria-live="polite">
                       <span className="font-bold">{ex.sets}</span>{' '}
                       <span className="text-sm text-ink2">{ex.sets === 1 ? 'set' : 'sets'}</span>
                     </span>
@@ -155,18 +165,18 @@ export default function BuildWorkout() {
                     <button
                       onClick={() => move(i, -1)}
                       disabled={i === 0}
-                      className="btn-icon disabled:opacity-30"
+                      className="btn-icon disabled:opacity-40"
                       aria-label={`Move ${ex.name} up`}
                     >
-                      <ChevronRight size={20} className="-rotate-90" />
+                      <ChevronUp size={22} />
                     </button>
                     <button
                       onClick={() => move(i, 1)}
                       disabled={i === exercises.length - 1}
-                      className="btn-icon -mr-2 disabled:opacity-30"
+                      className="btn-icon -mr-2 disabled:opacity-40"
                       aria-label={`Move ${ex.name} down`}
                     >
-                      <ChevronRight size={20} className="rotate-90" />
+                      <ChevronDown size={22} />
                     </button>
                   </div>
                 </div>
@@ -201,6 +211,18 @@ export default function BuildWorkout() {
             )}
           </div>
         </div>
+      )}
+
+      {menuFor != null && exercises[menuFor] && (
+        <ActionSheet
+          title={exercises[menuFor].name}
+          onClose={() => setMenuFor(null)}
+          actions={[
+            { label: 'Move up', disabled: menuFor === 0, onSelect: () => move(menuFor, -1) },
+            { label: 'Move down', disabled: menuFor === exercises.length - 1, onSelect: () => move(menuFor, 1) },
+            { label: 'Remove exercise', danger: true, onSelect: () => removeExercise(menuFor) },
+          ]}
+        />
       )}
 
       {pickerOpen && (

@@ -118,3 +118,27 @@ test('nový klíč časovače odpočinku se s daty nikoho nesráží', () => {
   saveRest(null)
   assert.equal(snapshot(store), OLD)
 })
+
+test('export: obsahuje všechno ze starých dat a při chybě načtení soubor nevznikne', async () => {
+  reset()
+  const { collectExport } = await import('../src/lib/exportData.js')
+  const { data, error } = await collectExport(be, A)
+  assert.equal(error, undefined)
+  assert.equal(data.workouts.length, oldWorkouts.filter((w) => w.user_id === A).length)
+  assert.deepEqual(data.bodyweight, JSON.parse(fixture.storage['gymrat_bodyweight_' + A]))
+  assert.deepEqual(data.measurements, JSON.parse(fixture.storage['gymrat_measurements_' + A]))
+  assert.deepEqual(data.food_log, JSON.parse(fixture.storage['gymrat_foodlog_' + A]))
+  assert.deepEqual(data.nutrition_goal, JSON.parse(fixture.storage['gymrat_nutrition_goal_' + A]))
+  assert.deepEqual(data.routines, JSON.parse(fixture.storage['gymrat_routines_' + A]))
+  assert.deepEqual(data.exercise_settings, JSON.parse(fixture.storage['gymrat_exercise_settings_' + A]))
+  assert.deepEqual(data.workout_in_progress, JSON.parse(fixture.storage['gymrat_draft_' + A]))
+  assert.equal(data.profile.username, 'Anna')
+  // Export jen čte.
+  assert.equal(snapshot(store), OLD)
+
+  // Jedna část selže (server neodpověděl) → žádná „záloha" s nulou tréninků.
+  const broken = { ...be, listWorkouts: async () => ({ data: null, error: { message: 'offline' } }) }
+  const failed = await collectExport(broken, A)
+  assert.equal(failed.data, undefined)
+  assert.match(failed.error, /workouts/)
+})

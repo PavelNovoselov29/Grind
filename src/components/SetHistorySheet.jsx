@@ -230,11 +230,14 @@ export default function SetHistorySheet({
                   : ' The record baseline is cleared.'}{' '}
                 Logged workouts, XP and stats stay untouched.
               </p>
-              <div className="mt-3 flex flex-col gap-2">
-                <button onClick={doReset} disabled={busy} className="btn-primary w-full">
+              {/* Potvrzení je vedlejší tlačítko, ne akcent: akcent na obrazovce
+                  tréninku patří zápisu série pod listem. Reset jde vrátit
+                  (Undo), takže ani červená by neseděla. Cancel je tišší. */}
+              <div className="mt-3 flex flex-col gap-1">
+                <button onClick={doReset} disabled={busy} className="btn-secondary w-full">
                   {busy ? 'Saving…' : 'Reset form baseline'}
                 </button>
-                <button onClick={() => setAskReset(false)} className="btn-secondary w-full">
+                <button onClick={() => setAskReset(false)} className="btn-text w-full">
                   Cancel
                 </button>
               </div>

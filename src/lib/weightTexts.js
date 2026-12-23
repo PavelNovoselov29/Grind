@@ -190,7 +190,7 @@ export function chartSummary(periodId, points) {
 // ---------- Zápis ----------
 export const LOG_BUTTON = 'Log weight'
 export const SHEET_ADD_TITLE = 'Log weight'
-export const SHEET_EDIT_TITLE = 'Edit weigh-in'
+export const SHEET_EDIT_TITLE = 'Edit weight'
 export const FIELD_WEIGHT = 'Weight'
 export const FIELD_DATE = 'Date'
 export const STEP_DOWN = `Decrease by ${WEIGHT_STEP_KG} kg`
@@ -252,14 +252,14 @@ export const DELETE_CANCEL = 'Keep'
 // ---------- Historie ----------
 export const HISTORY_TITLE = 'History'
 export const HISTORY_EMPTY = 'Your weigh-ins will be listed here.'
-export const SHOW_MORE = 'Show more'
+export const SHOW_MORE = 'Show older weigh-ins'
 export const INVALID_REASONS = {
   range: `Outside ${MIN_WEIGHT_KG}\u2013${MAX_WEIGHT_KG} kg \u2014 not used in the trend`,
   future: 'Dated in the future \u2014 not used in the trend',
   date: 'Unreadable date \u2014 not used in the trend',
 }
 export function historyRowLabel(dateText, weight) {
-  return `Edit weigh-in, ${dateText}, ${formatKg(weight)} kg`
+  return `Edit weight, ${dateText}, ${formatKg(weight)} kg`
 }
 export function trendLabel(trend) {
   return `trend ${trend.toFixed(1)}`

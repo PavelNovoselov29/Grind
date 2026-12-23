@@ -1,15 +1,18 @@
-// Nastavení — vzhled (téma), nápověda a export dat.
-// Vypadá jako systémové nastavení: oddíly s nadpisem a řádky. Dřív zabíralo
-// osm velkých karet témat dvě obrazovky a export s průvodcem ležely až pod
-// nimi; teď jsou tři hlavní témata řádky a starší barevná jsou v kompaktní
-// skupině, takže se všechno vejde skoro na jednu obrazovku.
-import { useState } from 'react'
+// Nastavení — vzhled (téma), nápověda, export dat a účet.
+// Vypadá jako systémové nastavení: oddíly s nadpisem a řádky. Tři hlavní
+// témata jsou řádky; sedm starších barevných je schovaných pod jedním
+// řádkem „More themes" (dřív mřížka 2×4 stejných dlaždic s prázdnou buňkou).
+// Účet (odhlášení a zrušení) je schválně až úplně dole: sem se nedá dostat
+// omylem palcem, na rozdíl od konce Profilu těsně nad spodní lištou.
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { THEMES, applyTheme, getSavedTheme } from '../lib/theme'
 import { useAuth } from '../context/AuthContext'
-import { listWorkouts, getBodyweightLog, getMeasurements, listSplits, listRoutines, loadDraft, pendingWorkouts, rejectedWorkouts } from '../lib/backend'
-import { downloadFile, workoutsToCSV, stamp } from '../lib/exportData'
+import * as backend from '../lib/backend'
+import { getProfile, deleteAccount, listWorkouts } from '../lib/backend'
+import { downloadFile, workoutsToCSV, stamp, collectExport } from '../lib/exportData'
 import { ChevronLeft, ChevronRight, CheckIcon } from '../components/icons'
+import ConfirmSheet from '../components/ConfirmSheet'
 import { replayTutorial } from '../lib/tutorial'
 
 // Tři témata systému „Iron" jdou první; zbytek jsou barevná témata
@@ -23,8 +26,30 @@ const MAIN_NOTES = {
 
 export default function Settings() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
+  const userId = user?.id
   const [theme, setTheme] = useState(getSavedTheme())
+  // Kdo má vybrané jedno ze starších témat, musí ho vidět zaškrtnuté hned,
+  // ne až po rozbalení — jinak by to vypadalo, že není vybrané nic.
+  const [moreOpen, setMoreOpen] = useState(() => !MAIN_IDS.includes(getSavedTheme()))
+  // Zrušení účtu (přestěhované z Profilu beze změny chování).
+  const [profile, setProfile] = useState(null) // jen kvůli jménu a XP v potvrzení
+  const [askDelete, setAskDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+
+  // Potvrzení má pojmenovat, co zmizí (jméno, XP). Když se profil nenačte,
+  // potvrzení se obejde bez čísel — mazání na něm nezávisí.
+  useEffect(() => {
+    if (!userId) return
+    let alive = true
+    getProfile(userId).then(({ data }) => {
+      if (alive && data) setProfile(data)
+    })
+    return () => {
+      alive = false
+    }
+  }, [userId])
   const [exporting, setExporting] = useState('') // '' | 'json' | 'csv'
   const [exportMsg, setExportMsg] = useState(null) // { ok, text }
 
@@ -41,25 +66,12 @@ export default function Settings() {
     setExporting('json')
     setExportMsg(null)
     try {
-      // Záloha má obsahovat všechno, co si člověk v appce vytvořil — dřív
-      // v ní chyběly splity, rutiny i rozdělaný trénink.
-      const [w, bw, m, sp, ro] = await Promise.all([
-        listWorkouts(user.id),
-        getBodyweightLog(user.id),
-        getMeasurements(user.id),
-        listSplits(user.id),
-        listRoutines(user.id),
-      ])
-      const data = {
-        exported_at: new Date().toISOString(),
-        workouts: w.data || [],
-        bodyweight: bw.data || [],
-        measurements: m.data || [],
-        splits: sp.data || [],
-        routines: ro.data?.custom || [],
-        workout_in_progress: loadDraft(user.id),
-        waiting_to_upload: pendingWorkouts(user.id),
-        not_accepted_by_server: rejectedWorkouts(user.id),
+      // Když se cokoli nenačte, soubor se nevytvoří (viz collectExport).
+      const { data, error } = await collectExport(backend, user.id)
+      if (error) {
+        setExportMsg({ ok: false, text: `${error} No file was saved. Check your connection and try again.` })
+        setExporting('')
+        return
       }
       const name = stamp('grind-export', 'json')
       downloadFile(name, JSON.stringify(data, null, 2), 'application/json')
@@ -76,7 +88,12 @@ export default function Settings() {
     setExporting('csv')
     setExportMsg(null)
     try {
-      const { data } = await listWorkouts(user.id)
+      const { data, error } = await listWorkouts(user.id)
+      if (error || !Array.isArray(data)) {
+        setExportMsg({ ok: false, text: 'Could not load workouts. No file was saved. Check your connection and try again.' })
+        setExporting('')
+        return
+      }
       const name = stamp('grind-workouts', 'csv')
       downloadFile(name, workoutsToCSV(data || []), 'text/csv')
       setExportMsg({ ok: true, text: `Download started: ${name} · ${(data || []).length} workouts.` })
@@ -116,25 +133,43 @@ export default function Settings() {
           })}
         </div>
 
-        <h3 className="mt-4 text-sm font-semibold text-ink2">Classic colours</h3>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          {classic.map((t) => {
-            const active = t.id === theme
-            return (
-              <button
-                key={t.id}
-                onClick={() => choose(t.id)}
-                aria-pressed={active}
-                className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-2 py-1 text-left text-sm ${
-                  active ? 'border-ink bg-raised font-bold text-ink' : 'border-line font-semibold text-ink2'
-                }`}
-              >
-                <Swatch theme={t} small />
-                <span className="min-w-0 flex-1 break-words">{t.name}</span>
-                {active && <CheckIcon size={16} className="shrink-0" />}
-              </button>
-            )
-          })}
+        {/* Starší barevná témata: jeden řádek, který se rozbalí na stejné
+            řádky jako tři hlavní (vzorek, název, fajfka). */}
+        <div className="border-t border-line">
+          <button
+            onClick={() => setMoreOpen((o) => !o)}
+            aria-expanded={moreOpen}
+            aria-controls="set-more-themes"
+            className="row"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">More themes</span>
+              <span className="block text-sm text-ink2">
+                {classic.some((t) => t.id === theme)
+                  ? `Selected: ${classic.find((t) => t.id === theme).name}`
+                  : `${classic.length} older colour themes`}
+              </span>
+            </span>
+            {/* Sada ikon nemá šipku dolů, proto otočená šipka vpravo:
+                dolů = rozbalí se, nahoru = sbalí. Stav říká i aria-expanded. */}
+            <ChevronRight size={18} className={`shrink-0 text-ink3 ${moreOpen ? '-rotate-90' : 'rotate-90'}`} />
+          </button>
+          {moreOpen && (
+            <div id="set-more-themes" className="border-t border-line">
+              {classic.map((t) => {
+                const active = t.id === theme
+                return (
+                  <button key={t.id} onClick={() => choose(t.id)} aria-pressed={active} className="row">
+                    <Swatch theme={t} />
+                    <span className={`min-w-0 flex-1 break-words text-ink ${active ? 'font-bold' : 'font-semibold'}`}>
+                      {t.name}
+                    </span>
+                    {active && <CheckIcon size={20} className="shrink-0 text-ink" />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
         <p className="mt-3 text-sm text-ink2">Rank colours stay the same in every theme.</p>
       </section>
@@ -165,7 +200,7 @@ export default function Settings() {
               <span className="block font-semibold text-ink">
                 {exporting === 'json' ? 'Exporting…' : 'Export all data (JSON)'}
               </span>
-              <span className="block text-sm text-ink2">Full backup: workouts, plans, body weight, measurements</span>
+              <span className="block text-sm text-ink2">Full backup: workouts, plans, body weight, measurements, nutrition</span>
             </span>
           </button>
           <button onClick={exportCSV} disabled={!!exporting} className="row disabled:opacity-45">
@@ -182,12 +217,72 @@ export default function Settings() {
             {exportMsg.text}
           </p>
         )}
-        {/* Nebezpečné akce tu nejsou schválně: odhlášení a zrušení účtu patří
-            k účtu a jsou na konci Profilu. */}
         <p className="mt-3 text-sm text-ink2">
           Exports are saved to a file on this device. Nothing is sent anywhere.
         </p>
       </section>
+
+      {/* Účet: poslední skupina na obrazovce. Odhlášení je obyčejný řádek,
+          zrušení účtu až úplně pod ním a oddělené mezerou, ať se nedá
+          trefit místo odhlášení. Být tu musí — účet jde v appce založit,
+          takže musí jít i zrušit. */}
+      <section className="mt-8" aria-labelledby="set-account">
+        <h2 id="set-account" className="sec-title">
+          Account
+        </h2>
+        <div className="mt-2">
+          <button onClick={logout} className="row font-semibold text-ink">
+            Log out
+          </button>
+        </div>
+        <div className="mt-6 border-t border-line pt-4">
+          <p className="text-sm text-ink2">
+            Deleting your account permanently removes every workout, set and record in it.
+          </p>
+          <button
+            onClick={() => {
+              setDeleteError('')
+              setAskDelete(true)
+            }}
+            disabled={deleting}
+            className="btn-danger mt-3 w-full"
+          >
+            {deleting ? 'Deleting…' : 'Delete account…'}
+          </button>
+          {deleteError && (
+            <p className="mt-2 text-sm text-danger" role="alert">
+              {deleteError}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {askDelete && (
+        <ConfirmSheet
+          title="Delete your account?"
+          note={`${profile?.username || 'Your account'}, ${(profile?.total_xp ?? 0).toLocaleString('en')} XP and every workout you have logged will be erased. This cannot be undone and there is no backup.`}
+          confirmLabel="Delete for good"
+          cancelLabel="Keep my account"
+          onConfirm={async () => {
+            setAskDelete(false)
+            setDeleting(true)
+            const { error } = await deleteAccount(userId)
+            setDeleting(false)
+            if (error) {
+              // Účet zůstal — řekni to rovnou, ať uživatel neodejde
+              // s dojmem, že je smazaný.
+              setDeleteError(
+                error.message
+                  ? `${error.message} Your account was not deleted.`
+                  : 'Couldn’t delete the account, so nothing was removed. Try again.'
+              )
+              return
+            }
+            navigate('/login', { replace: true })
+          }}
+          onCancel={() => setAskDelete(false)}
+        />
+      )}
     </div>
   )
 }
@@ -195,9 +290,9 @@ export default function Settings() {
 // Vzorek tématu: podklad a tečka akcentu. Barvy jsou náhledové hodnoty
 // z lib/theme.js (data o tématu), ne styl téhle obrazovky. „Match phone"
 // nemá vlastní barvy, proto je vzorek půlený: tmavá a světlá polovina.
-function Swatch({ theme, small }) {
-  const box = small ? 'h-8 w-8' : 'h-10 w-10'
-  const dot = small ? 'h-3 w-3' : 'h-4 w-4'
+function Swatch({ theme }) {
+  const box = 'h-10 w-10'
+  const dot = 'h-4 w-4'
   return (
     <span
       className={`relative flex ${box} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line`}

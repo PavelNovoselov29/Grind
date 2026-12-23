@@ -142,7 +142,9 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
     }
   }
 
-  const title = editing ? SHEET_EDIT_TITLE : SHEET_ADD_TITLE
+  // Nadpis a tlačítko mluví stejně: přepis existujícího dne je „Edit weight" /
+  // „Update weight", i když se list otevřel přes „Log weight".
+  const title = editing || existing ? SHEET_EDIT_TITLE : SHEET_ADD_TITLE
   return createPortal(
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 animate-fade-up"

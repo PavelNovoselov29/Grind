@@ -11,6 +11,7 @@ export default function Register() {
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
@@ -55,11 +56,18 @@ export default function Register() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-4 py-8">
-      <h1 className="screen-title">Create account</h1>
-      <p className="mt-1 text-base text-ink2">Your workouts and records are saved to it.</p>
+    // Obsah začíná nahoře značkou appky. Dřív byl formulář svisle
+    // vycentrovaný: horních 40 % obrazovky bylo prázdných a nebylo poznat,
+    // do jaké appky se člověk hlásí.
+    <div className="mx-auto flex min-h-full max-w-md flex-col px-4 pb-8 pt-[calc(2rem+env(safe-area-inset-top))]">
+      {/* Značka je h1 (globální styl h1 = úzké číselné písmo), název
+          formuláře pod ní je obyčejný nadpis oddílu. */}
+      <h1 className="font-num text-6xl font-extrabold uppercase text-ink">Grind</h1>
+      <p className="mt-2 text-base text-ink2">Gym log. Start a workout in one tap.</p>
 
-      <form onSubmit={handleSubmit} className="mt-6">
+      <h2 className="sec-title mt-8">Create account</h2>
+
+      <form onSubmit={handleSubmit} className="mt-4">
         <label htmlFor="reg-username" className="block text-sm font-semibold text-ink">
           Username
         </label>
@@ -90,16 +98,30 @@ export default function Register() {
         <label htmlFor="reg-password" className="mt-4 block text-sm font-semibold text-ink">
           Password
         </label>
-        <input
-          id="reg-password"
-          className="input mt-1"
-          type="password"
-          autoComplete="new-password"
-          aria-describedby="reg-password-hint"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        {/* „Show" je text, ne ikona oka: je jednoznačný a nepotřebuje
+            vysvětlení. Tlačítko leží uvnitř pole a má cíl aspoň 44 pt;
+            type="button", ať formulář neodešle. */}
+        <div className="relative mt-1">
+          <input
+            id="reg-password"
+            className="input pr-20"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="new-password"
+            aria-describedby="reg-password-hint"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-pressed={showPassword}
+            aria-label="Show password"
+            className="absolute inset-y-0 right-0 flex min-h-[44px] min-w-[72px] items-center justify-center rounded-xl px-3 text-sm font-semibold text-ink2 active:text-ink"
+          >
+            {showPassword ? 'Hide' : 'Show'}
+          </button>
+        </div>
         <p id="reg-password-hint" className="mt-1 text-sm text-ink2">
           At least 6 characters.
         </p>
@@ -127,7 +149,11 @@ export default function Register() {
       <GoogleSignIn onCredential={handleGoogle} text="signup_with" />
 
       <Link to="/login" className="btn-text mt-3 w-full text-center">
-        Already have an account? Log in
+        {/* „Log in" se nesmí rozlomit na dva řádky (při velkém písmu zbylo
+            na konci řádku samotné „Log"). */}
+        <span>
+          Already have an account? <span className="whitespace-nowrap">Log in</span>
+        </span>
       </Link>
     </div>
   )

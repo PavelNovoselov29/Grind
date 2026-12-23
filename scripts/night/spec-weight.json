@@ -229,7 +229,7 @@
    "full": true,
    "maxH": 4200,
    "actions": [
-    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Show more').click()"
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Show older weigh-ins').click()"
    ]
   },
   {
@@ -342,6 +342,79 @@
    "path": "/weight",
    "actions": [
     "(()=>{const el=document.querySelector('.recharts-wrapper');const r=el.getBoundingClientRect();const o={bubbles:true,clientX:r.left+r.width*0.6,clientY:r.top+r.height*0.4};el.dispatchEvent(new MouseEvent('mousemove',o));const s=el.querySelector('svg');s&&s.dispatchEvent(new MouseEvent('mousemove',o))})()"
+   ]
+  },
+  {
+   "wait": 3000,
+   "actionWait": 900,
+   "path": "/weight",
+   "name": "w-light-normal-3s",
+   "theme": "chalk"
+  },
+  {
+   "wait": 3000,
+   "actionWait": 900,
+   "path": "/weight",
+   "name": "w-light-full-3s",
+   "theme": "chalk",
+   "full": true
+  },
+  {
+   "wait": 3000,
+   "actionWait": 900,
+   "path": "/weight",
+   "name": "w-large-light-small",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "wait": 3000,
+   "actionWait": 900,
+   "path": "/weight",
+   "name": "w-few-large-small",
+   "storage": {
+    "gymrat_bodyweight_u_nightseed0001": "[{\"date\":\"2026-12-19\",\"weight\":82.2},{\"date\":\"2026-12-20\",\"weight\":82.5},{\"date\":\"2026-12-21\",\"weight\":82.3},{\"date\":\"2026-12-22\",\"weight\":82.4},{\"date\":\"2026-12-23\",\"weight\":81.7}]"
+   },
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "wait": 3000,
+   "actionWait": 900,
+   "path": "/weight",
+   "name": "w-empty-large-small",
+   "seed": "empty",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "wait": 3000,
+   "actionWait": 900,
+   "path": "/weight",
+   "name": "w-sheet-edit-large-light",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "fontScale": 1.35,
+   "actions": [
+    "document.querySelector('ul .row').click()"
+   ]
+  },
+  {
+   "wait": 3000,
+   "actionWait": 1500,
+   "path": "/stats",
+   "name": "w-from-stats",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Body').click()",
+    "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Log weight').click()"
    ]
   }
  ]

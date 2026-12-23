@@ -292,7 +292,7 @@ describe('texty: sběr dat, graf a mazání', () => {
     assert.equal(tx.savedNotice(TODAY, 82.4), 'Saved 82.4 kg for Dec 22, 2026.')
     assert.equal(tx.deletedNotice(TODAY), 'Deleted the weigh-in for Dec 22, 2026.')
     assert.equal(tx.alreadyLogged(84.3), 'Already logged for this day: 84.3 kg. Saving replaces it.')
-    assert.equal(tx.historyRowLabel('Today', 84.3), 'Edit weigh-in, Today, 84.3 kg')
+    assert.equal(tx.historyRowLabel('Today', 84.3), 'Edit weight, Today, 84.3 kg')
     assert.equal(tx.trendLabel(85.06), 'trend 85.1')
   })
 

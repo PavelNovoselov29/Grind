@@ -144,6 +144,9 @@ export default function ExerciseDetail() {
   const info = rankInfo(ex, setting, best || pb.weight)
   const prog = info.progress
   const bestWeight = best || pb.weight
+  // Pruh = podíl váhy dalšího ranku (stejně jako ve Stats → Strength).
+  // Postup od prahu současného ranku dával na prahu prázdný pruh.
+  const rankShare = prog?.next ? Math.max(0, Math.min(100, (bestWeight / prog.next.weight) * 100)) : 100
 
   const chartData = progress.pts
     .slice(0, CHART_POINTS)
@@ -157,8 +160,10 @@ export default function ExerciseDetail() {
 
   return (
     <div className="mx-auto max-w-md px-4 pt-2">
-      <button onClick={() => navigate(-1)} className="btn-text -ml-3">
-        <ChevronLeft size={20} /> Back
+      {/* Zpět: jen ikona, sama na řádku vlevo nahoře, nadpis pod ní —
+          stejně na všech obrazovkách druhé úrovně. */}
+      <button onClick={() => navigate(-1)} className="btn-icon -ml-3" aria-label="Back">
+        <ChevronLeft size={24} aria-hidden="true" />
       </button>
 
       <header>
@@ -181,7 +186,9 @@ export default function ExerciseDetail() {
             </p>
             <p className="mt-1 text-sm text-ink2">Heaviest set · {formatDay(pb.weightDate, now)}</p>
             {/* Tři vedlejší rekordy jako řada čísel, ne dlaždice s ikonami. */}
-            <dl className="mt-4 flex gap-3 border-y border-line py-3">
+            {/* Tři vedle sebe jen když se vejdou; jinak pod sebou (velké
+                písmo, úzký telefon) — číslo a jednotka se nikdy nerozdělí. */}
+            <dl className="mt-4 flex flex-wrap gap-3 border-y border-line py-3">
               <Figure label="Best set" value={pb.bestSet ? `${kg(pb.bestSet.weight)} × ${pb.bestSet.reps}` : '—'} />
               <Figure label="Est. 1RM" value={pb.e1rm ? `${trimNum(pb.e1rm, 1)} kg` : '—'} />
               <Figure label="Best volume" value={pb.volume ? `${Math.round(pb.volume).toLocaleString('en')} kg` : '—'} />
@@ -242,12 +249,12 @@ export default function ExerciseDetail() {
             <div
               className="mt-3 h-2 overflow-hidden rounded-full bg-raised"
               role="progressbar"
-              aria-valuenow={Math.round(prog.pct)}
+              aria-valuenow={Math.round(rankShare)}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="Progress to the next rank"
+              aria-label={prog.maxed ? 'Top rank reached' : `${fmtKg(bestWeight)} of ${fmtKg(prog.next.weight)} kg for ${prog.next.name}`}
             >
-              <div className="h-full rounded-full bg-ink" style={{ width: `${prog.pct}%` }} />
+              <div className="h-full rounded-full bg-ink" style={{ width: `${rankShare}%` }} />
             </div>
             <p className="mt-2 text-xs text-ink2">
               {info.kind === 'stack' ? `Scaled to a full stack of ${fmtKg(info.fullStack)} kg` : 'Free weight scale'}
@@ -312,11 +319,13 @@ export default function ExerciseDetail() {
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-ink">{formatDay(s.date, now)}</span>
                     <span className="block break-words text-sm text-ink2 tabular-nums">
-                      {s.sets.map((x) => `${kg(x.weight)} × ${x.reps}`).join(' · ')}
+                      {/* Pevné mezery: řádek se smí zalomit jen mezi sériemi,
+                          ne uprostřed „60 × 6". */}
+                      {s.sets.map((x) => `${kg(x.weight)}\u00a0×\u00a0${x.reps}`).join(' · ')}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block text-sm text-ink2 tabular-nums">{Math.round(s.volume).toLocaleString('en')} kg</span>
+                    <span className="block whitespace-nowrap text-sm text-ink2 tabular-nums">{Math.round(s.volume).toLocaleString('en')} kg</span>
                     {prev && <Trend delta={delta} />}
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-ink3" />
@@ -356,9 +365,11 @@ function Trend({ delta }) {
 
 function Figure({ label, value }) {
   return (
-    <div className="min-w-0 flex-1">
+    // Bez min-w-0: položka se nesmí smrsknout pod šířku svého čísla,
+    // jinak by se řada nezalomila a číslo přeteklo do souseda.
+    <div className="flex-1">
       <dt className="text-xs text-ink2">{label}</dt>
-      <dd className="mt-1 break-words font-semibold text-ink tabular-nums">{value}</dd>
+      <dd className="mt-1 whitespace-nowrap font-semibold text-ink tabular-nums">{value}</dd>
     </div>
   )
 }

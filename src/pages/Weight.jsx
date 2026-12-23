@@ -258,9 +258,11 @@ function WeightScreen({ userId }) {
     <>
       {/* Spodní padding = výška lišty se zápisem, ať poslední řádek historie
           nezůstane pod ní. */}
-      <div className="route-view mx-auto max-w-md px-4 pt-4 pb-[calc(104px+env(safe-area-inset-bottom))]">
-        <header className="-ml-3 flex items-center gap-1">
-          <button type="button" onClick={goBack} className="btn-icon" aria-label={BACK}>
+      <div className="route-view mx-auto max-w-md px-4 pt-2 pb-[calc(104px+env(safe-area-inset-bottom))]">
+        {/* Zpět: jen ikona, sama na řádku vlevo nahoře, nadpis pod ní —
+            stejně na všech obrazovkách druhé úrovně. */}
+        <header>
+          <button type="button" onClick={goBack} className="btn-icon -ml-3" aria-label={BACK}>
             <ChevronLeft size={24} aria-hidden="true" />
           </button>
           <h1 className="screen-title">{SCREEN_TITLE}</h1>
@@ -418,15 +420,18 @@ function StatusBlock({ analysis }) {
     const parts = rangeParts(analysis.range)
     body = (
       <>
-        {/* Čtečka dostane rozsah jednou větou; rozdělení na části je jen pro oko. */}
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2" aria-label={rangeText(analysis.range)}>
-          <span aria-hidden="true" className="text-base text-ink2">
+        {/* Čtečka dostane rozsah jednou větou; rozdělení na části je jen pro oko.
+            Části stojí pod sebou (slovo, číslo, jednotka): na jednom řádku se
+            při velkém písmu rozpadly — „about" viselo vlevo u účaří a jednotka
+            spadla sama na další řádek. Takhle vypadá blok stejně při každém písmu. */}
+        <p className="mt-2" aria-label={rangeText(analysis.range)}>
+          <span aria-hidden="true" className="block text-sm text-ink2">
             {parts.prefix}
           </span>
-          <span aria-hidden="true" className="t-num text-6xl text-ink">
+          <span aria-hidden="true" className="t-num block whitespace-nowrap text-6xl leading-none text-ink">
             {parts.figure}
           </span>
-          <span aria-hidden="true" className="text-base text-ink2">
+          <span aria-hidden="true" className="mt-1 block text-sm text-ink2">
             {parts.unit}
           </span>
         </p>
@@ -491,7 +496,7 @@ function HistoryRow({ row, today, disabled, onOpen }) {
             <span className="block text-sm tabular-nums text-ink2">{trendLabel(row.trend)}</span>
           )}
         </span>
-        <span className="t-num shrink-0 text-2xl text-ink">{weightText}</span>
+        <span className="t-num shrink-0 whitespace-nowrap text-2xl text-ink">{weightText}</span>
         {unreadable ? (
           <TrashIcon size={18} className="shrink-0 text-ink2" aria-hidden="true" />
         ) : (

@@ -195,7 +195,7 @@
    "path": "/split/s_seed1",
    "full": true,
    "actions": [
-    "document.querySelector('[aria-expanded]').click()"
+    "document.querySelectorAll('button.row[aria-expanded]')[1].click()"
    ]
   },
   {
@@ -204,7 +204,7 @@
    "theme": "chalk",
    "full": true,
    "actions": [
-    "document.querySelector('[aria-expanded]').click()"
+    "document.querySelectorAll('button.row[aria-expanded]')[1].click()"
    ]
   },
   {
@@ -215,14 +215,14 @@
    "full": true,
    "actions": [
     "document.documentElement.style.fontSize='23px'",
-    "document.querySelector('[aria-expanded]').click()"
+    "document.querySelectorAll('button.row[aria-expanded]')[1].click()"
    ]
   },
   {
    "name": "split-day-menu",
    "path": "/split/s_seed1",
    "actions": [
-    "document.querySelector('[aria-expanded]').click()",
+    "document.querySelectorAll('button.row[aria-expanded]')[1].click()",
     "document.querySelector('[aria-label^=\"Move or remove\"]').click()"
    ]
   },
@@ -235,6 +235,147 @@
    "actions": [
     "[...document.querySelectorAll('button.row')].pop().click()",
     "document.querySelector('.dock .btn-primary').click()"
+   ]
+  },
+  {
+   "name": "plans-light-small-large-full",
+   "path": "/dashboard",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "name": "plans-dark-small-large-full",
+   "path": "/dashboard",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "name": "plans-empty-small-large-full",
+   "path": "/dashboard",
+   "seed": "empty",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "name": "build-list-small-large-full",
+   "path": "/workout/new",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35,
+   "actionWait": 500,
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Bench Press')).click()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add exercise')&&!b.closest('.dock')).click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Incline Dumbbell')).click()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add exercise')&&!b.closest('.dock')).click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Squat')).click()"
+   ]
+  },
+  {
+   "name": "build-list-light",
+   "path": "/workout/new",
+   "theme": "chalk",
+   "actionWait": 500,
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Bench Press')).click()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add exercise')&&!b.closest('.dock')).click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Incline Dumbbell')).click()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add exercise')&&!b.closest('.dock')).click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Squat')).click()"
+   ]
+  },
+  {
+   "name": "build-ex-menu",
+   "path": "/workout/new",
+   "w": 375,
+   "h": 667,
+   "actionWait": 500,
+   "actions": [
+    "document.querySelector('.dock .btn-primary').click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Bench Press')).click()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add exercise')&&!b.closest('.dock')).click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Incline Dumbbell')).click()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add exercise')&&!b.closest('.dock')).click()",
+    "[...document.querySelectorAll('[role=dialog] .row button')].find(b=>b.textContent.includes('Squat')).click()",
+    "document.querySelectorAll('[aria-label^=\"More actions for\"]')[1].click()"
+   ]
+  },
+  {
+   "name": "split-icon-open",
+   "path": "/split/s_seed1",
+   "actions": [
+    "document.querySelector('[aria-controls=split-icon-grid]').click()"
+   ]
+  },
+  {
+   "name": "split-icon-open-light-small-large",
+   "path": "/split/s_seed1",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35,
+   "actions": [
+    "document.querySelector('[aria-controls=split-icon-grid]').click()"
+   ]
+  },
+  {
+   "name": "split-edit-light-small-large",
+   "path": "/split/s_seed1",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35,
+   "actions": [
+    "document.querySelectorAll('button.row[aria-expanded]')[1].click()"
+   ]
+  },
+  {
+   "name": "split-ex-menu",
+   "path": "/split/s_seed1",
+   "w": 375,
+   "h": 667,
+   "actions": [
+    "document.querySelectorAll('button.row[aria-expanded]')[1].click()",
+    "document.querySelector('[aria-label^=\"More actions for\"]').click()"
+   ]
+  },
+  {
+   "name": "split-presets-small-large",
+   "path": "/split/new",
+   "w": 375,
+   "h": 667,
+   "full": true,
+   "fontScale": 1.35
+  },
+  {
+   "name": "build-empty-small-large",
+   "path": "/workout/new",
+   "seed": "empty",
+   "w": 375,
+   "h": 667,
+   "fontScale": 1.35
+  },
+  {
+   "name": "split-color-picked",
+   "path": "/split/s_seed1",
+   "theme": "chalk",
+   "w": 375,
+   "h": 667,
+   "actions": [
+    "document.querySelector('[aria-label=\"Color 4 of 8\"]').click()",
+    "document.querySelector('[aria-controls=split-icon-grid]').click()"
    ]
   }
  ]

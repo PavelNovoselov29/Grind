@@ -30,6 +30,10 @@ function reducedMotion() {
 export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, closeLabel = 'Back to overview' }) {
   const [step, setStep] = useState(() => (reducedMotion() ? FINAL : 0))
   const [copied, setCopied] = useState(false)
+  // Na nízkém displeji (iPhone SE, 667 pt) je odznak menší, ať se pod něj
+  // vejde název i XP bez rolování. Stačí změřit jednou při otevření.
+  const [short] = useState(() => typeof window !== 'undefined' && window.innerHeight < 700)
+  const badge = short ? 112 : 150
 
   useEffect(() => {
     if (step === FINAL) {
@@ -76,7 +80,7 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
   // černá — na světlém tématu se černá plocha tloukla se vším ostatním.
   return createPortal(
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-bg"
+      className="fixed inset-0 z-50 flex flex-col bg-bg"
       style={{ animation: 'fadeIn 200ms ease-out both' }}
       onClick={() => step < FINAL && setStep(FINAL)}
       role="dialog"
@@ -84,15 +88,22 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
       aria-label={`New tier unlocked: ${rank.name}`}
     >
       {at(2) && <Confetti />}
-      {/* Vnitřní obal s min-h-full: při velkém písmu se obsah nevejde a musí
-          jít rolovat od začátku (centrování přímo na kořeni by vršek uřízlo). */}
-      <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1.5rem+env(safe-area-inset-top))] text-center">
+      {/* Roluje jen obsah; tlačítka jsou v pevném bloku pod ním. Dřív byla
+          na konci rolovaného obsahu a na 375×667 s velkým písmem „Share"
+          uřízl spodní okraj.
+          Vnitřní obal s min-h-full: když se obsah nevejde, musí jít rolovat
+          od začátku (centrování přímo na rolovaném prvku by vršek uřízlo). */}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex min-h-full max-w-md flex-col items-center justify-center px-4 pb-6 pt-[calc(1.5rem+env(safe-area-inset-top))] text-center">
 
         <p className="text-sm font-semibold text-ink2">{at(2) ? 'New tier unlocked' : 'Ranking up'}</p>
 
         {/* Místo odznaku: starý a nový přes sebe. Záře kolem je vypnutá —
             odznak je sám dost výrazný a na světlém pozadí dělala flek. */}
-        <div className="relative mt-8 flex h-[200px] w-[190px] shrink-0 items-center justify-center" aria-hidden="true">
+        <div
+          className={`relative flex shrink-0 items-center justify-center ${short ? 'mt-4 h-[150px] w-[150px]' : 'mt-8 h-[200px] w-[190px]'}`}
+          aria-hidden="true"
+        >
           {from && (
             <div
               className="absolute"
@@ -102,7 +113,7 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
                 transition: 'opacity 250ms var(--ease-out), transform 250ms var(--ease-out)',
               }}
             >
-              <RankBadge rank={from} size={120} glow={false} emblemOnly />
+              <RankBadge rank={from} size={short ? 96 : 120} glow={false} emblemOnly />
             </div>
           )}
           <div
@@ -113,13 +124,13 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
               transition: 'opacity 300ms var(--ease-out), transform 300ms var(--ease-out)',
             }}
           >
-            <RankBadge rank={rank} size={150} glow={false} emblemOnly />
+            <RankBadge rank={rank} size={badge} glow={false} emblemOnly />
           </div>
         </div>
 
         {/* XP pruh starého ranku se dopní a zhasne. Místo drží pořád, ať
             název pod ním při odhalení neposkočí. */}
-        <div className="mt-6 h-2 w-full max-w-[220px] shrink-0" style={fade(!at(2) && !!before)} aria-hidden="true">
+        <div className={`h-2 w-full max-w-[220px] shrink-0 ${short ? 'mt-4' : 'mt-6'}`} style={fade(!at(2) && !!before)} aria-hidden="true">
           {before && (
             <div className="h-2 overflow-hidden rounded-full bg-line">
               <div
@@ -160,7 +171,14 @@ export default function RankUpOverlay({ rank, from, xp = 0, totalXp, onClose, cl
           )}
         </p>
 
-        <div className="mt-8 flex w-full max-w-md shrink-0 flex-col gap-2">
+      </div>
+      </div>
+
+      {/* Stejný vzhled jako .dock (linka nahoře, podklad stránky), jen není
+          fixed: je to poslední řádek flex sloupce, takže obsah nikdy
+          nepřekryje a sám nikdy nezmizí pod okrajem. */}
+      <div className="shrink-0 border-t border-line bg-bg px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-1">
           <button onClick={onClose} className="btn-primary w-full">
             {closeLabel}
           </button>

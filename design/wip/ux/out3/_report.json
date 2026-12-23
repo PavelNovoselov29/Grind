@@ -1,0 +1,422 @@
+[
+ {
+  "name": "s01-first-00-launch",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/\",\"dialog\":[\"How Grind works\"],\"extra\":\"Late session, Host\\n\\nBronze III\\n\\nNo plan yet\\n\\nBUILD YOUR SPLIT\\n\\nName your training days and pick exercises once. After that, starting a workout is one tap.\\n\\nCreate a splitStart an empty workout instead\\nThis week\\n\\n1 workout · 2-day streak\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\nLast workout\\nLegs · 2 days ago\\n7,440 kg\\nBody weight\\nTrack it to see your trend\\nLog weight\\nPlans\\nSplits and routines\\nHome\\nHistory\\nStats\\nProfile\\nHOW GRIND WORKS\\nStart from Home\\n\\nToday’s workout opens in one tap.\\n\\nLog a set in one tap\\n\\nWeight and reps are already filled in.\\n\\nBuild your split once\\n\\nSet your days and exercises in Plans.\\n\\nReopen this guide in Settings.\\n\\nClose guide\"}"
+  ]
+ },
+ {
+  "name": "s01-first-01-guest",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/\",\"dialog\":[\"How Grind works\"],\"extra\":\"Late session, Host\\n\\nBronze III\\n\\nNo plan yet\\n\\nBUILD YOUR SPLIT\\n\\nName your training days and pick exercises once. After that, starting a workout is one tap.\\n\\nCreate a splitStart an empty workout instead\\nThis week\\n\\n1 workout · 2-day streak\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\nLast workout\\nLegs · 2 days ago\\n7,440 kg\\nBody weight\\nTrack it to see your trend\\nLog weight\\nPlans\\nSplits and routines\\nHome\\nHistory\\nStats\\nProfile\\nHOW GRIND WORKS\\nStart from Home\\n\\nToday’s workout opens in one tap.\\n\\nLog a set in one tap\\n\\nWeight and reps are already filled in.\\n\\nBuild your split once\\n\\nSet your days and exercises in Plans.\\n\\nReopen this guide in Settings.\\n\\nClose guide\"}"
+  ]
+ },
+ {
+  "name": "s01-first-02-closeguide",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/\",\"dialog\":[],\"extra\":\"Late session, Host\\n\\nBronze III\\n\\nNo plan yet\\n\\nBUILD YOUR SPLIT\\n\\nName your training days and pick exercises once. After that, starting a workout is one tap.\\n\\nCreate a splitStart an empty workout instead\\nThis week\\n\\n1 workout · 2-day streak\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\nLast workout\\nLegs · 2 days ago\\n7,440 kg\\nBody weight\\nTrack it to see your trend\\nLog weight\\nPlans\\nSplits and routines\\nHome\\nHistory\\nStats\\nProfile\"}"
+  ]
+ },
+ {
+  "name": "s01-first-03-plus",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Add first exercise\",\"dialog\":[],\"extra\":\"Cancel\\n00:00\\nAdd exercise\\nAdd first exercise\"}"
+  ]
+ },
+ {
+  "name": "s01-first-04-addfirst",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/active\",\"dialog\":[\"Add exercise\"],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s01-first-05-pick",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 60 kg × 10\",\"dialog\":[],\"editor\":\"Bench Press\\n\\nSet 1 of 1\\n\\nLast time 60 × 10\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"Cancel\\n00:02\\nFinish\\n\\n1 exercise · 0 of 1 sets done\\n\\nBench Press\\n\\n0 of 1 sets\\n\\nTry 75 kg × 7 · add a rep, then load\\n\\nBench Press\\n\\nSet 1 of 1\\n\\nLast time 60 × 10\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\\nAdd set\\nGold\\n75 kg → \\nnow,\\nPlatinum at 80 kg\\nAdd exercise\\nSave as routine\\nLog set · 60 kg × 10\"}"
+  ]
+ },
+ {
+  "name": "s01-first-06-reps",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 60 kg × 8\",\"dialog\":[],\"editor\":\"Bench Press\\n\\nSet 1 of 1\\n\\nLast time 60 × 10\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s01-first-07-weight",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 40 kg × 8\",\"dialog\":[],\"editor\":\"Bench Press\\n\\nSet 1 of 1\\n\\nLast time 60 × 10\\nkg\\n10 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s01-first-08-log",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Rest\\n\\n1:30\\n\\n−15\\n+15\\nSkip\\nFinish workout\",\"dialog\":[],\"extra\":\"{\\\"name\\\":\\\"Workout\\\",\\\"exercises\\\":[{\\\"exercise_id\\\":\\\"bench-press\\\",\\\"name\\\":\\\"Bench Press\\\",\\\"muscle_group\\\":\\\"chest\\\",\\\"sets\\\":[{\\\"reps\\\":\\\"8\\\",\\\"weight\\\":\\\"40\\\",\\\"rir\\\":\\\"\\\",\\\"is_warmup\\\":false,\\\"done\\\":true}]}],\\\"started_at\\\":\\\"2026-12-23T00:00:51.520Z\\\",\\\"accent\\\":null,\\\"source\\\":null,\\\"baseline\\\":null,\\\"rank_ups\\\":[]}\"}"
+  ]
+ },
+ {
+  "name": "s01b-first-home-00-guest",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/\",\"dialog\":[\"How Grind works\"],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s01b-first-home-01-closeguide",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s01b-first-home-02-empty",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/new\",\"dock\":\"Add exercise\",\"dialog\":[],\"extra\":\"No exercises yet\\n\\nPick what you want to train today. You can change the order and add more once the workout is running.\\n\\nAdd exercise\"}"
+  ]
+ },
+ {
+  "name": "s01b-first-home-03-add",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/new\",\"dialog\":[\"Add exercise\"],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s01b-first-home-04-pick",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/new\",\"dock\":\"Start workout\",\"dialog\":[],\"extra\":\"1 exercise · 3 sets\\n\\nBench Press\\n\\nChest\\n\\n3 sets\\nAdd exercise\\nStart workout\"}"
+  ]
+ },
+ {
+  "name": "s01b-first-home-05-start",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Continue without an account\n    at <anonymous>:1:313\n    at <anonymous>:1:351",
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 60 kg × 10\",\"dialog\":[],\"editor\":\"Bench Press\\n\\nSet 1 of 3\\n\\nLast time 60 × 10\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"Cancel\\n00:00\\nFinish\\n\\n1 exercise · 0 of 3 sets done\\n\\nBench Press\\n\\n0 of 3 sets\\n\\nTry 75 kg × 7 · add a rep, then load\\n\\nBench Press\\n\\nSet 1 of 3\\n\\nLast time 60 × 10\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\\nSet 2\\n70 kg × 8\\nSet 3\\n75 kg × 6\\nAdd set\\nGold\\n75 kg → \\nnow,\\nPlatinum at 80 kg\\nAdd exercise\\nSave as routine\\nLog set · 60 kg × 10\"}"
+  ]
+ },
+ {
+  "name": "s02-start-00-home",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/\",\"dialog\":[],\"extra\":\"Late session, Pavel\\n\\nDiamond I\\n\\nNext up\\n\\nLEGS\\n\\n5 exercises · legs\\n\\nSquat\\n80 kg × 6\\nRomanian Deadlift\\n70 kg × 7\\nLeg Press\\n140 kg × 10\\nand 2 more\\nStart LegsStart an empty workout instead\\nThis week\\n\\n1 workout · 9-day streak\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\nLast workout\\nPull · 2 days ago\\n4,095 kg\\nBody weight\\n81.6 kg · see trend\\nLog weight\\nPlans\\nPush Pull Legs\\nHome\\nHistory\\nStats\\nProfile\"}"
+  ]
+ },
+ {
+  "name": "s02-start-01-start",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 80 kg × 6\",\"dialog\":[],\"editor\":\"Squat\\n\\nSet 1 of 3\\n\\nLast time 80 × 6\\nkg\\n25 + 5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Squat: _x_ _x_ _x_\",\"Romanian Deadlift: _x_ _x_ _x_\",\"Leg Press: _x_ _x_ _x_\",\"Leg Curl: _x_ _x_ _x_\",\"Standing Calf Raise: _x_ _x_ _x_\"]}"
+  ]
+ },
+ {
+  "name": "s02-start-02-log1",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Rest\\n\\n1:30\\n\\n−15\\n+15\\nSkip\\nLog set · 80 kg × 6\",\"dialog\":[],\"editor\":\"Squat\\n\\nSet 2 of 3\\n\\nLast time 80 × 5\\nkg\\n25 + 5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Squat: 80x6✓ _x_ _x_\",\"Romanian Deadlift: _x_ _x_ _x_\",\"Leg Press: _x_ _x_ _x_\",\"Leg Curl: _x_ _x_ _x_\",\"Standing Calf Raise: _x_ _x_ _x_\"]}"
+  ]
+ },
+ {
+  "name": "s02-start-03-plus",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Rest\\n\\n1:29\\n\\n−15\\n+15\\nSkip\\nLog set · 82.5 kg × 6\",\"dialog\":[],\"editor\":\"Squat\\n\\nSet 2 of 3\\n\\nLast time 80 × 5\\nkg\\n25 + 5 + 1.25 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Squat: 80x6✓ 82.5x_ _x_\",\"Romanian Deadlift: _x_ _x_ _x_\",\"Leg Press: _x_ _x_ _x_\",\"Leg Curl: _x_ _x_ _x_\",\"Standing Calf Raise: _x_ _x_ _x_\"]}"
+  ]
+ },
+ {
+  "name": "s02-start-04-log2",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Rest\\n\\n1:30\\n\\n−15\\n+15\\nSkip\\nLog set · 82.5 kg × 6\",\"dialog\":[],\"editor\":\"Squat\\n\\nSet 3 of 3\\n\\nLast time 80 × 4\\nkg\\n25 + 5 + 1.25 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Squat: 80x6✓ 82.5x6✓ _x_\",\"Romanian Deadlift: _x_ _x_ _x_\",\"Leg Press: _x_ _x_ _x_\",\"Leg Curl: _x_ _x_ _x_\",\"Standing Calf Raise: _x_ _x_ _x_\"]}"
+  ]
+ },
+ {
+  "name": "s02-start-05-log3-repeat",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Rest\\n\\n1:30\\n\\n−15\\n+15\\nSkip\\nLog set · 70 kg × 8\",\"dialog\":[],\"editor\":\"Romanian Deadlift\\n\\nSet 1 of 3\\n\\nLast time 70 × 7\\nkg\\n25 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Squat: 80x6✓ 82.5x6✓ 82.5x6✓\",\"Romanian Deadlift: _x_ _x_ _x_\",\"Leg Press: _x_ _x_ _x_\",\"Leg Curl: _x_ _x_ _x_\",\"Standing Calf Raise: _x_ _x_ _x_\"]}"
+  ]
+ },
+ {
+  "name": "s02-start-06-skip",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 70 kg × 8\",\"dialog\":[],\"editor\":\"Romanian Deadlift\\n\\nSet 1 of 3\\n\\nLast time 70 × 7\\nkg\\n25 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Squat: 80x6✓ 82.5x6✓ 82.5x6✓\",\"Romanian Deadlift: _x_ _x_ _x_\",\"Leg Press: _x_ _x_ _x_\",\"Leg Curl: _x_ _x_ _x_\",\"Standing Calf Raise: _x_ _x_ _x_\"]}"
+  ]
+ },
+ {
+  "name": "s08-rest-00-log",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Rest\\n\\n1:30\\n\\n−15\\n+15\\nSkip\\nLog set · 35 kg × 6\",\"dialog\":[],\"editor\":\"Overhead Press\\n\\nSet 3 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"{\\\"endAt\\\":1797984212754,\\\"total\\\":90} null\"}"
+  ]
+ },
+ {
+  "name": "s08-rest-01-plus15",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Rest\\n\\n1:44\\n\\n−15\\n+15\\nSkip\\nLog set · 35 kg × 6\",\"dialog\":[],\"editor\":\"Overhead Press\\n\\nSet 3 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"{\\\"endAt\\\":1797984230965,\\\"total\\\":105} 105\"}"
+  ]
+ },
+ {
+  "name": "s08-rest-02-skip",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 35 kg × 6\",\"dialog\":[],\"editor\":\"Overhead Press\\n\\nSet 3 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"null\"}"
+  ]
+ },
+ {
+  "name": "s06-correct-00-open",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 35 kg × 6\",\"dialog\":[],\"editor\":\"Overhead Press\\n\\nSet 2 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Bench Press: 60x8✓ 60x8✓ 60x7✓\",\"Overhead Press: 35x8✓ 35x_ 35x_\",\"Incline Dumbbell Press: 22x_ 22x_\"]}"
+  ]
+ },
+ {
+  "name": "s06-correct-01-taprow",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Save changes\",\"dialog\":[],\"editor\":\"Bench Press\\n\\nSet 2 of 3\\nlogged\\n\\nLast time 60 × 6\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\\nMark as not done\",\"extra\":[\"Bench Press: 60x8✓ 60x8✓ 60x7✓\",\"Overhead Press: 35x8✓ 35x_ 35x_\",\"Incline Dumbbell Press: 22x_ 22x_\"]}"
+  ]
+ },
+ {
+  "name": "s06-correct-02-minus",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Save changes\",\"dialog\":[],\"editor\":\"Bench Press\\n\\nSet 2 of 3\\nlogged\\n\\nLast time 60 × 6\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\\nMark as not done\",\"extra\":[\"Bench Press: 60x8✓ 60x7✓ 60x7✓\",\"Overhead Press: 35x8✓ 35x_ 35x_\",\"Incline Dumbbell Press: 22x_ 22x_\"]}"
+  ]
+ },
+ {
+  "name": "s06-correct-03-save",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 35 kg × 6\",\"dialog\":[],\"editor\":\"Overhead Press\\n\\nSet 2 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Bench Press: 60x8✓ 60x7✓ 60x7✓\",\"Overhead Press: 35x8✓ 35x_ 35x_\",\"Incline Dumbbell Press: 22x_ 22x_\"]}"
+  ]
+ },
+ {
+  "name": "s06b-uncheck-finish-00-taprow",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Save changes\",\"dialog\":[],\"editor\":\"Bench Press\\n\\nSet 3 of 3\\nlogged\\n\\nLast time 60 × 5\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\\nMark as not done\",\"extra\":[\"Bench Press: 60x8✓ 60x8✓ 60x7✓\",\"Overhead Press: 35x8✓ 35x_ 35x_\",\"Incline Dumbbell Press: 22x_ 22x_\"]}"
+  ]
+ },
+ {
+  "name": "s06b-uncheck-finish-01-uncheck",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 60 kg × 7\",\"dialog\":[],\"editor\":\"Bench Press\\n\\nSet 3 of 3\\n\\nLast time 60 × 5\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Bench Press: 60x8✓ 60x8✓ 60x7\",\"Overhead Press: 35x8✓ 35x_ 35x_\",\"Incline Dumbbell Press: 22x_ 22x_\"]}"
+  ]
+ },
+ {
+  "name": "s06b-uncheck-finish-02-finish",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dialog\":[\"1 set has reps but is not logged\"],\"editor\":\"Bench Press\\n\\nSet 3 of 3\\n\\nLast time 60 × 5\\nkg\\n20 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":{\"n\":140,\"name\":\"Pull\",\"ex\":[\"Deadlift: 100x5 100x4 100x3\",\"Pull-up: 0x8 0x7 0x5\",\"Barbell Row: 55x7 55x6 55x6\",\"Lat Pulldown: 50x9 50x8 50x7\",\"Barbell Curl: 25x10 25x9 25x7\"]}}"
+  ]
+ },
+ {
+  "name": "s07-addex-00-add",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dialog\":[\"Add exercise\"],\"editor\":\"Overhead Press\\n\\nSet 2 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"Cancel\\n24:01\\nFinish\\n\\n3 exercises · 4 of 8 sets done\\n\\nBench Press\\n\\nDone\\n\\nSet 1\\n60 kg × 8\\nRIR 2\\nSet 2\\n60 kg × 8\\nRIR 1\\nSet 3\\n60 kg × 7\\nRIR 0\\nAdd set\\nGold\\n60 kg → \\nnow,\\nPlatinum at 80 kg\\nOverhead Press\\n\\n1 of 3 sets\\n\\nTry 37.5 kg × 8 · 2 left in reserve last time\\nSet 1\\n35 kg × 8\\nRIR 2\\n\\nOverhead Press\\n\\nSet 2 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\\nSet 3\\n35 kg × 6\\nAdd set\\nSilver\\n35 kg → \\nnow,\\nGold at 40 kg\\nIncline Dumbbell Press\\n\\n0 of 2 sets\\n\\nTry 25 kg × 10 · 2 left in reserve last time\\nSet 1\\n22 kg × 10\\nSet 2\\n22 kg × 9\\nAdd set\\nGold\\n22.5 kg → \\nnow,\\nPlatinum at 24 kg\\nAdd exercise\\nSave as routine\\nAll\\nChest\\nBack\\nLegs\\nShoulders\\nArms\\nCore\\nBarbell\\nDumb\"}"
+  ]
+ },
+ {
+  "name": "s07-addex-01-pick",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 35 kg × 6\",\"dialog\":[],\"editor\":\"Overhead Press\\n\\nSet 2 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Bench Press: 60x8✓ 60x8✓ 60x7✓\",\"Overhead Press: 35x8✓ 35x_ 35x_\",\"Incline Dumbbell Press: 22x_ 22x_\",\"Squat: _x_\"]}"
+  ]
+ },
+ {
+  "name": "s09-finish-00-finish",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Back to HomeOpen history\",\"dialog\":[],\"extra\":\"Workout saved\\n\\nPUSH\\n24\\nminutes\\n1,660\\nkg lifted\\n4\\nsets\\n\\n52% less volume than your last Push.\\n\\nRecords\\n\\n1 personal record today\\n\\nSession review\\n\\nHeld the line — same as last time\\n\\nScore 70 of 100 · total load 1,660 kg, −52% vs last time\\n\\nBench Press\\nsame as last time (60 kg × 8)\\nSame\\nOverhead Press\\nsame as last time (35 kg × 8)\\nSame\\nWorth a look\\nOverhead Press: 2.0 reps left in the tank on average — the plan calls for taking sets to failure.\\nOverhead Press: 60% less total load than last time (280 vs 700 kg).\\nXP\\n\\n+176 XP\\nDiamond I\\n\\n8,514 XP\\n936 XP\\nto\\nGym Bro III\\nWorkout completed\\n+50\\nVolume (lifted)\\n+1\\nDay streak\\n+100\\nPersonal records\\n+25\\nBack to HomeOpen history\"}"
+  ]
+ },
+ {
+  "name": "s09-finish-01-done",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/\",\"dialog\":[],\"extra\":\"Late session, Pavel\\n\\nDiamond I\\n\\nNext up\\n\\nPULL\\n\\n5 exercises · back, arms\\n\\nDeadlift\\n100 kg × 5\\nPull-up\\n0 kg × 8\\nBarbell Row\\n55 kg × 7\\nand 2 more\\nStart PullStart an empty workout instead\\nThis week\\n\\n2 workouts · 10-day streak\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\nLast workout\\nPush · Today\\n1,660 kg\\nBody weight\\n81.6 kg · see trend\\nLog weight\\nPlans\\nPush Pull Legs\\nHome\\nHistory\\nStats\\nProfile\"}"
+  ]
+ },
+ {
+  "name": "s09b-finish-plan-00-start",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 80 kg × 6\",\"dialog\":[],\"editor\":\"Squat\\n\\nSet 1 of 3\\n\\nLast time 80 × 6\\nkg\\n25 + 5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s09b-finish-plan-01-log1",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Rest\\n\\n1:30\\n\\n−15\\n+15\\nSkip\\nLog set · 80 kg × 6\",\"dialog\":[],\"editor\":\"Squat\\n\\nSet 2 of 3\\n\\nLast time 80 × 5\\nkg\\n25 + 5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s09b-finish-plan-02-finish",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Back to HomeOpen history\",\"dialog\":[],\"extra\":\"Workout saved\\n\\nLEGS\\n1\\nminutes\\n480\\nkg lifted\\n1\\nset\\n\\n95% less volume than your last Legs.\\n\\nWhat went up\\n\\nNothing went up compared with last time. Holding the same numbers counts too.\\n\\nSession review\\n\\nHeld the line — same as last time\\n\\nScore 70 of 100 · total load 480 kg, −95% vs last time\\n\\nSquat\\nsame as last time (80 kg × 6)\\nSame\\nWorth a look\\nSquat: 60% less total load than last time (480 vs 1200 kg).\\nXP\\n\\n+150 XP\\nDiamond I\\n\\n8,488 XP\\n962 XP\\nto\\nGym Bro III\\nWorkout completed\\n+50\\nDay streak\\n+100\\nBack to HomeOpen history\"}"
+  ]
+ },
+ {
+  "name": "s09b-finish-plan-03-done",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/\",\"dialog\":[],\"extra\":\"Late session, Pavel\\n\\nDiamond I\\n\\nNext up\\n\\nPUSH\\n\\n5 exercises · chest, shoulders, arms\\n\\nBench Press\\n60 kg × 8\\nOverhead Press\\n35 kg × 8\\nIncline Dumbbell Press\\n22.5 kg × 10\\nand 2 more\\nStart PushStart an empty workout instead\\nThis week\\n\\n2 workouts · 10-day streak\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\nLast workout\\nLegs · Today\\n480 kg\\nBody weight\\n81.6 kg · see trend\\nLog weight\\nPlans\\nPush Pull Legs\\nHome\\nHistory\\nStats\\nProfile\"}"
+  ]
+ },
+ {
+  "name": "s10-history-00-tab",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/history\",\"dialog\":[],\"extra\":\"HISTORY\\n\\n140 workouts · tap a marked day to find one\\n\\nDecember 2026\\n\\n10 workouts\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\n1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12\\n13\\n14\\n15\\n16\\n17\\n18\\n19\\n20\\n21\\n22\\n23\\n24\\n25\\n26\\n27\\n28\\n29\\n30\\n31\\nDecember 2026\\nPull\\nMon, Dec 21 · 1 h 7 min · 15 sets\\n4,095 kg\\n+76 XP\\nPush\\nSat, Dec 19 · 1 h 6 min · 15 sets\\n3,470 kg\\n+68 XP\\nLegs\\nThu, Dec 17 · 52 min · 15 sets\\n9,255 kg\\n+74 XP\\nPull\\nTue, Dec 15 · 53 min · 15 sets\\n4,150 kg\\n+49 XP\\nPush\\nSun, Dec 13 · 1 h 10 min · 15 sets\\n3,470 kg\\n+46 XP\\nLegs\\nFri, Dec 11 · 1 h 15 min · 15 sets\\n9,080 kg\\n+49 XP\\nPull\\nWed, Dec 9 · 57 min · 15 sets\\n3,815 kg\\n+41 XP\\nPush\\nMon, Dec 7 · 1 h 19 min · 15 sets\\n3,455 kg\\n+79 XP\\nLegs\\nSat, Dec 5 · 51 min · 15 sets\\n8,985 kg\\n+44 XP\\nPull\\nWed,\"}"
+  ]
+ },
+ {
+  "name": "s10-history-01-prev",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/history\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s10-history-02-day",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/history\",\"dialog\":[],\"extra\":\"HISTORY\\n\\n140 workouts · tap a marked day to find one\\n\\nNovember 2026\\n\\n13 workouts\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\n1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12\\n13\\n14\\n15\\n16\\n17\\n18\\n19\\n20\\n21\\n22\\n23\\n24\\n25\\n26\\n27\\n28\\n29\\n30\\nSun, Nov 1\\nShow all workouts\\nPush\\nSun, Nov 1 · 51 min · 15 sets\\n3,358 kg\\n+53 XP\\nHome\\nHistory\\nStats\\nProfile\"}"
+  ]
+ },
+ {
+  "name": "s10-history-03-open",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/history/w_seed0022\",\"dialog\":[],\"extra\":\"Sun, Nov 1 · 6:57 PM\\n\\nVolume\\n3,358kg\\nTime\\n51 min\\nSets\\n15\\nEarned\\n+53XP\\nSession review\\n\\n2 up, 1 down — net progress\\n\\nScore 74 of 100 · total load 3,358 kg, +1% vs last time\\n\\nAdded: Overhead Press +2.5 kg · Triceps Pushdown +1 rep\\n\\nBench Press\\n−1 rep → 57.5 kg × 7\\nDown\\n−2.6%\\nOverhead Press\\n+2.5 kg → 35 kg × 7\\nUp\\n+7.7%\\nIncline Dumbbell Press\\nsame as last time (20 kg × 10)\\nSame\\nLateral Raise\\nsame as last time (7.5 kg × 13)\\nSame\\nTriceps Pushdown\\n+1 rep → 25 kg × 12\\nUp\\n+2.4%\\nPlateau\\nLateral Raise: no new best for 5 sessions (12 weeks). Change something: rep range, machine, or rest.\\nBench Press\\ntop 57.5 kg\\nSets of Bench Press\\nSet\\tkg\\tReps\\tRIR\\n1\\t57.5\\t7\\t2\\n2\\t57.5\\t7\\t1\\n3\\t57.5\\t5\\t0\\nOverhead Press\\ntop 35 kg\\n\"}"
+  ]
+ },
+ {
+  "name": "s11-lastresult-00-stats",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/stats\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s11-lastresult-01-strength",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/stats\",\"dialog\":[],\"extra\":\"STATS\\nProgress\\nStrength\\nBody\\nYour ranks\\nPlatinum\\n× 3\\nGold\\n× 6\\nSilver\\n× 3\\n\\n2 machines need a full-stack weight to rank. Tap them below.\\n\\nDeadlift\\nPlatinum\\n100 kg of 130\\nSquat\\nPlatinum\\n80 kg of 100\\nStanding Calf Raise\\nPlatinum\\n60 kg of 80\\nIncline Dumbbell Press\\nGold\\n22.5 kg of 24\\nLateral Raise\\nGold\\n7.5 kg of 8\\nLeg Press\\nGold\\n140 kg of 160\\nRomanian Deadlift\\nGold\\n70 kg of 90\\nBarbell Curl\\nGold\\n25 kg of 30\\nBench Press\\nGold\\n60 kg of 80\\nBarbell Row\\nSilver\\n55 kg of 60\\nLeg Curl\\nSilver\\n35 kg of 40\\nOverhead Press\\nSilver\\n35 kg of 40\\nLat Pulldown\\nSet the full stack to unlock ranks\\nTriceps Pushdown\\nSet the full stack to unlock ranks\\nHome\\nHistory\\nStats\\nProfile\\nDec 14\"}"
+  ]
+ },
+ {
+  "name": "s11-lastresult-02-exercise",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/exercise/Bench%20Press\",\"dialog\":[],\"extra\":\"Bench Press\\n\\n47 sessions logged\\n\\nRecord\\n\\n60kg\\n\\nHeaviest set · Sat, Dec 19\\n\\nBest set\\n60 × 8\\nEst. 1RM\\n76 kg\\nBest volume\\n1,200 kg\\nProgress\\n\\nUp 5 kg in 3 months.\\n\\nHeaviest set per session, kg\\nFeb 11\\nApr 20\\nJun 28\\nSep 3\\nDec 19\\n45\\n50\\n55\\n60\\n60\\nRank\\n\\nGold\\n\\n20 kg to Platinum (80 kg)\\n\\nFree weight scale\\n\\nShow all 9 ranks\\nSession history\\n\\nChange on the right is estimated 1RM against the session before.\\n\\nSat, Dec 19\\n60 × 8 · 60 × 6 · 60 × 5\\n1,140 kg\\nUp 2 kg\\nSun, Dec 13\\n60 × 7 · 60 × 7 · 60 × 6\\n1,200 kg\\nDown 2 kg\\nMon, Dec 7\\n60 × 8 · 60 × 6 · 60 × 6\\n1,200 kg\\nUp 2 kg\\nMon, Nov 30\\n60 × 7 · 60 × 7 · 60 × 5\\n1,140 kg\\nSame\\nSun, Nov 22\\n60 × 7 · 60 × 7 · 60 × 6\\n1,200 kg\\nUp 3.1 kg\\nSat, Nov 14\\n57.5 × 7 · 57.5 × 7 · 5\"}"
+  ]
+ },
+ {
+  "name": "s11b-inworkout-00-lasttime",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dialog\":[\"Set history: Overhead Press\"],\"editor\":\"Overhead Press\\n\\nSet 2 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":\"Cancel\\n24:01\\nFinish\\n\\n3 exercises · 4 of 8 sets done\\n\\nBench Press\\n\\nDone\\n\\nSet 1\\n60 kg × 8\\nRIR 2\\nSet 2\\n60 kg × 8\\nRIR 1\\nSet 3\\n60 kg × 7\\nRIR 0\\nAdd set\\nGold\\n60 kg → \\nnow,\\nPlatinum at 80 kg\\nOverhead Press\\n\\n1 of 3 sets\\n\\nTry 37.5 kg × 8 · 2 left in reserve last time\\nSet 1\\n35 kg × 8\\nRIR 2\\n\\nOverhead Press\\n\\nSet 2 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\\nSet 3\\n35 kg × 6\\nAdd set\\nSilver\\n35 kg → \\nnow,\\nGold at 40 kg\\nIncline Dumbbell Press\\n\\n0 of 2 sets\\n\\nTry 25 kg × 10 · 2 left in reserve last time\\nSet 1\\n22 kg × 10\\nSet 2\\n22 kg × 9\\nAdd set\\nGold\\n22.5 kg → \\nnow,\\nPlatinum at 24 kg\\nAdd exercise\\nSave as routine\\n\\nOverhead Press\\n\\nSet by set, newest first\\n\\nSet 1\\nSet\"}"
+  ]
+ },
+ {
+  "name": "s12-weight-00-log",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/weight\",\"dock\":\"Log weight\",\"dialog\":[\"Log weight\"],\"extra\":[{\"date\":\"2026-12-21\",\"weight\":80.9},{\"date\":\"2026-12-22\",\"weight\":81.3}]}"
+  ]
+ },
+ {
+  "name": "s12-weight-01-save",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/weight\",\"dock\":\"Log weight\",\"dialog\":[],\"extra\":[{\"date\":\"2026-12-22\",\"weight\":81.3},{\"date\":\"2026-12-23\",\"weight\":81.3}]}"
+  ]
+ },
+ {
+  "name": "s13-theme-00-profile",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/profile\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s13-theme-01-settings",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/settings\",\"dialog\":[],\"extra\":\"SETTINGS\\nAppearance\\nMatch phone\\nDark or light, follows your phone\\nIron\\nDark\\nChalk\\nLight\\nMore themes\\n7 older colour themes\\n\\nRank colours stay the same in every theme.\\n\\nHelp\\nShow how Grind works\\nA short guide to the main screens\\nYour data\\nExport all data (JSON)\\nFull backup: workouts, plans, body weight, measurements\\nExport workouts (CSV)\\nOne row per set, opens in Excel or Numbers\\n\\nExports are saved to a file on this device. Nothing is sent anywhere.\\n\\nAccount\\nLog out\\n\\nDeleting your account permanently removes every workout, set and record in it.\\n\\nDelete account…\\nHome\\nHistory\\nStats\\nProfile\"}"
+  ]
+ },
+ {
+  "name": "s13-theme-02-chalk",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/settings\",\"dialog\":[],\"extra\":\"chalk  chalk\"}"
+  ]
+ },
+ {
+  "name": "s14-export-00-profile",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/profile\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s14-export-01-settings",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/settings\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "s14-export-02-export",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/settings\",\"dialog\":[],\"extra\":\"Download started: grind-export-2026-12-23.json · 140 workouts.\"}"
+  ]
+ },
+ {
+  "name": "s15-range-00-start",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 80 kg × 6\",\"dialog\":[],\"editor\":\"Squat\\n\\nSet 1 of 3\\n\\nLast time 80 × 6\\nkg\\n25 + 5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Squat: _x_ _x_ _x_\"]}"
+  ]
+ },
+ {
+  "name": "s15-range-01-plusreps",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 80 kg × 7\",\"dialog\":[],\"editor\":\"Squat\\n\\nSet 1 of 3\\n\\nLast time 80 × 6\\nkg\\n25 + 5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\",\"extra\":[\"Squat: _x7 _x_ _x_\"]}"
+  ]
+ }
+]

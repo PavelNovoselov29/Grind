@@ -1,146 +1,11 @@
 [
  {
-  "name": "ranks-d",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "ranks-d-small-big",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "ranks-d-empty",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "preview-d",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "aw-d",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "aw-d-small-big",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "ex-d",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "exbench-d",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "stack-d",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "stack-d-filled",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "stack-d-small-big",
-  "overflowX": 0,
-  "errors": []
- },
- {
   "name": "overlay-d",
   "overflowX": 0,
   "errors": []
  },
  {
   "name": "overlay-d-small-big",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "celeb-d",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "celeb-d-small-big",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "profile-d",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "ranks-l",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "ranks-l-small-big",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "ranks-l-empty",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "preview-l",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "aw-l",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "aw-l-small-big",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "ex-l",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "exbench-l",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "stack-l",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "stack-l-filled",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "stack-l-invalid",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "stack-l-small-big",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "stack-l-small-big-filled",
   "overflowX": 0,
   "errors": []
  },
@@ -155,32 +20,12 @@
   "errors": []
  },
  {
-  "name": "celeb-l",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "celeb-l-small-big",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "profile-l",
-  "overflowX": 0,
-  "errors": []
- },
- {
   "name": "overlay-motion-mid",
   "overflowX": 0,
   "errors": []
  },
  {
   "name": "overlay-motion-end",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "celeb-motion",
   "overflowX": 0,
   "errors": []
  }

@@ -1,0 +1,94 @@
+[
+ {
+  "name": "x-uncheck-finish",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Back to HomeOpen history\",\"dialog\":[],\"extra\":{\"n\":141,\"name\":\"Push\",\"at\":\"2026-12-22T23:58:48.771Z\",\"ex\":[\"Bench Press: 60x8 60x8 60x7\",\"Overhead Press: 35x8\"]}}"
+  ]
+ },
+ {
+  "name": "x-empty-first",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/\",\"dialog\":[],\"extra\":\"Late session, Sam\\n\\nBronze III\\n\\nNo plan yet\\n\\nBUILD YOUR SPLIT\\n\\nName your training days and pick exercises once. After that, starting a workout is one tap.\\n\\nCreate a splitStart an empty workout instead\\nThis week\\n\\nNothing logged yet\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\nBody weight\\nTrack it to see your trend\\nLog weight\\nPlans\\nSplits and routines\\nHome\\nHistory\\nStats\\nProfile\"}"
+  ]
+ },
+ {
+  "name": "x-empty-first-set",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Enter reps to log this set\",\"dialog\":[],\"extra\":[\"\",\"\"]}"
+  ]
+ },
+ {
+  "name": "x-delete-prefilled",
+  "overflowX": 0,
+  "errors": [
+   "action: Error: NOT FOUND: Delete set\n    at <anonymous>:1:273\n    at <anonymous>:1:311",
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 80 kg × 6\",\"dialog\":[],\"extra\":[\"Squat: _x_ _x_ _x_\",\"Romanian Deadlift: _x_ _x_ _x_\",\"Leg Press: _x_ _x_ _x_\",\"Leg Curl: _x_ _x_ _x_\",\"Standing Calf Raise: _x_ _x_ _x_\"]}"
+  ]
+ },
+ {
+  "name": "x-picker-midworkout",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dialog\":[\"Add exercise\"],\"extra\":\"INPUT Search exercises\"}"
+  ]
+ },
+ {
+  "name": "x-confirm-focus",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dialog\":[\"Discard this workout?\"],\"extra\":\"BODY Cancel\\n24:01\\nFinish\\n\\n3 exercises · 4 of 8 sets done\\n\\nBench Press\\n\\nDone\\n\\nSet 1\\n60 kg × 8\\nRIR 2\\nSet 2\\n60 kg × 8\\nRIR 1\\nSet 3\\n60 kg × 7\\nRIR 0\\nAdd set\\nGold\\n60 kg → \\nnow,\\nPlatinum at 80 kg\\nOverhead Press\\n\\n1 of 3 sets\\n\\nTry 37.5 kg × 8 · 2 left in reserve last time\\nSet 1\\n35 kg × 8\\nRIR 2\\n\\nOverhead Press\\n\\nSet 2 of 3\\n\\nLast time 35 × 6\\nkg\\n5 + 2.5 per side\\nreps\\n\\nReps left in the tank (optional)\\n\\n0\\n1\\n2\\n3\\n4\\n5\\nSet 3\\n35 kg × 6\\nAdd set\\nSilver\\n35 kg → \\nnow,\\nGold at 40 kg\\nIncline Dumbbell Press\\n\\n0 of 2 sets\\n\\nTry 25 kg × 10 · 2 left in reserve last time\\nSet 1\\n22 kg × 10\\nSet 2\\n22 kg × 9\\nAdd set\\nGold\\n22.5 kg → \\nnow,\\nPlatinum at 24 kg\\nAdd exercise\\nSave as routine\\n\\nDiscard this workout?\\n\\n8 sets with numbers in them will be lost.\\n\\nDiscard workout\\nKeep training\"}"
+  ]
+ },
+ {
+  "name": "x-finish-alldone",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Rest\\n\\n1:30\\n\\n−15\\n+15\\nSkip\\nFinish workout\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "x-home-draft",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/\",\"dialog\":[],\"extra\":\"Late session, Pavel\\n\\nDiamond I\\n\\nWorkout in progress\\n\\nPUSH\\n\\n4 of 8 sets done · started today\\n\\nContinue workout\\nThis week\\n\\n1 workout · 9-day streak\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\nLast workout\\nPull · 2 days ago\\n4,095 kg\\nBody weight\\n81.6 kg · see trend\\nLog weight\\nPlans\\nPush Pull Legs\\nHome\\nHistory\\nStats\\nProfile\"}"
+  ]
+ },
+ {
+  "name": "x-plans",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/dashboard\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "x-history-day",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/history\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "x-settings",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/settings\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "x-profile",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/profile\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "x-aw-menu",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Log set · 35 kg × 6\",\"dialog\":[\"Bench Press\"],\"extra\":\"\"}"
+  ]
+ }
+]

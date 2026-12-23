@@ -2,7 +2,7 @@
 //
 // Nový split začíná výběrem předlohy (PPL, Bro split, prázdný…), ať člověk
 // nestojí nad prázdnou obrazovkou. Pak editor: název + vzhled nahoře, pod
-// tím dny. Den je sbalený do jedné karty se seznamem cviků; ťuknutím se
+// tím dny. Den je sbalený do jednoho řádku se seznamem cviků; ťuknutím se
 // rozbalí na úpravy (série, opáčka, pořadí, jednoruční). Uložit jde z lišty,
 // která je pořád dole — dřív bylo „Save split" až pod posledním dnem.
 //
@@ -32,7 +32,16 @@ import ActionSheet from '../components/ActionSheet'
 import { useKeyboardInset } from '../lib/useKeyboardInset'
 import { haptic } from '../lib/native'
 import { Gl } from '../components/glyphs'
-import { PlusIcon, MinusIcon, ChevronRight, ChevronLeft, XIcon, CheckIcon, MoreIcon } from '../components/icons'
+import {
+  PlusIcon,
+  MinusIcon,
+  ChevronRight,
+  ChevronLeft,
+  ChevronUp,
+  ChevronDown,
+  CheckIcon,
+  MoreIcon,
+} from '../components/icons'
 
 // Vestavěný Upper/Lower (s uživatelovým rozložením) jako split k úpravě.
 function builtinAsSplit(userId) {
@@ -87,6 +96,9 @@ export default function SplitEditor() {
   const [askRemoveDay, setAskRemoveDay] = useState(null)
   const [askLeave, setAskLeave] = useState(false)
   const [dayMenu, setDayMenu] = useState(null) // id dne s otevřenou nabídkou „⋯"
+  // Výběr ikony je sbalený do jednoho řádku: ikona se volí jednou za život
+  // splitu a osm barevných glyfů v řadě dělalo z první obrazovky paletu nálepek.
+  const [iconOpen, setIconOpen] = useState(false)
   const keyboard = useKeyboardInset()
 
   useEffect(() => {
@@ -338,57 +350,87 @@ export default function SplitEditor() {
           maxLength={40}
         />
         <p className="mt-2 text-sm text-ink2 tabular-nums">
-          {plural(stats.days, 'day')} · {plural(stats.exercises, 'exercise')}
+          <span className="whitespace-nowrap">{plural(stats.days, 'day')}</span> ·{' '}
+          <span className="whitespace-nowrap">{plural(stats.exercises, 'exercise')}</span>
         </p>
 
         <p id="split-color-label" className="mt-4 text-sm text-ink2">
           Color
         </p>
-        <div className="-mx-1 flex flex-wrap" role="group" aria-labelledby="split-color-label">
+        {/* Mřížka 4×2: osm koleček v řadě se na 375 px nevešlo a osmé padalo
+            samo na druhý řádek. Barevná plocha je celý cíl pro palec (44 pt),
+            ne 36px kolečko uvnitř. */}
+        <div className="mt-2 grid grid-cols-4 gap-2" role="group" aria-labelledby="split-color-label">
           {SPLIT_COLORS.map((c, i) => {
             const on = split.accent === c
             return (
               <button
                 key={c}
                 onClick={() => patch({ accent: c })}
-                className="flex h-11 w-11 items-center justify-center"
+                // Vybraná barva nese fajfku a obrys — ne jen jiný odstín.
+                className={`flex h-11 items-center justify-center rounded-xl ${
+                  on ? 'outline outline-2 outline-offset-2 outline-ink' : ''
+                }`}
+                style={{ background: c, color: onAccentText(c) }}
                 aria-label={`Color ${i + 1} of ${SPLIT_COLORS.length}`}
                 aria-pressed={on}
               >
-                {/* Vybraná barva nese fajfku a obrys — ne jen jiný odstín. */}
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 ${
-                    on ? 'border-ink' : 'border-transparent'
-                  }`}
-                  style={{ background: c, color: onAccentText(c) }}
-                >
-                  {on && <CheckIcon size={18} />}
-                </span>
+                {on && <CheckIcon size={20} />}
               </button>
             )
           })}
         </div>
 
-        <p id="split-icon-label" className="mt-3 text-sm text-ink2">
-          Icon
-        </p>
-        <div className="mt-1 flex flex-wrap gap-2" role="group" aria-labelledby="split-icon-label">
-          {SPLIT_ICONS.map((g) => {
-            const on = split.icon === g
-            return (
-              <button
-                key={g}
-                onClick={() => patch({ icon: g })}
-                className={`flex h-11 w-11 items-center justify-center rounded-xl border ${
-                  on ? 'border-2 border-ink bg-raised' : 'border-line'
-                }`}
-                aria-label={`Icon: ${g}`}
-                aria-pressed={on}
-              >
-                <Gl name={g} size={22} />
-              </button>
-            )
-          })}
+        {/* Ikona: jeden tichý řádek, mřížka až po ťuknutí. Glyfy jsou tu
+            jednobarevné siluety — jsou to ovládací prvky, ne ilustrace;
+            uložená hodnota (klíč glyfu) se nemění. */}
+        <div className="mt-4 border-t border-line">
+          <button
+            onClick={() => setIconOpen((o) => !o)}
+            className="row"
+            aria-expanded={iconOpen}
+            aria-controls="split-icon-grid"
+          >
+            <span id="split-icon-label" className="min-w-0 flex-1 text-ink">
+              Icon
+            </span>
+            <Gl name={split.icon} tone="slate" size={22} style={MONO_GLYPH} />
+            <span className="text-sm capitalize text-ink2">{split.icon}</span>
+            {iconOpen ? (
+              <ChevronUp size={18} className="shrink-0 text-ink2" />
+            ) : (
+              <ChevronDown size={18} className="shrink-0 text-ink2" />
+            )}
+          </button>
+          {iconOpen && (
+            <div
+              id="split-icon-grid"
+              className="grid grid-cols-4 gap-2 pb-3"
+              role="group"
+              aria-labelledby="split-icon-label"
+            >
+              {SPLIT_ICONS.map((g) => {
+                const on = split.icon === g
+                return (
+                  <button
+                    key={g}
+                    onClick={() => patch({ icon: g })}
+                    className={`flex h-11 items-center justify-center gap-1 rounded-xl border-2 ${
+                      on ? 'border-ink bg-raised text-ink' : 'border-line'
+                    }`}
+                    aria-label={`Icon: ${g}`}
+                    aria-pressed={on}
+                  >
+                    <Gl name={g} tone="slate" size={22} style={MONO_GLYPH} />
+                    {on && <CheckIcon size={16} />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {/* Až na konci: jako první potomek by řádku nad sebou vzal
+              pravidlo .row:first-child a dělicí linka by se zdvojila. */}
+          <MonoGlyphFilter />
         </div>
       </section>
 
@@ -396,9 +438,11 @@ export default function SplitEditor() {
       <section className="mt-8">
         <h2 className="sec-title">Days</h2>
         <p className="mt-1 text-sm text-ink2">They rotate in this order. Tap a day to edit its exercises.</p>
-        <div className="mt-3 space-y-3">
+        {/* Seznam = řádky s dělicí linkou, ne stoh karet; rozbalený den se
+            otevře přímo pod svým řádkem bez dalšího rámečku. */}
+        <div className="mt-3 border-y border-line">
           {split.days.map((d, i) => (
-            <DayCard
+            <DayRow
               key={d.id}
               day={d}
               index={i}
@@ -410,7 +454,7 @@ export default function SplitEditor() {
               onChangeExercises={(fn) => patchDay(d.id, (x) => ({ ...x, exercises: fn(x.exercises) }))}
             />
           ))}
-          {split.days.length === 0 && <p className="text-sm text-ink2">No days yet. Add your first one.</p>}
+          {split.days.length === 0 && <p className="py-3 text-sm text-ink2">No days yet. Add your first one.</p>}
         </div>
         {split.days.length < MAX_DAYS ? (
           <button onClick={addDay} className="btn-secondary mt-3 w-full">
@@ -516,24 +560,43 @@ export default function SplitEditor() {
   )
 }
 
+// Barevný glyf jako jednobarevná silueta v barvě textu. Samotný šedý tón
+// (slate) nestačil: přechod do světlé hrany se na světlém tématu ztrácel a
+// činka nebyla skoro vidět. Filtr zalije tvar glyfu barvou `currentColor`
+// tohohle <svg> (token ink2), takže drží kontrast ve všech tématech a
+// glyphs.jsx se kvůli tomu nemusí měnit.
+const MONO_GLYPH = { filter: 'url(#split-glyph-mono)' }
+function MonoGlyphFilter() {
+  return (
+    <svg width="0" height="0" className="absolute text-ink2" aria-hidden="true" focusable="false">
+      <filter id="split-glyph-mono" colorInterpolationFilters="sRGB">
+        <feFlood floodColor="currentColor" />
+        <feComposite in2="SourceAlpha" operator="in" />
+      </filter>
+    </svg>
+  )
+}
+
+// Zpět je všude v appce samotná ikona na vlastním řádku vlevo nahoře a nadpis
+// až pod ní; krok průvodce je proto podtitulek, ne text vedle šipky.
 function TopBar({ title, step, onBack }) {
   return (
     <header className="mb-4">
-      <div className="-ml-3 flex items-center">
-        <button onClick={onBack} className="btn-icon" aria-label="Back">
-          <ChevronLeft size={22} />
-        </button>
-        {step && <p className="text-sm text-ink2">{step}</p>}
-      </div>
+      <button onClick={onBack} className="btn-icon -ml-3" aria-label="Back">
+        <ChevronLeft size={22} />
+      </button>
       <h1 className="screen-title mt-1">{title}</h1>
+      {step && <p className="mt-1 text-sm text-ink2">{step}</p>}
     </header>
   )
 }
 
-// Jeden den splitu. Sbalený: pořadí, název, počet cviků a jejich seznam.
-// Rozbalený: přejmenování, nabídka dne (pořadí, odebrání), cviky se
-// sériemi / opáčky a přidání.
-function DayCard({ day, index, open, onToggle, onRename, onMenu, onAddExercise, onChangeExercises }) {
+// Jeden den splitu jako řádek seznamu. Sbalený: pořadí, název, počet cviků
+// a jejich seznam. Rozbalený: přejmenování, nabídka dne (pořadí, odebrání),
+// cviky se sériemi / opáčky a přidání.
+function DayRow({ day, index, open, onToggle, onRename, onMenu, onAddExercise, onChangeExercises }) {
+  // Index cviku s otevřenou nabídkou „⋯" (pořadí, odebrání).
+  const [menuEx, setMenuEx] = useState(null)
   const setEx = (i, fields) =>
     onChangeExercises((list) => list.map((e, idx) => (idx === i ? { ...e, ...fields } : e)))
   const moveEx = (i, delta) =>
@@ -549,34 +612,42 @@ function DayCard({ day, index, open, onToggle, onRename, onMenu, onAddExercise, 
     setEx(i, { sets: Math.min(10, Math.max(1, (ex.sets || 1) + delta)) })
   }
   const count = day.exercises.length
+  const menuExercise = menuEx != null ? day.exercises[menuEx] : null
 
   return (
-    <div className="card p-0">
+    <div className="border-t border-line first:border-t-0">
       {/* Hlavička — ťuknutím se den rozbalí / sbalí. */}
-      <button
-        onClick={onToggle}
-        className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left"
-        aria-expanded={open}
-      >
+      <button onClick={onToggle} className="row" aria-expanded={open}>
         <span className="t-num w-6 shrink-0 text-center text-2xl text-ink2" aria-hidden="true">
           {index + 1}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block break-words font-semibold text-ink">{dayName(day, index)}</span>
           <span className={`block break-words text-sm ${count ? 'text-ink2' : 'text-warn'}`}>
-            {count
-              ? `${plural(count, 'exercise')} · ${day.exercises
+            {count ? (
+              <>
+                <span className="whitespace-nowrap">{plural(count, 'exercise')}</span>
+                {` · ${day.exercises
                   .slice(0, 3)
                   .map((e) => e.name)
-                  .join(', ')}${count > 3 ? ` and ${count - 3} more` : ''}`
-              : 'Empty. It won’t show up until you add exercises.'}
+                  .join(', ')}${count > 3 ? ` and ${count - 3} more` : ''}`}
+              </>
+            ) : (
+              'Empty. It won’t show up until you add exercises.'
+            )}
           </span>
         </span>
-        <ChevronRight size={18} className={`shrink-0 text-ink2 ${open ? '-rotate-90' : 'rotate-90'}`} />
+        {open ? (
+          <ChevronUp size={18} className="shrink-0 text-ink2" />
+        ) : (
+          <ChevronDown size={18} className="shrink-0 text-ink2" />
+        )}
       </button>
 
       {open && (
-        <div className="border-t border-line px-4 pb-4 pt-3">
+        // Bez vlastního rámečku: obsah patří k řádku nad sebou. Větší spodní
+        // odsazení oddělí konec dne od dalšího řádku seznamu.
+        <div className="pb-6">
           <div className="flex items-end gap-1">
             <label className="block min-w-0 flex-1">
               <span className="block text-sm text-ink2">Day name</span>
@@ -597,100 +668,127 @@ function DayCard({ day, index, open, onToggle, onRename, onMenu, onAddExercise, 
 
           <div className="mt-3">
             {count === 0 && <p className="py-2 text-sm text-ink2">No exercises yet. Add the first one below.</p>}
-            {day.exercises.map((ex, i) => (
-              <div key={`${ex.name}-${i}`} className="border-t border-line py-3">
-                <div className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="break-words font-semibold text-ink">{ex.name}</p>
-                    <p className="text-sm text-ink2">{MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}</p>
+            {day.exercises.map((ex, i) => {
+              const sets = ex.sets || 1
+              return (
+                <div key={`${ex.name}-${i}`} className="border-t border-line py-3">
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-semibold text-ink">{ex.name}</p>
+                      <p className="text-sm text-ink2">{MUSCLE_LABELS[ex.muscle_group] || ex.muscle_group}</p>
+                    </div>
+                    {/* Odebrání je v nabídce „⋯": křížek ležel hned nad šipkami
+                        pořadí a jedno ťuknutí vedle smazalo cvik bez dotazu.
+                        Šipky zůstaly přímo — pořadí se mění častěji. */}
+                    <button
+                      onClick={() => setMenuEx(i)}
+                      className="btn-icon -mr-2 -mt-2"
+                      aria-label={`More actions for ${ex.name}`}
+                    >
+                      <MoreIcon size={22} />
+                    </button>
                   </div>
-                  <button
-                    onClick={() => onChangeExercises((list) => list.filter((_, idx) => idx !== i))}
-                    className="btn-icon -mr-2 -mt-2"
-                    aria-label={`Remove ${ex.name}`}
-                  >
-                    <XIcon size={20} />
-                  </button>
-                </div>
 
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <div className="flex items-center gap-1" role="group" aria-label={`Sets for ${ex.name}`}>
-                    <button
-                      onClick={() => bumpSets(i, ex, -1)}
-                      disabled={(ex.sets || 1) <= 1}
-                      className="btn-secondary h-11 min-h-0 w-11 px-0"
-                      aria-label="One set fewer"
-                    >
-                      <MinusIcon size={18} />
-                    </button>
-                    <span className="min-w-[4rem] text-center text-ink tabular-nums">
-                      <span className="font-bold">{ex.sets || 1}</span>{' '}
-                      <span className="text-sm text-ink2">{(ex.sets || 1) === 1 ? 'set' : 'sets'}</span>
-                    </span>
-                    <button
-                      onClick={() => bumpSets(i, ex, 1)}
-                      disabled={(ex.sets || 1) >= 10}
-                      className="btn-secondary h-11 min-h-0 w-11 px-0"
-                      aria-label="One set more"
-                    >
-                      <PlusIcon size={18} />
-                    </button>
+                  {/* Série a opáčka jako dva řádky „popisek vlevo, ovládání
+                      vpravo". Vedle sebe se na 375 px s velkým písmem nevešly
+                      a pole opáček odpadlo na vlastní řádek bez souvislosti. */}
+                  <div className="mt-1 flex items-center justify-between gap-3">
+                    <span className="text-sm text-ink2">Sets</span>
+                    <div className="flex items-center gap-1" role="group" aria-label={`Sets for ${ex.name}`}>
+                      <button
+                        onClick={() => bumpSets(i, ex, -1)}
+                        disabled={sets <= 1}
+                        className="btn-secondary h-11 min-h-0 w-11 px-0"
+                        aria-label="One set fewer"
+                      >
+                        <MinusIcon size={18} />
+                      </button>
+                      <span className="min-w-[3rem] text-center font-bold text-ink tabular-nums" aria-live="polite">
+                        {sets}
+                      </span>
+                      <button
+                        onClick={() => bumpSets(i, ex, 1)}
+                        disabled={sets >= 10}
+                        className="btn-secondary h-11 min-h-0 w-11 px-0"
+                        aria-label="One set more"
+                      >
+                        <PlusIcon size={18} />
+                      </button>
+                    </div>
                   </div>
-                  <label className="ml-auto flex items-center gap-2">
+                  <label className="mt-2 flex items-center justify-between gap-3">
+                    <span className="text-sm text-ink2">Reps</span>
+                    {/* Stejně široké jako krokovač sérií nad ním (2 × 44 + mezery
+                        + číslo), ať pravý okraj obou řádků drží zákryt. */}
                     <input
-                      className="input h-11 min-h-0 w-24 px-2 text-center tabular-nums"
+                      className="input h-11 min-h-0 w-[calc(96px+3rem)] px-2 text-center font-bold tabular-nums"
                       value={ex.reps || ''}
                       onChange={(e) => setEx(i, { reps: e.target.value.slice(0, 12) })}
                       placeholder="8–12"
                       aria-label={`Target reps for ${ex.name}`}
                     />
-                    <span className="text-sm text-ink2">reps</span>
                   </label>
-                </div>
 
-                <div className="mt-1 flex items-center gap-2">
-                  {/* Jednoruční cvik — každá strana jde v tréninku jako vlastní
-                      série (1L, 1R…), ať se dají zapsat různá čísla pro každou ruku. */}
-                  <button
-                    onClick={() => setEx(i, { unilateral: !ex.unilateral })}
-                    className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left text-sm"
-                    aria-pressed={!!ex.unilateral}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 ${
-                        ex.unilateral ? 'border-ink bg-ink text-bg' : 'border-ink3'
-                      }`}
+                  <div className="mt-1 flex items-center gap-2">
+                    {/* Jednoruční cvik — každá strana jde v tréninku jako vlastní
+                        série (1L, 1R…), ať se dají zapsat různá čísla pro každou ruku. */}
+                    <button
+                      onClick={() => setEx(i, { unilateral: !ex.unilateral })}
+                      className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left text-sm"
+                      aria-pressed={!!ex.unilateral}
                     >
-                      {ex.unilateral && <CheckIcon size={14} />}
-                    </span>
-                    <span className={ex.unilateral ? 'font-semibold text-ink' : 'text-ink2'}>One side at a time</span>
-                  </button>
-                  <button
-                    onClick={() => moveEx(i, -1)}
-                    disabled={i === 0}
-                    className="btn-icon disabled:opacity-30"
-                    aria-label={`Move ${ex.name} up`}
-                  >
-                    <ChevronRight size={20} className="-rotate-90" />
-                  </button>
-                  <button
-                    onClick={() => moveEx(i, 1)}
-                    disabled={i === count - 1}
-                    className="btn-icon -mr-2 disabled:opacity-30"
-                    aria-label={`Move ${ex.name} down`}
-                  >
-                    <ChevronRight size={20} className="rotate-90" />
-                  </button>
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 ${
+                          ex.unilateral ? 'border-ink bg-ink text-bg' : 'border-ink3'
+                        }`}
+                      >
+                        {ex.unilateral && <CheckIcon size={14} />}
+                      </span>
+                      <span className={ex.unilateral ? 'font-semibold text-ink' : 'text-ink2'}>One side at a time</span>
+                    </button>
+                    <button
+                      onClick={() => moveEx(i, -1)}
+                      disabled={i === 0}
+                      className="btn-icon disabled:opacity-40"
+                      aria-label={`Move ${ex.name} up`}
+                    >
+                      <ChevronUp size={22} />
+                    </button>
+                    <button
+                      onClick={() => moveEx(i, 1)}
+                      disabled={i === count - 1}
+                      className="btn-icon -mr-2 disabled:opacity-40"
+                      aria-label={`Move ${ex.name} down`}
+                    >
+                      <ChevronDown size={22} />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           <button onClick={onAddExercise} className="btn-secondary mt-2 w-full">
             <PlusIcon size={18} /> Add exercise
           </button>
         </div>
+      )}
+
+      {menuExercise && (
+        <ActionSheet
+          title={menuExercise.name}
+          onClose={() => setMenuEx(null)}
+          actions={[
+            { label: 'Move up', disabled: menuEx === 0, onSelect: () => moveEx(menuEx, -1) },
+            { label: 'Move down', disabled: menuEx === count - 1, onSelect: () => moveEx(menuEx, 1) },
+            {
+              label: 'Remove exercise',
+              danger: true,
+              onSelect: () => onChangeExercises((list) => list.filter((_, idx) => idx !== menuEx)),
+            },
+          ]}
+        />
       )}
     </div>
   )

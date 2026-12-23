@@ -166,3 +166,17 @@ export const ChevronLeft = (p) => (
     <path d="m15 6-6 6 6 6" />
   </Svg>
 )
+
+// Šipky pořadí (posunout cvik výš / níž). Dřív se k tomu otáčel ChevronRight
+// třídou; vlastní tvar je čitelnější v kódu a nezávisí na transformu.
+export const ChevronUp = (p) => (
+  <Svg {...p}>
+    <path d="m6 15 6-6 6 6" />
+  </Svg>
+)
+
+export const ChevronDown = (p) => (
+  <Svg {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Svg>
+)

@@ -1,125 +1,5 @@
 [
  {
-  "name": "profile-dark",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "profile-light",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "profile-small-large",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "profile-empty",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "profile-delete",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "settings-dark",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "settings-light",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "settings-purple",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "settings-small-large",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-dark",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-light",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-small-large",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-empty",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-prevday",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-add",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-add-small-large",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-add-search",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-add-selected",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-add-custom",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-scanner",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-scanner-light-small",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-goal",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-goal-small-large",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "nutrition-delete",
-  "overflowX": 0,
-  "errors": []
- },
- {
   "name": "onboarding-dark",
   "overflowX": 0,
   "errors": []
@@ -135,37 +15,12 @@
   "errors": []
  },
  {
-  "name": "tutorial-dark",
+  "name": "onboarding-error-small-large",
   "overflowX": 0,
   "errors": []
  },
  {
-  "name": "tutorial-fresh-guest",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "tutorial-light-small-large",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "login-dark",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "login-light-small-large",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "register-dark",
-  "overflowX": 0,
-  "errors": []
- },
- {
-  "name": "register-small-large",
+  "name": "onboarding-error-light",
   "overflowX": 0,
   "errors": []
  }

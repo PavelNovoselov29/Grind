@@ -11,6 +11,7 @@ export default function Login() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [waking, setWaking] = useState(false)
@@ -42,9 +43,16 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-4 py-8">
-      <h1 className="screen-title">Log in</h1>
-      <p className="mt-1 text-base text-ink2">Grind keeps your workouts, records and ranks.</p>
+    // Obsah začíná nahoře značkou appky. Dřív byl formulář svisle
+    // vycentrovaný: horních 40 % obrazovky bylo prázdných a nebylo poznat,
+    // do jaké appky se člověk hlásí.
+    <div className="mx-auto flex min-h-full max-w-md flex-col px-4 pb-8 pt-[calc(2rem+env(safe-area-inset-top))]">
+      {/* Značka je h1 (globální styl h1 = úzké číselné písmo), název
+          formuláře pod ní je obyčejný nadpis oddílu. */}
+      <h1 className="font-num text-6xl font-extrabold uppercase text-ink">Grind</h1>
+      <p className="mt-2 text-base text-ink2">Gym log. Start a workout in one tap.</p>
+
+      <h2 className="sec-title mt-8">Log in</h2>
 
       {/* Lokální režim: data jsou jen v tomhle zařízení. Je to informace,
           ne varování, proto klidným textem. */}
@@ -54,7 +62,7 @@ export default function Login() {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-6">
+      <form onSubmit={handleSubmit} className="mt-4">
         <label htmlFor="login-email" className="block text-sm font-semibold text-ink">
           Email
         </label>
@@ -72,15 +80,29 @@ export default function Login() {
         <label htmlFor="login-password" className="mt-4 block text-sm font-semibold text-ink">
           Password
         </label>
-        <input
-          id="login-password"
-          className="input mt-1"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        {/* „Show" je text, ne ikona oka: je jednoznačný a nepotřebuje
+            vysvětlení. Tlačítko leží uvnitř pole a má cíl aspoň 44 pt;
+            type="button", ať formulář neodešle. */}
+        <div className="relative mt-1">
+          <input
+            id="login-password"
+            className="input pr-20"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-pressed={showPassword}
+            aria-label="Show password"
+            className="absolute inset-y-0 right-0 flex min-h-[44px] min-w-[72px] items-center justify-center rounded-xl px-3 text-sm font-semibold text-ink2 active:text-ink"
+          >
+            {showPassword ? 'Hide' : 'Show'}
+          </button>
+        </div>
         {error && (
           <p className="mt-3 text-sm text-danger" role="alert">
             {error}

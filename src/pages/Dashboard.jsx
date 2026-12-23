@@ -1,8 +1,9 @@
 // Plány — aktivní split a jeho dny, rutiny, správa splitů.
 // Úvod (Home) odpovídá na „co dnes"; tahle obrazovka na „co všechno mám
-// v plánu a chci spustit něco jiného". Proto je nahoře split se dny a rank
-// je jen řádek dole: dřív zabírala karta ranku celou první obrazovku a ke
-// dnům se muselo rolovat.
+// v plánu a chci spustit něco jiného". Proto tu je jen split se dny, rutiny
+// a správa splitů. Souhrn tréninků, poslední tréninky a rank tu dřív byly
+// taky, ale opakovaly Home, History a Profile (všechno na dosah ze spodní
+// lišty) a odsouvaly plány pod ohyb.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -21,15 +22,13 @@ import {
   pickActiveSplit,
 } from '../lib/backend'
 import { useAuth } from '../context/AuthContext'
-import { getRank } from '../lib/ranks'
 import { isOwner } from '../lib/owner'
 import { nextSplitDay, dayRoutine } from '../lib/splits'
 import { routineTint } from '../lib/routines'
 import { haptic } from '../lib/native'
 import ConfirmSheet from '../components/ConfirmSheet'
 import ActionSheet from '../components/ActionSheet'
-import RankBadge from '../components/RankBadge'
-import { PlayIcon, ChevronRight, CheckIcon, MoreIcon } from '../components/icons'
+import { PlayIcon, PlusIcon, CheckIcon, MoreIcon } from '../components/icons'
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -45,7 +44,6 @@ export default function Dashboard() {
   const { user, isGuest } = useAuth()
   const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const navigate = useNavigate()
-  const [profile, setProfile] = useState(null)
   const [workouts, setWorkouts] = useState([])
   const [routines, setRoutines] = useState({ defaults: [], custom: [] })
   const [splits, setSplits] = useState([])
@@ -77,11 +75,8 @@ export default function Dashboard() {
       // Bez profilu se dá pořád cvičit — split je v appce napevno. Dřív
       // chyba zablokovala celou obrazovku a při výpadku serveru nešlo
       // začít trénink vůbec.
-      if (p.error) setError('Server is offline. You can still train, the workout uploads later.')
-      else {
-        setProfile(p.data)
-        setError('')
-      }
+      // Profil sám se tu neukazuje; dotaz slouží jako zkouška, jestli server žije.
+      setError(p.error ? 'Server is offline. You can still train, the workout uploads later.' : '')
       setWorkouts(w.data || [])
       setRoutines(r.data || { defaults: [], custom: [] })
       setLoading(false)
@@ -101,13 +96,6 @@ export default function Dashboard() {
   const pending = pendingWorkouts(userId).length
   const rejected = rejectedWorkouts(userId).length
 
-  const rankInfo = getRank(profile?.total_xp ?? 0)
-  const streak = profile?.current_streak ?? 0
-
-  const weekAgo = Date.now() - 7 * 86400000
-  const thisWeek = workouts.filter((w) => new Date(w.finished_at) >= weekAgo).length
-  const recent = workouts.slice(0, 3)
-
   // Všechny splity na výběr: Upper/Lower (Pavlův plán, jen majitel, dokud
   // ho nesmaže) + vlastní. Na obrazovce je vždy jen jeden AKTIVNÍ — jeho dny
   // jdou nahoru, ostatní splity jsou v přehledu níž, odkud se dají přepnout.
@@ -116,6 +104,14 @@ export default function Dashboard() {
   const active = pickActiveSplit(everySplit, prefs)
   const activeDays = (active?.days || []).filter((d) => d.exercises?.length)
   const nextDayId = active ? nextSplitDay({ ...active, days: activeDays }, workouts) : null
+  // Den na řadě jde na první řádek (dřív mohl být až třetí, pod dvěma jinými
+  // tlačítky Start). Zbytek pokračuje v pořadí rotace za ním, takže seznam
+  // čtený shora říká, co přijde dnes, příště a potom.
+  const nextIndex = activeDays.findIndex((d) => d.id === nextDayId)
+  const orderedDays =
+    activeDays.length > 1 && nextIndex > 0
+      ? [...activeDays.slice(nextIndex), ...activeDays.slice(0, nextIndex)]
+      : activeDays
   const custom = routines.custom || []
 
   function chooseSplit(s) {
@@ -158,14 +154,6 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-md px-4 pt-6">
       <h1 className="screen-title">Plans</h1>
-      {/* Souhrn (celkem, týden, série) jednou větou — dřív dvě karty s ikonou. */}
-      <p className="mt-1 text-sm text-ink2 tabular-nums">
-        {workouts.length === 0
-          ? 'No workouts logged yet'
-          : `${plural(workouts.length, 'workout')} · ${thisWeek} in the last 7 days`}
-        {streak > 1 ? ` · ${streak}-day streak` : ''}
-      </p>
-
       {isGuest && (
         <p className="mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm text-ink2">
           Browsing as guest. Your data is stored on this device only.
@@ -220,7 +208,7 @@ export default function Dashboard() {
 
           {activeDays.length ? (
             <div className="card mt-3 py-0">
-              {activeDays.map((d) => {
+              {orderedDays.map((d) => {
                 const routine = dayRoutine(active, d)
                 return (
                   <StartRow
@@ -295,7 +283,8 @@ export default function Dashboard() {
                   <div className="min-w-0 flex-1">
                     <p className="break-words font-semibold text-ink">{s.name}</p>
                     <p className="text-sm text-ink2">
-                      {plural(s.days.length, 'day')} · {plural(exCount, 'exercise')}
+                      <span className="whitespace-nowrap">{plural(s.days.length, 'day')}</span> ·{' '}
+                      <span className="whitespace-nowrap">{plural(exCount, 'exercise')}</span>
                     </p>
                   </div>
                   {isActive ? (
@@ -318,62 +307,19 @@ export default function Dashboard() {
               )
             })}
           </div>
-          <div className="flex flex-wrap gap-2 border-t border-line pt-2">
-            <button onClick={() => navigate('/split/new')} className="btn-text -ml-3">
-              Create a split
+          {/* Obrys a plus: šedý text bez rámečku vypadal jako vypnutý. */}
+          <div className="border-t border-line pt-3">
+            <button onClick={() => navigate('/split/new')} className="btn-secondary w-full">
+              <PlusIcon size={18} /> Create a split
             </button>
             {canRestore && (
-              <button onClick={restoreBuiltin} className="btn-text">
+              <button onClick={restoreBuiltin} className="btn-text mt-2 w-full">
                 Bring back Upper / Lower
               </button>
             )}
           </div>
         </section>
       )}
-
-      {/* Poslední tréninky. Úvod ukazuje jen ten úplně poslední. */}
-      {recent.length > 0 && (
-        <section className="mt-8">
-          <h2 className="sec-title">Recent workouts</h2>
-          <div className="mt-1">
-            {recent.map((w) => (
-              <button key={w.id} onClick={() => navigate(`/history/${w.id}`)} className="row">
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words font-semibold text-ink">{w.name}</span>
-                  <span className="block text-sm text-ink2">
-                    {new Date(w.finished_at).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
-                  </span>
-                </span>
-                <span className="shrink-0 text-sm font-semibold text-gold tabular-nums">+{w.xp_earned} XP</span>
-                <ChevronRight size={18} className="shrink-0 text-ink3" />
-              </button>
-            ))}
-          </div>
-          <div className="border-t border-line pt-2">
-            <button onClick={() => navigate('/history')} className="btn-text -ml-3">
-              All workouts <ChevronRight size={16} />
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* Rank je odměna, ne úkol: jeden řádek s odkazem do galerie ranků. */}
-      <section className="mt-8 border-t border-line">
-        <button onClick={() => navigate('/ranks')} className="row">
-          <RankBadge rank={rankInfo.current} size={36} glow={false} emblemOnly />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm text-ink2">Your rank</span>
-            <span className="block break-words font-semibold text-ink">{rankInfo.current.name}</span>
-            <span className="block text-sm text-ink2 tabular-nums">
-              <span className="text-gold">{rankInfo.totalXp.toLocaleString('en')} XP</span>
-              {rankInfo.next
-                ? ` · ${rankInfo.xpToNext.toLocaleString('en')} XP to ${rankInfo.next.name}`
-                : ' · top rank'}
-            </span>
-          </span>
-          <ChevronRight size={18} className="shrink-0 text-ink3" />
-        </button>
-      </section>
 
       {menuFor && (
         <ActionSheet
@@ -421,7 +367,7 @@ function StartRow({ routine, isNext, onStart }) {
           {routine.name}
         </span>
         <span className="mt-1 block text-pretty break-words text-sm text-ink2">
-          {plural(count, 'exercise')}
+          <span className="whitespace-nowrap">{plural(count, 'exercise')}</span>
           {count ? ` · ${exerciseSummary(routine.exercises)}` : ''}
         </span>
         {/* Poznámka dne (třeba „pauzy 3 min") patří k tomu, co je uvnitř. */}
@@ -429,7 +375,7 @@ function StartRow({ routine, isNext, onStart }) {
       </span>
       <span
         aria-hidden="true"
-        className={`flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl px-3 text-sm font-bold ${
+        className={`flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 text-sm font-bold ${
           isNext ? 'bg-accent text-onAccent' : 'border border-line bg-raised text-ink'
         }`}
       >

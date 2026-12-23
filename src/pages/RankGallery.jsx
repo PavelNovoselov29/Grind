@@ -1,6 +1,11 @@
-// Ranky (/ranks): nahoře TVŮJ rank (velký odznak, divize, XP do dalšího),
-// pod ním žebřík tierů jako časová osa. Dosažené tiery mají fajfku, tvůj je
-// rozbalený s divizemi, zamčené mají zámek a zšedlý odznak.
+// Ranky (/ranks): nahoře TVŮJ rank (odznak, divize, XP do dalšího), pod ním
+// žebřík tierů jako časová osa a úplně dole pravidla, za co se XP dostává.
+// Dosažené tiery mají fajfku, tvůj je rozbalený s divizemi, zamčené mají
+// zámek a zšedlý odznak.
+//
+// Karta „Your rank" je schválně nízká (odznak vedle textu): dřív měla 450 pt
+// se 150px ilustrací a žebřík, kvůli kterému sem člověk jde, začínal až na
+// druhé obrazovce.
 //
 // Barvu tieru nese jen odznak. Dřív jí byly obarvené i nadpisy, rámečky a
 // pruhy — na světlém tématu pak stříbrná a zlatá na bílé nešly přečíst.
@@ -9,6 +14,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getProfile } from '../lib/backend'
 import { RANKS, getRank } from '../lib/ranks'
+import { XP_RULES } from '../lib/xp'
 import RankBadge from '../components/RankBadge'
 import { ChevronLeft, CheckIcon, LockIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
@@ -24,6 +30,25 @@ function tierNote(t) {
   const first = t.items[0].minXp === 0 ? 'Where everyone starts. ' : ''
   return `${first}Each division takes ${xpText(step)} XP.`
 }
+
+// Za co se XP dostává. Čísla se berou přímo z pravidel výpočtu (lib/xp.js),
+// takže když se pravidla změní, text se změní s nimi a nikdy nelže. Názvy
+// zdrojů sedí s rozpisem XP v souhrnu po tréninku (XP_LABELS
+// v ActiveWorkout.jsx). Jiný zdroj XP než dokončený trénink v appce není.
+const XP_SOURCES = [
+  { name: 'Workout completed', amount: `+${XP_RULES.workoutBase} XP`, note: 'For every workout you finish.' },
+  {
+    name: 'Volume (lifted)',
+    amount: `+1 XP per ${xpText(Math.round(1 / XP_RULES.volumePerKg))} kg`,
+    note: 'Weight × reps across the workout. Warm-up sets do not count.',
+  },
+  {
+    name: 'Day streak',
+    amount: `+${XP_RULES.streakPerDay} XP per day`,
+    note: `For each day of your current streak, up to +${XP_RULES.streakCap} XP a workout.`,
+  },
+  { name: 'Personal records', amount: `+${XP_RULES.prBonus} XP each`, note: 'For every exercise where you beat your previous best.' },
+]
 
 // Zamčený odznak. Vlastní „dim" silueta odznaku je bílá s 16% krytím, takže
 // na světlém tématu zmizí; zšednutí a ztlumení obalu funguje v obou.
@@ -77,48 +102,54 @@ export default function RankGallery() {
 
   return (
     <div className="mx-auto max-w-md px-4 pb-6 pt-2">
-      <button onClick={() => navigate(-1)} className="btn-text -ml-3">
-        <ChevronLeft size={18} aria-hidden="true" /> Back
+      {/* Zpět je všude v appce stejně: samotná ikona na vlastním řádku
+          vlevo nahoře, nadpis obrazovky pod ní. */}
+      <button onClick={() => navigate(-1)} className="btn-icon -ml-3" aria-label="Back">
+        <ChevronLeft size={24} />
       </button>
       <h1 className="screen-title mt-2">Ranks</h1>
 
       {/* TVŮJ RANK */}
-      <section className="card mt-4 text-center" aria-label="Your rank">
-        <p className="text-sm font-semibold text-ink2">Your rank</p>
-        <div className="mb-2 mt-8 flex justify-center" aria-hidden="true">
-          <Emblem rank={me} size={150} />
+      <section className="card mt-4" aria-label="Your rank">
+        <div className="flex items-center gap-4">
+          <span className="shrink-0" aria-hidden="true">
+            <Emblem rank={me} size={112} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink2">Your rank</p>
+            <p className="mt-1 break-words font-num text-4xl font-extrabold uppercase leading-none text-ink">{me.name}</p>
+
+            {myTier.items.length > 1 && (
+              <ol className="mt-3 flex flex-wrap items-center gap-y-1" aria-label="Divisions">
+                {myTier.items.map((r, i) => {
+                  const got = info.totalXp >= r.minXp
+                  const isMe = r.name === me.name
+                  return (
+                    <li key={r.name} className="flex items-center">
+                      {i > 0 && <span className={`h-0.5 w-4 ${got ? 'bg-ink' : 'bg-line'}`} aria-hidden="true" />}
+                      {/* Tvoje divize vyplněná a tučná, dosažená s plným obrysem,
+                          další s tenkým — pozná se i bez barvy. */}
+                      <span
+                        className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm ${
+                          isMe
+                            ? 'bg-ink font-bold text-bg'
+                            : got
+                              ? 'border-2 border-ink font-semibold text-ink'
+                              : 'border border-line text-ink2'
+                        }`}
+                      >
+                        {r.division}
+                        <span className="sr-only">{isMe ? ' (your division)' : got ? ' (reached)' : ' (locked)'}</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
+          </div>
         </div>
-        <p className="mt-8 break-words font-num text-5xl font-extrabold uppercase text-ink">{me.name}</p>
 
-        {myTier.items.length > 1 && (
-          <ol className="mt-4 flex items-center justify-center" aria-label="Divisions">
-            {myTier.items.map((r, i) => {
-              const got = info.totalXp >= r.minXp
-              const isMe = r.name === me.name
-              return (
-                <li key={r.name} className="flex items-center">
-                  {i > 0 && <span className={`h-0.5 w-8 ${got ? 'bg-ink' : 'bg-line'}`} aria-hidden="true" />}
-                  {/* Tvoje divize vyplněná a tučná, dosažená s plným obrysem,
-                      další s tenkým — pozná se i bez barvy. */}
-                  <span
-                    className={`flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm ${
-                      isMe
-                        ? 'bg-ink font-bold text-bg'
-                        : got
-                          ? 'border-2 border-ink font-semibold text-ink'
-                          : 'border border-line text-ink2'
-                    }`}
-                  >
-                    {r.division}
-                    <span className="sr-only">{isMe ? ' (your division)' : got ? ' (reached)' : ' (locked)'}</span>
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-        )}
-
-        <div className="mt-6 border-t border-line pt-4 text-left">
+        <div className="mt-4 border-t border-line pt-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
             <span className="font-semibold tabular-nums text-ink">{xpText(shownXp)} XP</span>
             {info.next ? (
@@ -170,7 +201,10 @@ export default function RankGallery() {
               </div>
               <div className={`min-w-0 flex-1 ${isMine ? 'card' : 'pt-1'}`}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className={`text-base font-bold ${reached ? 'text-ink' : 'text-ink2'}`}>{t.tier}</h3>
+                  {/* Název zamčeného tieru má stejnou barvu jako ostatní: šedý
+                      nadpis vypadal jako vypnutý text. Že je tier zamčený,
+                      říká zámek, „Unlocks at…" a zšedlý odznak. */}
+                  <h3 className="text-base font-bold text-ink">{t.tier}</h3>
                   {isMine && <span className="rounded-lg bg-ink px-2 py-1 text-xs font-bold text-bg">You</span>}
                   {reached && !isMine && <CheckIcon size={16} className="text-success" role="img" aria-label="Reached" />}
                   {!reached && <LockIcon size={16} className="text-ink2" role="img" aria-label="Locked" />}
@@ -213,6 +247,29 @@ export default function RankGallery() {
           )
         })}
       </ol>
+
+      {/* Profil na tuhle obrazovku láká slovy „how XP is earned", tak to tu
+          musí být. Řádky, ne karty; částka vpravo jako v souhrnu tréninku. */}
+      <section className="mt-8" aria-labelledby="ranks-xp-title">
+        <h2 id="ranks-xp-title" className="sec-title">
+          How XP is earned
+        </h2>
+        <p className="mt-1 text-sm text-ink2">XP comes from finished workouts. Each one adds up four parts.</p>
+        <ul className="mt-2">
+          {XP_SOURCES.map((x) => (
+            <li key={x.name} className="border-t border-line py-3 first:border-t-0">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="font-semibold text-ink">{x.name}</span>
+                <span className="font-semibold tabular-nums text-ink">{x.amount}</span>
+              </p>
+              <p className="mt-1 text-sm text-ink2">{x.note}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 border-t border-line pt-3 text-sm text-ink2">
+          Deleting a workout takes back the XP it earned.
+        </p>
+      </section>
     </div>
   )
 }

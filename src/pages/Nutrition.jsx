@@ -13,8 +13,7 @@ import {
   deleteFood,
   getProfile,
 } from '../lib/backend'
-import { FOODS, scaleFood, calcGoal, foodGlyph } from '../lib/foods'
-import FoodGlyph from '../components/foodGlyphs'
+import { FOODS, scaleFood, calcGoal } from '../lib/foods'
 import { searchFoods, lookupBarcode } from '../lib/openfoodfacts'
 import NutritionTrend from '../components/NutritionTrend'
 import BarcodeScanner from '../components/BarcodeScanner'
@@ -196,9 +195,8 @@ export default function Nutrition() {
           <ul className="mt-2">
             {dayFoods.map((f) => (
               <li key={f.id} className="row">
-                <span className="shrink-0" aria-hidden="true">
-                  <FoodGlyph name={foodGlyph(f.name)} size={28} />
-                </span>
+                {/* Bez glyfu jídla: stejný obrázek se opakoval u různých
+                    potravin (viz FoodResult níž), takže nic neříkal. */}
                 <div className="min-w-0 flex-1">
                   <p className="break-words font-semibold text-ink">
                     {f.name}
@@ -422,9 +420,6 @@ function AddFoodModal({ dayLabel, onAdd, onClose }) {
           {selected ? (
             <div>
               <div className="flex items-center gap-3">
-                <span className="shrink-0" aria-hidden="true">
-                  <FoodGlyph name={foodGlyph(selected.name)} size={40} />
-                </span>
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-lg font-bold text-ink">{selected.name}</p>
                   <p className="text-sm text-ink2 tabular-nums">{fmt(selected.kcal)} kcal per 100 g</p>
@@ -591,10 +586,9 @@ function AddFoodModal({ dayLabel, onAdd, onClose }) {
 function FoodResult({ food, online, onPick }) {
   return (
     <li className="border-t border-line first:border-t-0">
+      {/* Bez obrázku: jeden a tentýž glyf stál u hovězího, mletého i obou
+          vepřových, takže jídla nerozlišoval a jen ubíral místo názvu. */}
       <button onClick={onPick} className="flex min-h-[56px] w-full items-center gap-3 py-2 text-left active:bg-raised">
-        <span className="shrink-0" aria-hidden="true">
-          <FoodGlyph name={foodGlyph(food.name)} size={28} />
-        </span>
         <span className="min-w-0 flex-1">
           <span className="block break-words font-semibold text-ink">{food.name}</span>
           {online && <span className="block text-sm text-ink2">Open Food Facts</span>}
@@ -617,10 +611,11 @@ const GOAL_FIELDS = [
   ['carbs', 'Carbs (g)'],
   ['fat', 'Fat (g)'],
 ]
+// Stejná slova jako v trackeru váhy a v uvítání (Cut / Maintain / Bulk).
 const GOAL_MODES = [
-  ['cut', 'Lose fat'],
+  ['cut', 'Cut'],
   ['maintain', 'Maintain'],
-  ['bulk', 'Build muscle'],
+  ['bulk', 'Bulk'],
 ]
 
 function GoalModal({ goal, bodyweight, onSave, onClose }) {

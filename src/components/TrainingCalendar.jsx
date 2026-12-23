@@ -1,5 +1,8 @@
-// Kalendář tréninků — měsíční mřížka s vyznačenými dny, kdy padl trénink,
-// a aktuální + nejdelší série dní. V historii slouží hlavně k hledání:
+// Kalendář tréninků — měsíční mřížka s vyznačenými dny, kdy padl trénink.
+// Sérii (streak) tu schválně nepočítáme: kalendář ji bral jako dny po sobě,
+// kdežto profil (Home, Profile) jako tréninky s pauzou nejvýš týden — pod
+// stejným slovem tak stála dvě různá čísla. Série žije jen na Home a Profile.
+// V historii slouží kalendář hlavně k hledání:
 // den s tréninkem je tlačítko a seznam pod kalendářem se na něj zúží.
 // Data bere z předaných tréninků (žádné další načítání).
 import { useMemo, useState } from 'react'
@@ -7,35 +10,6 @@ import { ChevronLeft, ChevronRight } from './icons'
 import { dayKey, formatDay, formatMonth } from '../lib/progressSummary'
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-
-// Spočítá aktuální a nejdelší sérii dní z množiny odtrénovaných dnů.
-function streaks(daySet) {
-  // Aktuální: od dneška (nebo včerejška) zpět, dokud jsou dny v sadě.
-  let current = 0
-  const d = new Date()
-  if (!daySet.has(dayKey(d))) d.setDate(d.getDate() - 1)
-  while (daySet.has(dayKey(d))) {
-    current++
-    d.setDate(d.getDate() - 1)
-  }
-
-  // Nejdelší: projdi seřazené dny a počítej po sobě jdoucí.
-  const keys = [...daySet].sort()
-  let longest = 0
-  let run = 0
-  let prev = null
-  for (const k of keys) {
-    if (prev) {
-      const diff = Math.round((new Date(k) - new Date(prev)) / 86400000)
-      run = diff === 1 ? run + 1 : 1
-    } else {
-      run = 1
-    }
-    if (run > longest) longest = run
-    prev = k
-  }
-  return { current, longest }
-}
 
 // selectedDay / onSelectDay: klíč dne „YYYY-MM-DD" vybraného v kalendáři
 // (nebo null). Bez onSelectDay je kalendář jen na čtení.
@@ -54,7 +28,6 @@ export default function TrainingCalendar({ workouts = [], selectedDay = null, on
     }
     return m
   }, [workouts])
-  const { current, longest } = useMemo(() => streaks(new Set(perDay.keys())), [perDay])
 
   // Buňky měsíce (s prázdnými místy na začátku, pondělí = první sloupec).
   const cells = useMemo(() => {
@@ -146,9 +119,6 @@ export default function TrainingCalendar({ workouts = [], selectedDay = null, on
         })}
       </div>
 
-      <p className="mt-3 border-t border-line pt-3 text-sm text-ink2 tabular-nums">
-        {current > 0 ? `${current}-day streak` : 'No streak right now'} · best {longest} {longest === 1 ? 'day' : 'days'}
-      </p>
     </section>
   )
 }

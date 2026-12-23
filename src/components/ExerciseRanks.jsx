@@ -94,6 +94,11 @@ export default function ExerciseRanks() {
       <section className="mt-6" aria-label="Exercises by rank">
         {rows.map(({ name, best, info }) => {
           const p = info.progress
+          // Pruh ukazuje totéž co text vedle: kolik z váhy dalšího ranku už
+          // je naloženo (100 kg of 130 → 77 %). Dřív měřil postup od prahu
+          // současného ranku, takže zdvih přesně na prahu měl pruh prázdný
+          // a vedle „100 kg of 130" to vypadalo jako chyba.
+          const share = p?.next ? Math.max(0, Math.min(100, (best / p.next.weight) * 100)) : 100
           return (
             <button key={name} onClick={() => navigate(`/exercise/${encodeURIComponent(name)}`)} className="row">
               <RankBadge rank={p?.rank} locked={!p?.rank} size={36} />
@@ -105,13 +110,13 @@ export default function ExerciseRanks() {
                   <>
                     <span className="flex items-baseline justify-between gap-2 text-sm text-ink2">
                       <span className="min-w-0 break-words">{p.rank ? p.rank.name : 'Unranked'}</span>
-                      <span className="shrink-0 tabular-nums">
+                      <span className="shrink-0 whitespace-nowrap tabular-nums">
                         {fmtKg(best)} kg{p.next ? ` of ${fmtKg(p.next.weight)}` : ''}
                       </span>
                     </span>
-                    {/* Postup k dalšímu ranku: plná barva inkoustu, bez přechodu. */}
+                    {/* Podíl váhy dalšího ranku: plná barva inkoustu, bez přechodu. */}
                     <span className="mt-1 block h-1 overflow-hidden rounded-full bg-raised" aria-hidden="true">
-                      <span className="block h-full rounded-full bg-ink" style={{ width: `${p.pct}%` }} />
+                      <span className="block h-full rounded-full bg-ink" style={{ width: `${share}%` }} />
                     </span>
                   </>
                 )}

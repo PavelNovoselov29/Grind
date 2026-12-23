@@ -3,8 +3,8 @@
 //   výrazná čára = trend, hlavní prvek grafu.
 // Výřez období a měřítka os počítá chartView() v lib/weightLog (čistá funkce
 // s testy) — tady se jen kreslí.
-import { Component, useMemo, useState } from 'react'
-import { CartesianGrid, ComposedChart, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Component, useLayoutEffect, useMemo, useState } from 'react'
+import { CartesianGrid, ComposedChart, Line, ReferenceDot, Tooltip, XAxis, YAxis } from 'recharts'
 import { CHART_PERIODS, chartDayKey, chartView, defaultChartPeriod } from '../lib/weightLog'
 import {
   CHART_EMPTY,
@@ -45,6 +45,69 @@ const Z_TREND_END = 800
 // Značka konce trendu: plná tečka s prstencem v barvě karty, aby ji bylo vidět
 // i přes tečky vážení.
 const TREND_END_DOT = { r: 5, fill: TREND, stroke: SURFACE, strokeWidth: 2 }
+
+// Pod touhle šířkou se měření nebere vážně (viz useChartWidth).
+const MIN_REAL_WIDTH = 40
+// Nejvíc popisků na ose dat; víc se na šířku telefonu nevejde.
+const MAX_X_TICKS = 4
+// Od tolika dní se na ose píše měsíc a rok místo dne (stejná hranice jako
+// v chartView, lib/weightLog).
+const LONG_SPAN_DAYS = 120
+
+// Šířku grafu měříme sami místo ResponsiveContainer z Recharts. Ten graf
+// vyprázdní, kdykoli kontejner na okamžik změří nulovou šířku (okno se
+// krátce smrskne — při snímku celé stránky, při otočení, při návratu
+// z pozadí) a ve světlém tématu tak na snímku zůstala místo grafu prázdná
+// plocha. Nesmyslně malá šířka se tu ignoruje a graf zůstane, jak byl.
+// Stejné řešení má SeriesChart v ProgressCharts.jsx.
+//
+// Prvek se drží ve stavu (ref jako funkce), ne v useRef: plocha grafu se
+// objevuje a mizí (první záznam, prázdné období, jiné období) a měření se
+// musí pokaždé navázat na ten prvek, který je zrovna na stránce.
+function useChartWidth() {
+  const [el, setEl] = useState(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    if (!el) return
+    const read = () => {
+      const w = Math.floor(el.getBoundingClientRect().width)
+      setWidth((prev) => (w < MIN_REAL_WIDTH || prev === w ? prev : w))
+    }
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(read)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [el])
+  return [setEl, width]
+}
+
+// Osa X podle dnů, kdy se člověk opravdu vážil. chartView() dává celé
+// období (1M = 30 dní); kdo začal před pěti dny, měl pět bodů namačkaných
+// v pravém kraji a zbytek grafu prázdný. Levý okraj se proto posune na
+// první záznam období. Pravý okraj zůstává dnešek a osa je dál po dnech:
+// vynechaný den je mezera, ne nula.
+function fitXAxis(view) {
+  const { points, xDomain, xTicks, longSpan } = view
+  if (points.length < 2) return { xDomain, xTicks, longSpan }
+  const from = points[0].day
+  const to = xDomain[1]
+  if (from <= xDomain[0] || to <= from) return { xDomain, xTicks, longSpan }
+  const span = to - from
+  // Popisky na celých dnech a stejně daleko od sebe: nejvíc tolik, aby
+  // krok vyšel na celý den (u čtyř dnů 3 popisky po dvou dnech).
+  let count = MAX_X_TICKS
+  if (span < (MAX_X_TICKS - 1) * 2) {
+    while (count > 2 && span % (count - 1) !== 0) count--
+  }
+  const ticks = []
+  for (let i = 0; i < count; i++) {
+    const tick = from + Math.round((span * i) / (count - 1))
+    if (!ticks.includes(tick)) ticks.push(tick)
+  }
+  // Zkrácená osa může spadnout pod hranici, od které se píše měsíc a rok.
+  return { xDomain: [from, to], xTicks: ticks, longSpan: longSpan && span > LONG_SPAN_DAYS }
+}
 
 // Poloměr tečky podle toho, kolik jich je vidět — rok dat nesmí slít v pás.
 function dotRadius(count) {
@@ -101,6 +164,8 @@ function Placeholder({ children }) {
 export default function WeightChart({ series, today }) {
   const [period, setPeriod] = useState(() => defaultChartPeriod(series, today))
   const view = useMemo(() => chartView(series, period, today), [series, period, today])
+  const axis = useMemo(() => fitXAxis(view), [view])
+  const [chartRef, chartWidth] = useChartWidth()
   const last = series.length ? series[series.length - 1] : null
   const lastVisible = view.points.length ? view.points[view.points.length - 1] : null
 
@@ -145,17 +210,18 @@ export default function WeightChart({ series, today }) {
                   posouvá stránku, vodorovný jede prstem po grafu. */}
               <div role="img" aria-label={chartSummary(period, view.points)} className="mt-3 tabular-nums text-ink2 [touch-action:pan-y]">
                 {/* Vnitřek je pro čtečku skrytý — jinak by procházela stovky teček. */}
-                <div aria-hidden="true">
-                  <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                    <ComposedChart data={view.points} margin={CHART_MARGIN} accessibilityLayer={false}>
+                {/* Pevná výška i před změřením šířky, ať obsah pod grafem neposkočí. */}
+                <div ref={chartRef} aria-hidden="true" className="w-full" style={{ height: CHART_HEIGHT }}>
+                  {chartWidth > 0 && (
+                    <ComposedChart width={chartWidth} height={CHART_HEIGHT} data={view.points} margin={CHART_MARGIN} accessibilityLayer={false}>
                       <CartesianGrid stroke={GRID} vertical={false} />
                       <XAxis
                         dataKey="day"
                         type="number"
-                        domain={view.xDomain}
-                        ticks={view.xTicks}
+                        domain={axis.xDomain}
+                        ticks={axis.xTicks}
                         interval={0}
-                        tickFormatter={(day) => (view.longSpan ? formatMonthYear(chartDayKey(day)) : formatDayShort(chartDayKey(day)))}
+                        tickFormatter={(day) => (axis.longSpan ? formatMonthYear(chartDayKey(day)) : formatDayShort(chartDayKey(day)))}
                         tick={AXIS_TICK}
                         tickLine={false}
                         axisLine={false}
@@ -198,7 +264,7 @@ export default function WeightChart({ series, today }) {
                         <ReferenceDot x={lastVisible.day} y={lastVisible.trend} {...TREND_END_DOT} zIndex={Z_TREND_END} />
                       )}
                     </ComposedChart>
-                  </ResponsiveContainer>
+                  )}
                 </div>
               </div>
             </ChartBoundary>

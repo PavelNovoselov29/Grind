@@ -1,0 +1,72 @@
+[
+ {
+  "name": "y-nutrition-cold-back",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "y-ranks-cold-back",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "y-delete-logged-set",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Save changes\",\"dialog\":[\"Bench Press :: Bench Press\\n\\nMove up\\nMove down\\nLog left and right separately\\nDelete set 3\\nRemove exercise\\nClose\"],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "y-empty-first-set",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dock\":\"Enter reps to log this set\",\"dialog\":[],\"extra\":[\"|0\",\"|0\"]}"
+  ]
+ },
+ {
+  "name": "y-more-themes",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/settings\",\"dialog\":[],\"extra\":\"SETTINGS\\nAppearance\\nMatch phone\\nDark or light, follows your phone\\nIron\\nDark\\nChalk\\nLight\\nMore themes\\n7 older colour themes\\nLead\\nMidnight blue\\nGreen neon\\nPurple\\nOrange\\nCyan\\nNeon (cyber)\\n\\nRank colours stay the same in every theme.\\n\\nHelp\\nShow how Grind works\\nA short guide to the main screens\\nYour data\\nExport all data (JSON)\\nFull backup: workouts, plans, body weight, measurements, nutrition\\nExport workouts (CSV)\\nOne row per set, opens in Excel or Numbers\\n\\nExports are saved to a file on this device. Nothing is sent anywhere.\\n\\nAccount\\nLog out\\n\\nDeleting your account permanently removes every workout, \"}"
+  ]
+ },
+ {
+  "name": "y-stats-body",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/stats\",\"dialog\":[],\"extra\":\"STATS\\nProgress\\nStrength\\nBody\\nBody weight\\n\\nLast weigh-in 81.3 kg, yesterday. Trend 81.6 kg.\\n\\nDeficit, about 200–400 kcal/day.\\n\\nOpen weight trackerLog weight\\nMeasurements\\n\\nNothing measured yet. Log a circumference below to follow it over time.\\n\\nLog measurements, cm\\nWaist\\nChest\\nBiceps\\nThigh\\nHips\\nSave measurements\\n\\nFill in only what you measure. Empty fields are ignored. One entry per day.\\n\\nHome\\nHistory\\nStats\\nProfile\\nDec 14\"}"
+  ]
+ },
+ {
+  "name": "y-profile",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/profile\",\"dialog\":[],\"extra\":\"PAVEL\\n\\nRank\\n\\nDiamond I\\n\\n8,338 XP\\n\\n1,112 XP to Gym Bro III\\n\\n9-day streak · best 23\\n\\nRanks\\nAll tiers and how XP is earned\\nNutrition\\n0 of 2,600 kcal today\\nSettings\\nTheme, data export, account\\nHome\\nHistory\\nStats\\nProfile\"}"
+  ]
+ },
+ {
+  "name": "y-first-launch",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/\",\"dialog\":[\"How Grind works :: HOW GRIND WORKS\\nStart from Home\\n\\nToday’s workout opens in one tap.\\n\\nLog a set in one tap\\n\\nWeight and reps are already filled in.\\n\\nBuild your split once\\n\\nSet your days and exercises in Plans.\\n\\nReopen this guide in Settings.\\n\\nClose guide\"],\"extra\":\"Late session, Host\\n\\nBronze III\\n\\nNo plan yet\\n\\nBUILD YOUR SPLIT\\n\\nName your training days and pick exercises once. After that, starting a workout is one tap.\\n\\nCreate a splitStart an empty workout instead\\nThis week\\n\\n1 workout · 2-day streak\\n\\nMon\\nTue\\nWed\\nThu\\nFri\\nSat\\nSun\\nLast workout\\nLegs · 2 days ago\\n7,440 kg\\nBody weight\\nTrack it to see your trend\\nLog weight\\nPlans\\nSplits and routines\\nHome\\nHistory\\nStats\\nProfile\\nHOW GRIND WORKS\\nStart from Home\\n\\nToday’s workout opens in one tap.\\n\\nLog a set in one tap\\n\\nWeight and reps are already filled in.\\n\\nBuild your split once\\n\\nSet your days and exercises in Plans.\\n\"}"
+  ]
+ },
+ {
+  "name": "y-detail-from-home-back",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/history\",\"dialog\":[],\"extra\":\"\"}"
+  ]
+ },
+ {
+  "name": "y-unlogged-sheet",
+  "overflowX": 0,
+  "errors": [
+   "DUMP {\"hash\":\"#/workout/active\",\"dialog\":[\"1 set has reps but is not logged :: 1 set has reps but is not logged\\n\\nOnly logged sets are saved. Log them now, or finish without them.\\n\\nLog it and finish\\nFinish without them\"],\"extra\":\"\"}"
+  ]
+ }
+]

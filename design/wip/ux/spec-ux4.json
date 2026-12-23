@@ -1,0 +1,109 @@
+{
+ "base": "http://localhost:5174",
+ "shots": [
+  {
+   "name": "y-nutrition-cold-back",
+   "seed": "year",
+   "path": "/nutrition",
+   "actionWait": 800,
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.getClientRects().length);const t=\"Back\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:document.body.innerText.slice(0,600)}))"
+   ]
+  },
+  {
+   "name": "y-ranks-cold-back",
+   "seed": "year",
+   "path": "/ranks",
+   "actionWait": 800,
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.getClientRects().length);const t=\"Back\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:''}))"
+   ]
+  },
+  {
+   "name": "y-delete-logged-set",
+   "seed": "mid",
+   "path": "/workout/active",
+   "actionWait": 800,
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button\")].filter(e=>e.getClientRects().length);const t=\"Set 3, 60 kg × 7\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const b=document.querySelector(\"section[aria-label=\\\"Bench Press\\\"] button[aria-label^=\\\"More actions\\\"]\");if(!b)throw new Error('NO SEL: '+\"section[aria-label=\\\"Bench Press\\\"] button[aria-label^=\\\"More actions\\\"]\");b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:''}))"
+   ]
+  },
+  {
+   "name": "y-empty-first-set",
+   "seed": "empty",
+   "path": "/",
+   "actionWait": 800,
+   "actions": [
+    "(()=>{const b=document.querySelector(\"nav[aria-label=Main] button\");if(!b)throw new Error('NO SEL: '+\"nav[aria-label=Main] button\");b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.getClientRects().length);const t=\"Add first exercise\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"[role=dialog] .row button\")].filter(e=>e.getClientRects().length);const t=\"Bench Press\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:[...document.querySelectorAll('#set-editor input')].map(i=>i.value+'|'+i.placeholder)}))"
+   ]
+  },
+  {
+   "name": "y-more-themes",
+   "seed": "year",
+   "path": "/settings",
+   "actionWait": 800,
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.getClientRects().length);const t=\"More themes\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:document.body.innerText.slice(0,600)}))"
+   ]
+  },
+  {
+   "name": "y-stats-body",
+   "seed": "year",
+   "path": "/stats",
+   "full": true,
+   "actionWait": 800,
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.getClientRects().length);const t=\"Body\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:document.body.innerText.slice(0,900)}))"
+   ]
+  },
+  {
+   "name": "y-profile",
+   "seed": "year",
+   "path": "/profile",
+   "full": true,
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:document.body.innerText.slice(0,600)}))"
+   ]
+  },
+  {
+   "name": "y-first-launch",
+   "seed": "fresh",
+   "path": "/",
+   "actions": [
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:document.body.innerText.slice(0,600)}))"
+   ]
+  },
+  {
+   "name": "y-detail-from-home-back",
+   "seed": "year",
+   "path": "/",
+   "actionWait": 800,
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.getClientRects().length);const t=\"Last workout\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.getClientRects().length);const t=\"Back\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:''}))"
+   ]
+  },
+  {
+   "name": "y-unlogged-sheet",
+   "seed": "mid",
+   "path": "/workout/active",
+   "actionWait": 800,
+   "actions": [
+    "(()=>{const all=[...document.querySelectorAll(\"button\")].filter(e=>e.getClientRects().length);const t=\"Set 3, 60 kg × 7\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.getClientRects().length);const t=\"Mark as not done\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "(()=>{const all=[...document.querySelectorAll(\"button,a\")].filter(e=>e.getClientRects().length);const t=\"Finish\";const b=all.find(e=>e.innerText.trim()===t)||all.find(e=>e.innerText.includes(t))||all.find(e=>(e.getAttribute('aria-label')||'').includes(t));if(!b)throw new Error('NOT FOUND: '+t);b.click()})()",
+    "console.error('DUMP '+JSON.stringify({hash:location.hash,dock:(document.querySelector('.dock')||{}).innerText,dialog:[...document.querySelectorAll('[role=dialog],[role=alertdialog]')].map(d=>d.getAttribute('aria-label')+' :: '+d.innerText.slice(0,300)),extra:''}))"
+   ]
+  }
+ ]
+}

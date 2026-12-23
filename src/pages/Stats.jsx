@@ -1,6 +1,6 @@
 // Statistiky — tři pohledy: pokrok (objem, frekvence), síla (ranky cviků)
 // a tělo (váha, míry).
-import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import ProgressCharts from '../components/ProgressCharts'
 import ExerciseRanks from '../components/ExerciseRanks'
 import { RankSafe } from '../components/ExerciseRank'
@@ -14,7 +14,13 @@ const TABS = [
 ]
 
 export default function Stats() {
-  const [tab, setTab] = useState('progres')
+  // Vybraná záložka žije ve stavu položky historie, ne v useState: z Body
+  // se odchází do trackeru váhy a „zpět" má vrátit na Body, ne na Progress.
+  const location = useLocation()
+  const navigate = useNavigate()
+  const wanted = location.state?.tab
+  const tab = TABS.some((t) => t.id === wanted) ? wanted : 'progres'
+  const setTab = (id) => navigate(location.pathname, { replace: true, state: { tab: id } })
 
   return (
     <div className="mx-auto max-w-md px-4 pt-6">

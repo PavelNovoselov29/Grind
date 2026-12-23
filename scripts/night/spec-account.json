@@ -29,13 +29,6 @@
    "seed": "empty"
   },
   {
-   "name": "profile-delete",
-   "path": "/profile",
-   "actions": [
-    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Delete account')).click()"
-   ]
-  },
-  {
    "name": "settings-dark",
    "path": "/settings",
    "full": true
@@ -218,7 +211,7 @@
    "actions": [
     "document.documentElement.style.fontSize='23px'",
     "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Edit daily goal')).click()",
-    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Lose fat')).click()"
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Cut')).click()"
    ]
   },
   {
@@ -249,7 +242,7 @@
    "theme": "chalk",
    "actions": [
     "(()=>{const el=document.querySelector('#onb-weight');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'81,5');el.dispatchEvent(new Event('input',{bubbles:true}))})()",
-    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Build muscle')).click()"
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bulk')).click()"
    ]
   },
   {
@@ -263,7 +256,8 @@
    "h": 667,
    "actions": [
     "document.documentElement.style.fontSize='23px'",
-    "(()=>{const el=document.querySelector('#onb-weight');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'815');el.dispatchEvent(new Event('input',{bubbles:true}))})()"
+    "(()=>{const el=document.querySelector('#onb-weight');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'815');el.dispatchEvent(new Event('input',{bubbles:true}))})()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Save and start')).click()"
    ]
   },
   {
@@ -325,6 +319,87 @@
    "full": true,
    "actions": [
     "document.documentElement.style.fontSize='23px'"
+   ]
+  },
+  {
+   "name": "settings-more-open",
+   "path": "/settings",
+   "full": true,
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('More themes')).click()"
+   ]
+  },
+  {
+   "name": "settings-bottom-light",
+   "path": "/settings",
+   "theme": "chalk",
+   "actions": [
+    "document.scrollingElement.scrollTo(0,99999)"
+   ]
+  },
+  {
+   "name": "settings-bottom-small-large",
+   "path": "/settings",
+   "w": 375,
+   "h": 667,
+   "fontScale": 1.35,
+   "actions": [
+    "document.scrollingElement.scrollTo(0,99999)"
+   ]
+  },
+  {
+   "name": "settings-delete",
+   "path": "/settings",
+   "actions": [
+    "document.scrollingElement.scrollTo(0,99999)",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Delete account')).click()"
+   ]
+  },
+  {
+   "name": "onboarding-error-small-large",
+   "path": "/",
+   "seed": "empty",
+   "storage": {
+    "grind_onboarded_u_nightseed0001": ""
+   },
+   "w": 375,
+   "h": 667,
+   "fontScale": 1.35,
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Save and start')).click()"
+   ]
+  },
+  {
+   "name": "onboarding-error-light",
+   "path": "/",
+   "seed": "empty",
+   "storage": {
+    "grind_onboarded_u_nightseed0001": ""
+   },
+   "theme": "chalk",
+   "actions": [
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Save and start')).click()"
+   ]
+  },
+  {
+   "name": "tutorial-small-dark-large",
+   "path": "/",
+   "seed": "empty",
+   "storage": {
+    "grind_tutorial_u_nightseed0001": ""
+   },
+   "w": 375,
+   "h": 667,
+   "fontScale": 1.35
+  },
+  {
+   "name": "login-show-light",
+   "path": "/login",
+   "seed": "fresh",
+   "theme": "chalk",
+   "actions": [
+    "(()=>{const el=document.querySelector('#login-password');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'hunter22');el.dispatchEvent(new Event('input',{bubbles:true}))})()",
+    "[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Show')).click()"
    ]
   }
  ]

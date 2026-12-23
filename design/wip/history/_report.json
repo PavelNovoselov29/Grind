@@ -1,5 +1,45 @@
 [
  {
+  "name": "history-dark",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "history-light",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "history-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "history-large",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "history-empty",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "history-empty-light-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "history-huge",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "history-day",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
   "name": "detail-dark",
   "overflowX": 0,
   "errors": []
@@ -21,6 +61,141 @@
  },
  {
   "name": "detail-missing",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-dark",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-light",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-large",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-empty",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-strength",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-strength-empty",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-body",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-body-light-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-body-empty",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "exercise-dark",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "exercise-light",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "exercise-small-large",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "exercise-ladder",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "exercise-empty",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "exercise-machine",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "exercise-huge",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "sethistory-dark",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "sethistory-light-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-body-large-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-strength-large-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "stats-strength-light",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "detail-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "detail-light-small-large",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "history-light-small-large",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "exercise-light-small-large",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "sethistory-large-small",
   "overflowX": 0,
   "errors": []
  }

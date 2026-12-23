@@ -1,5 +1,5 @@
 // Detail jednoho tréninku — souhrn, rozbor a cviky se sériemi v tabulce.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getWorkout, listWorkouts, renameWorkout, deleteWorkout } from '../lib/backend'
@@ -40,6 +40,7 @@ export default function WorkoutDetail() {
   const [saving, setSaving] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
   const [error, setError] = useState('')
+  const nameRef = useRef(null)
 
   useEffect(() => {
     if (!userId) return
@@ -101,17 +102,22 @@ export default function WorkoutDetail() {
 
   return (
     <div className="mx-auto max-w-md px-4 pt-2">
-      <button onClick={() => navigate('/history')} className="btn-text -ml-3">
-        <ChevronLeft size={20} /> History
+      {/* Zpět: jen ikona, sama na řádku vlevo nahoře, nadpis pod ní —
+          stejně na všech obrazovkách druhé úrovně. */}
+      <button onClick={() => navigate('/history')} className="btn-icon -ml-3" aria-label="Back">
+        <ChevronLeft size={24} aria-hidden="true" />
       </button>
 
       <header>
         {/* Název jde přepsat rovnou tady — žádný zvláštní režim úprav.
             Ukládá se, až když pole opustíš (nebo Enterem), ať se nepíše do
-            databáze na každé písmeno. Tužka a linka říkají, že je to pole. */}
-        <label className="flex items-center gap-2 border-b border-line focus-within:border-accent">
-          <span className="sr-only">Workout name</span>
+            databáze na každé písmeno. Tužka a linka říkají, že je to pole.
+            Tužka je skutečné tlačítko 44×44 (dřív bledá ikonka 18 px, kterou
+            nikdo nenašel): skočí do pole a označí název k přepsání. */}
+        <div className="flex items-center gap-1 border-b border-line focus-within:border-ink">
           <input
+            ref={nameRef}
+            aria-label="Workout name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onBlur={rename}
@@ -120,8 +126,18 @@ export default function WorkoutDetail() {
             enterKeyHint="done"
             className="t-num min-w-0 flex-1 bg-transparent py-2 text-4xl text-ink outline-none"
           />
-          <PencilIcon size={18} className="shrink-0 text-ink3" aria-hidden="true" />
-        </label>
+          <button
+            type="button"
+            onClick={() => {
+              nameRef.current?.focus()
+              nameRef.current?.select()
+            }}
+            className="btn-icon -mr-3"
+            aria-label="Rename workout"
+          >
+            <PencilIcon size={20} aria-hidden="true" />
+          </button>
+        </div>
         <p className="mt-2 text-sm text-ink2 tabular-nums">
           {formatDay(workout.finished_at)} · {formatTime(workout.finished_at)}
           {saving && ' · Saving…'}
@@ -133,8 +149,19 @@ export default function WorkoutDetail() {
         )}
       </header>
 
-      {/* Souhrn: jedna řada čísel místo tří stejných dlaždic s ikonou. */}
-      <dl className="mt-4 flex gap-3 border-y border-line py-3">
+      {/* Souhrn: jedna řada čísel místo tří stejných dlaždic s ikonou.
+          Čtyři sloupce jen tam, kde se do každého vejde „1 h 59 min"
+          (5,25 rem); jinak 2×2. Rozhoduje šířka v rem, takže velké písmo
+          telefonu přepne mřížku samo — media query by ho neviděla, protože
+          velikost písma nastavuje lib/typeScale na kořeni až za běhu.
+          clamp(): záporný výraz → čtvrtina šířky, kladný → polovina. */}
+      <dl
+        className="mt-4 grid gap-3 border-y border-line py-3"
+        style={{
+          gridTemplateColumns:
+            'repeat(auto-fit, minmax(clamp(calc(25% - 9px), calc((21rem + 36px - 100%) * 999), calc(50% - 6px)), 1fr))',
+        }}
+      >
         <Figure label="Volume" value={Math.round(workout.total_volume ?? 0).toLocaleString('en')} unit="kg" />
         <Figure label="Time" value={dur || '—'} />
         <Figure label="Sets" value={totalSets} />
@@ -154,6 +181,10 @@ export default function WorkoutDetail() {
         const work = ex.sets.filter((s) => !s.is_warmup)
         const top = Math.max(0, ...work.map((s) => Number(s.weight) || 0))
         const showRir = ex.sets.some(hasRir)
+        // Cvik s vlastní vahou (shyby, kliky): ve sloupci kg by stála nula,
+        // která vypadá jako nezapsaná váha. „BW" jen tehdy, když je nula
+        // u všech sérií — jinak jde o cvik se zátěží a 0 je skutečná hodnota.
+        const bodyweightOnly = ex.sets.length > 0 && ex.sets.every((s) => !(Number(s.weight) > 0))
         let n = 0 // číslo pracovní série (rozcvičky se nepočítají)
         return (
           <section key={i} className="mt-8">
@@ -163,7 +194,7 @@ export default function WorkoutDetail() {
               aria-label={`${ex.name}: open exercise progress`}
             >
               <h2 className="sec-title min-w-0 flex-1 break-words">{ex.name}</h2>
-              {top > 0 && <span className="shrink-0 text-sm text-ink2 tabular-nums">top {trimNum(top, 2)} kg</span>}
+              {top > 0 && <span className="shrink-0 whitespace-nowrap text-sm text-ink2 tabular-nums">top {trimNum(top, 2)} kg</span>}
               <ChevronRight size={18} className="shrink-0 text-ink3" />
             </button>
             {ex.note && <p className="break-words text-sm text-ink2">Note: {ex.note}</p>}
@@ -187,7 +218,9 @@ export default function WorkoutDetail() {
                           {s.is_warmup ? 'Warm-up' : n}
                           {s.side ? ` ${s.side}` : ''}
                         </th>
-                        <td className="py-2 text-right text-base font-semibold">{trimNum(s.weight, 2)}</td>
+                        <td className="py-2 text-right text-base font-semibold">
+                          {bodyweightOnly ? <abbr title="body weight" aria-label="body weight" className="no-underline">BW</abbr> : trimNum(s.weight, 2)}
+                        </td>
                         <td className="py-2 text-right text-base font-semibold">{Number(s.reps) || 0}</td>
                         {showRir && <td className="py-2 text-right text-sm text-ink2">{hasRir(s) ? s.rir : '—'}</td>}
                       </tr>
@@ -242,9 +275,10 @@ export default function WorkoutDetail() {
 // Jedno číslo souhrnu. Popisek nahoře, hodnota tabulkovými číslicemi.
 function Figure({ label, value, unit }) {
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0">
       <dt className="text-xs text-ink2">{label}</dt>
-      <dd className="mt-1 break-words font-semibold text-ink tabular-nums">
+      {/* Číslo s jednotkou se nesmí rozdělit („4,095 k / g"). */}
+      <dd className="mt-1 whitespace-nowrap font-semibold text-ink tabular-nums">
         {value}
         {unit && <span className="ml-1 text-xs font-normal text-ink2">{unit}</span>}
       </dd>

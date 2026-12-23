@@ -1,12 +1,13 @@
-// Profil — kdo jsem (jméno, rank, XP), rozcestník na věci mimo trénink
-// (ranky, výživa, nastavení) a účet (odhlášení, zrušení).
+// Profil — kdo jsem (jméno, rank, XP) a rozcestník na věci mimo trénink
+// (ranky, výživa, nastavení). Odhlášení a zrušení účtu jsou na konci
+// Nastavení: červené tlačítko „Delete account" tu dřív sedělo těsně nad
+// spodní lištou, v zóně palce, a bylo nejvýraznější věcí na obrazovce.
 // Dřív tu byl rank třikrát (velký odznak, pruh, dlaždice „Total XP") a pod
 // ním stoh různě vypadajících tlačítek; teď je rank jednou a zbytek jsou
 // obyčejné řádky.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getProfile, deleteAccount, getNutritionGoal, getFoodLog } from '../lib/backend'
-import ConfirmSheet from '../components/ConfirmSheet'
+import { getProfile, getNutritionGoal, getFoodLog } from '../lib/backend'
 import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
@@ -15,9 +16,6 @@ import { ChevronRight } from '../components/icons'
 export default function Profile() {
   const { user, logout } = useAuth()
   const userId = user?.id // efekt potřebuje jen id, ne celý objekt
-  const [askDelete, setAskDelete] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState('')
   const navigate = useNavigate()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true) // než data dorazí
@@ -107,22 +105,13 @@ export default function Profile() {
         <p className="mt-2 text-sm text-ink2 tabular-nums">
           {next ? `${xpToNext.toLocaleString('en')} XP to ${next.name}` : 'Top rank reached'}
         </p>
-      </section>
-
-      {/* Série: dvě čísla vedle sebe, bez dlaždic. */}
-      <section className="mt-6 flex border-t border-line pt-4" aria-label="Streaks">
-        <div className="flex-1">
-          <p className="text-sm text-ink2">Current streak</p>
-          <p className="t-num mt-1 text-3xl text-ink">
-            {streak} <span className="text-lg">{streak === 1 ? 'day' : 'days'}</span>
-          </p>
-        </div>
-        <div className="flex-1">
-          <p className="text-sm text-ink2">Longest streak</p>
-          <p className="t-num mt-1 text-3xl text-ink">
-            {longest} <span className="text-lg">{longest === 1 ? 'day' : 'days'}</span>
-          </p>
-        </div>
+        {/* Série jednou větou. Dřív to byla dvě čísla velkým číselným písmem,
+            větší než cokoli užitečného na obrazovce; série je tu doplněk
+            k ranku, ne hlavní údaj. */}
+        <p className="mt-1 text-sm text-ink2 tabular-nums">
+          {streak > 0 ? `${streak}-day streak` : 'No active streak'}
+          {longest > 0 ? ` · best ${longest}` : ''}
+        </p>
       </section>
 
       <nav className="mt-6 border-t border-line" aria-label="More">
@@ -146,70 +135,17 @@ export default function Profile() {
           </span>
           <ChevronRight size={18} className="shrink-0 text-ink3" />
         </button>
-        {/* „Settings", ne „Appearance settings": je tam i export a nápověda. */}
+        {/* „Settings", ne „Appearance settings": je tam i export, nápověda
+            a účet (odhlášení, zrušení) — podtitul to musí říct, jinak by
+            odhlášení nikdo nenašel. */}
         <button onClick={() => navigate('/settings')} className="row">
           <span className="min-w-0 flex-1">
             <span className="block font-semibold text-ink">Settings</span>
-            <span className="block text-sm text-ink2">Theme, data export, app guide</span>
+            <span className="block text-sm text-ink2">Theme, data export, account</span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-ink3" />
         </button>
-        <button onClick={logout} className="row font-semibold text-ink">
-          Log out
-        </button>
       </nav>
-
-      {/* Zrušení účtu: úplně dole a oddělené od běžných řádků, ať se nedá
-          trefit omylem. Být tu musí — účet jde v appce založit, takže musí
-          jít i zrušit. Pod spodní lištu nezaleze: odsazení stránky počítá
-          se safe-area (viz ProtectedLayout v App.jsx). */}
-      <section className="mt-12 border-t border-line pt-6" aria-label="Delete account">
-        <p className="text-sm text-ink2">
-          Deleting your account permanently removes every workout, set and record in it.
-        </p>
-        <button
-          onClick={() => {
-            setDeleteError('')
-            setAskDelete(true)
-          }}
-          disabled={deleting}
-          className="btn-danger mt-3 w-full"
-        >
-          {deleting ? 'Deleting…' : 'Delete account'}
-        </button>
-        {deleteError && (
-          <p className="mt-2 text-sm text-danger" role="alert">
-            {deleteError}
-          </p>
-        )}
-      </section>
-
-      {askDelete && (
-        <ConfirmSheet
-          title="Delete your account?"
-          note={`${profile.username || 'Your account'}, ${(profile.total_xp ?? 0).toLocaleString('en')} XP and every workout you have logged will be erased. This cannot be undone and there is no backup.`}
-          confirmLabel="Delete for good"
-          cancelLabel="Keep my account"
-          onConfirm={async () => {
-            setAskDelete(false)
-            setDeleting(true)
-            const { error } = await deleteAccount(userId)
-            setDeleting(false)
-            if (error) {
-              // Účet zůstal — řekni to rovnou, ať uživatel neodejde
-              // s dojmem, že je smazaný.
-              setDeleteError(
-                error.message
-                  ? `${error.message} Your account was not deleted.`
-                  : 'Couldn’t delete the account, so nothing was removed. Try again.'
-              )
-              return
-            }
-            navigate('/login', { replace: true })
-          }}
-          onCancel={() => setAskDelete(false)}
-        />
-      )}
     </div>
   )
 }
