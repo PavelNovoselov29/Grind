@@ -36,3 +36,7 @@ ios/App/App/public
 *.njsproj
 *.sln
 *.sw?
+
+# Noční směna: hromadné kontrolní snímky zůstávají jen na disku
+design/wip/sweep/
+design/wip/sweep2/
