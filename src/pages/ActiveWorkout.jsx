@@ -423,10 +423,18 @@ export default function ActiveWorkout() {
   }
 
   function addExercise(ex) {
+    // Tolik sérií jako minule, jinak tři. S jedinou sérií se po jejím zápisu
+    // hlavní tlačítko změnilo na „Finish workout" přesně pod palcem a další
+    // sérii bylo nutné nejdřív přidat. Nezapsané série se neukládají.
+    const last = (prev[ex.name]?.sets || []).filter((x) => !x.is_warmup).length
+    const n = Math.min(6, Math.max(1, last || 3))
     setExercises((list) => [
       ...list,
-      { exercise_id: ex.id, name: ex.name, muscle_group: ex.muscle_group, sets: [emptySet()] },
+      { exercise_id: ex.id, name: ex.name, muscle_group: ex.muscle_group, sets: Array.from({ length: n }, () => emptySet()) },
     ])
+    // Kdo přidá cvik uprostřed tréninku, jde ho dělat teď — zápis se přesune
+    // na jeho první sérii, i když dřívější cvik má ještě otevřenou sérii.
+    setFocus({ i: exercises.length, j: 0 })
     setPickerOpen(false)
   }
   function removeExercise(i) {
@@ -641,7 +649,9 @@ export default function ActiveWorkout() {
   // (předvyplněná z minula nebo upravená), a označí ji za hotovou. Dřív
   // šlo sérii odškrtnout s prázdnými poli — zezelenala, ale při dokončení
   // se série bez opakování zahodila.
+  const lastLogAt = useRef(0)
   function logSet(i, j) {
+    lastLogAt.current = Date.now()
     const ex = exercises[i]
     const set = ex?.sets[j]
     if (!set) return
@@ -899,7 +909,8 @@ export default function ActiveWorkout() {
         )}
 
         {/* Bez přírůstků a s rekordem by oddíl tvrdil opak toho nad ním. */}
-        {(gainsWeight.length + gainsReps.length > 0 || result.prCount === 0) && (
+        {/* První trénink toho jména: větu „není s čím srovnat" už říká řádek nahoře. */}
+        {(gainsWeight.length + gainsReps.length > 0 || (result.prCount === 0 && review?.comparedSameName)) && (
         <section className="mt-8">
           <h2 className="sec-title">What went up</h2>
           {gainsWeight.length + gainsReps.length === 0 ? (
@@ -1331,7 +1342,16 @@ export default function ActiveWorkout() {
                 Add first exercise
               </button>
             ) : !cur ? (
-              <button onClick={() => finish()} disabled={saving} className="btn-primary w-full">
+              <button
+                onClick={() => {
+                  // Druhé klepnutí těsně po zápisu poslední série patřilo
+                  // tlačítku „Log set", které tu ještě před chvílí bylo.
+                  if (Date.now() - lastLogAt.current < 1200) return
+                  finish()
+                }}
+                disabled={saving}
+                className="btn-primary w-full"
+              >
                 {saving ? 'Saving…' : 'Finish workout'}
               </button>
             ) : curSet.done ? (

@@ -72,7 +72,7 @@ export default function SessionReview({ review, showAdded = true, summary = fals
                 <span className="block break-words font-semibold text-ink">{i.name}</span>
                 <span className="block text-sm text-ink2 tabular-nums">
                   {/* Když se nic nezměnilo (nebo je cvik poprvé), promluví celá věta. */}
-                  {i.dWeight || i.dReps ? `${change(i)} → ${best(i.now)}` : i.verdict === 'same' ? best(i.now) : i.note}
+                  {i.dWeight || i.dReps ? `${change(i)} → ${best(i.now)}` : i.verdict === 'same' ? best(i.now) : i.verdict === 'new' && i.now ? `${best(i.now)} · first time` : i.note}
                 </span>
               </span>
               <span className={`shrink-0 text-right text-sm font-semibold tabular-nums ${v.cls}`}>
