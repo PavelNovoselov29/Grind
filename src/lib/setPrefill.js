@@ -180,3 +180,11 @@ export function logAllFilled(exercises) {
     sets: ex.sets.map((s) => (!s.done && has(s.reps) && Number(s.reps) > 0 ? { ...s, done: true } : s)),
   }))
 }
+
+// Kolik sérií dostane cvik přidaný během tréninku: tolik pracovních sérií
+// jako minule, jinak tři. Nikdy méně než jedna a ne víc než šest — delší
+// seznam prázdných řádků by jen odsunul tlačítka pod ohyb.
+export function initialSetCount(prevSets) {
+  const last = (Array.isArray(prevSets) ? prevSets : []).filter((x) => x && !x.is_warmup).length
+  return Math.min(6, Math.max(1, last || 3))
+}

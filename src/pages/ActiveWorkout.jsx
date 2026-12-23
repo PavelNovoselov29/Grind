@@ -42,7 +42,7 @@ import SessionReview from '../components/SessionReview'
 import SetHistorySheet from '../components/SetHistorySheet'
 import RestTimer from '../components/RestTimer'
 import ExerciseCard from '../components/workout/ExerciseCard'
-import { effectiveSet, canLog, nextOpenSet, firstOpenSet, finishPayload, adoptOldDraft, logAllFilled } from '../lib/setPrefill'
+import { effectiveSet, canLog, nextOpenSet, firstOpenSet, finishPayload, adoptOldDraft, logAllFilled, initialSetCount } from '../lib/setPrefill'
 import { useKeyboardInset } from '../lib/useKeyboardInset'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { haptic } from '../lib/native'
@@ -426,8 +426,7 @@ export default function ActiveWorkout() {
     // Tolik sérií jako minule, jinak tři. S jedinou sérií se po jejím zápisu
     // hlavní tlačítko změnilo na „Finish workout" přesně pod palcem a další
     // sérii bylo nutné nejdřív přidat. Nezapsané série se neukládají.
-    const last = (prev[ex.name]?.sets || []).filter((x) => !x.is_warmup).length
-    const n = Math.min(6, Math.max(1, last || 3))
+    const n = initialSetCount(prev[ex.name]?.sets)
     setExercises((list) => [
       ...list,
       { exercise_id: ex.id, name: ex.name, muscle_group: ex.muscle_group, sets: Array.from({ length: n }, () => emptySet()) },

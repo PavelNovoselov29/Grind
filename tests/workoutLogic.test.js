@@ -284,3 +284,16 @@ test('rozbor: víc opakování s menší vahou není přírůstek; srovnání v�
   const more = buildReview(w('Upper', 100, 9, '2026-12-03'), [w('Upper', 100, 8, '2026-12-01')])
   assert.equal(more.added.reps.length, 1)
 })
+
+test('initialSetCount: přidaný cvik má tolik sérií jako minule, jinak tři', async () => {
+  const { initialSetCount } = await import('../src/lib/setPrefill.js')
+  assert.equal(initialSetCount(undefined), 3)
+  assert.equal(initialSetCount([]), 3)
+  assert.equal(initialSetCount([{ weight: 60, reps: 8 }, { weight: 60, reps: 7 }]), 2)
+  // rozcvičky se nepočítají
+  assert.equal(initialSetCount([{ is_warmup: true }, { weight: 60, reps: 8 }]), 1)
+  // jen rozcvičky → výchozí tři
+  assert.equal(initialSetCount([{ is_warmup: true }]), 3)
+  assert.equal(initialSetCount(Array.from({ length: 12 }, () => ({ weight: 1, reps: 1 }))), 6)
+  assert.equal(initialSetCount('nesmysl'), 3)
+})
