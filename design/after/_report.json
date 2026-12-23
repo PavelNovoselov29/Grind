@@ -1,11 +1,101 @@
 [
  {
+  "name": "01-home",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "02-dashboard",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
   "name": "03-active-workout",
   "overflowX": 0,
   "errors": []
  },
  {
   "name": "03b-active-workout-fold",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "04-build-workout",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "05-history",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "06-workout-detail",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "07-stats",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "08-exercise-detail",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "09-ranks",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "10-profile",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "11-settings",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "12-nutrition",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "13-weight",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "14-split-editor",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "15-first-launch",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "16-home-empty",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "17-history-empty",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "18-home-small",
+  "overflowX": 0,
+  "errors": []
+ },
+ {
+  "name": "19-active-small",
   "overflowX": 0,
   "errors": []
  }
