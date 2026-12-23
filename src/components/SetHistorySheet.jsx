@@ -224,7 +224,7 @@ export default function SetHistorySheet({
           ) : askReset ? (
             <div>
               <p className="text-sm text-ink">
-                Start counting this exercise from today?
+                Start counting this exercise from today? Fewer reps at the same load with better form is progress, not a drop.
                 {best
                   ? ` The record baseline (${kg(best.weight)} × ${best.reps}, est. ${kg(best.e1rm)} kg 1RM) is cleared.`
                   : ' The record baseline is cleared.'}{' '}
@@ -235,7 +235,7 @@ export default function SetHistorySheet({
                   (Undo), takže ani červená by neseděla. Cancel je tišší. */}
               <div className="mt-3 flex flex-col gap-1">
                 <button onClick={doReset} disabled={busy} className="btn-secondary w-full">
-                  {busy ? 'Saving…' : 'Reset form baseline'}
+                  {busy ? 'Saving…' : 'Start form reset'}
                 </button>
                 <button onClick={() => setAskReset(false)} className="btn-text w-full">
                   Cancel
@@ -243,16 +243,17 @@ export default function SetHistorySheet({
               </div>
             </div>
           ) : (
-            <>
-              <p className="text-sm font-bold text-ink">Cleaned up your technique?</p>
-              <p className="text-sm text-ink2">
-                Fewer reps at the same load is progress, not a drop. A form reset counts this exercise from today.
-                History stays, only the comparison moves.
+            // Jeden řádek: delší vysvětlení s tlačítkem přes celou šířku zabralo
+            // při velkém písmu půl listu a na historii zbyly dva řádky.
+            // Podrobnosti se ukážou až po ťuknutí, v potvrzení.
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-sm text-ink2">
+                <span className="font-bold text-ink">Cleaned up your technique?</span> Count this exercise from today.
               </p>
-              <button onClick={() => setAskReset(true)} className="btn-secondary mt-3 w-full">
-                Reset form baseline…
+              <button onClick={() => setAskReset(true)} className="btn-secondary shrink-0">
+                Form reset…
               </button>
-            </>
+            </div>
           )}
         </div>
       </div>

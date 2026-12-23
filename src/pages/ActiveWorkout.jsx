@@ -337,28 +337,40 @@ export default function ActiveWorkout() {
   // Po zápisu série (a při otevření obrazovky) dojede aktuální série do
   // středu displeje — po návratu z jiné appky je hned vidět, kde člověk je.
   const [scrollTick, setScrollTick] = useState(0)
+  const prevReady = Object.keys(prev).length > 0
+  // Kam stránku naposledy posunulo zarovnání a pro který zápis. Když mezitím
+  // člověk posunul sám, dodatečné zarovnání (po načtení minulých výkonů)
+  // mu stránku pod prstem nepřetáhne.
+  const aligned = useRef({ tick: -1, top: 0 })
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       const el = document.getElementById('set-editor')
       if (!el) return
+      const again = aligned.current.tick === scrollTick
+      if (again && Math.abs(window.scrollY - aligned.current.top) > 4) return
       const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       const behavior = calm || scrollTick === 0 ? 'auto' : 'smooth'
-      // Když se celá karta cviku vejde nad spodní lištu, zarovná se její
-      // začátek pod horní lištu — je vidět i název cviku. Jinak (hodně
-      // sérií, malý telefon) jde do středu aspoň aktuální série.
+      // Nahoře má být začátek karty (název cviku). Když by ale spodek
+      // aktuální série zajel pod spodní lištu, posune se stránka právě o
+      // tolik, aby byla série vidět celá — váha i opakování. Nikdy ne dál
+      // než na začátek série: malý telefon s velkým písmem ukáže aspoň
+      // její horní část. (Dřív šla série „do středu" a opakování zůstala
+      // pod lištou.)
       const card = el.closest('section')
       const dock = document.querySelector('.dock')?.offsetHeight || 96
-      const room = window.innerHeight - 72 - dock
-      if (card && card.offsetHeight <= room) {
-        window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - 72, behavior })
-      } else {
-        const r = el.getBoundingClientRect()
-        const top = r.top + window.scrollY - 72 - Math.max(0, (room - r.height) / 2)
-        window.scrollTo({ top, behavior })
-      }
+      const r = el.getBoundingClientRect()
+      const y = window.scrollY
+      const cardTop = (card ? card.getBoundingClientRect().top : r.top) + y - 72
+      const showAll = r.bottom + y - (window.innerHeight - dock) + 8
+      const top = Math.min(r.top + y - 72, Math.max(cardTop, showAll))
+      window.scrollTo({ top, behavior })
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      aligned.current = { tick: scrollTick, top: Math.max(0, Math.min(top, max)) }
     })
     return () => cancelAnimationFrame(id)
-  }, [scrollTick])
+    // prevReady: minulé výkony dorazí až po prvním vykreslení a kartu
+    // zvětší (návrh váhy, „Last time") — zarovnání se pak přepočítá.
+  }, [scrollTick, prevReady])
   // Oslava nového ranku už proběhla → pokračuj souhrnem.
   const [rankSeen, setRankSeen] = useState(false)
 

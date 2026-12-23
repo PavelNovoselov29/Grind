@@ -30,7 +30,7 @@
   { "name": "exercise-machine", "path": "/exercise/Lat%20Pulldown", "full": true, "maxH": 1800 },
   { "name": "exercise-huge", "path": "/exercise/Squat", "seed": "huge" },
   { "name": "sethistory-dark", "path": "/workout/active", "seed": "mid", "actions": ["document.querySelector('button[aria-label*=\"istory\"]').click()"] },
-  { "name": "sethistory-light-small", "path": "/workout/active", "seed": "mid", "theme": "chalk", "w": 375, "h": 667, "actions": ["document.querySelector('button[aria-label*=\"istory\"]').click()", "[...document.querySelectorAll('button')].find(b => /Reset form baseline/.test(b.textContent)).click()"] },
+  { "name": "sethistory-light-small", "path": "/workout/active", "seed": "mid", "theme": "chalk", "w": 375, "h": 667, "actions": ["document.querySelector('button[aria-label*=\"istory\"]').click()", "[...document.querySelectorAll('button')].find(b => /Form reset…/.test(b.textContent)).click()"] },
   {"name": "stats-body-large-small", "path": "/stats", "w": 375, "h": 667, "fontScale": 1.35, "full": true, "actions": ["[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Body').click()"]},
   {"name": "stats-strength-large-small", "path": "/stats", "w": 375, "h": 667, "fontScale": 1.35, "full": true, "maxH": 2400, "actions": ["[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Strength').click()"]},
   {"name": "stats-strength-light", "path": "/stats", "theme": "chalk", "actions": ["[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Strength').click()"]},
@@ -38,5 +38,5 @@
   {"name": "detail-light-small-large", "path": "/history/w_seed0000", "theme": "chalk", "w": 375, "h": 667, "fontScale": 1.35},
   {"name": "history-light-small-large", "path": "/history", "theme": "chalk", "w": 375, "h": 667, "fontScale": 1.35, "full": true, "maxH": 1800},
   {"name": "exercise-light-small-large", "path": "/exercise/Bench%20Press", "theme": "chalk", "w": 375, "h": 667, "fontScale": 1.35, "full": true, "maxH": 2600},
-  {"name": "sethistory-large-small", "path": "/workout/active", "seed": "mid", "w": 375, "h": 667, "fontScale": 1.35, "actions": ["document.querySelector('button[aria-label*=\"istory\"]').click()", "[...document.querySelectorAll('button')].find(b => /Reset form baseline/.test(b.textContent)).click()"]}
+  {"name": "sethistory-large-small", "path": "/workout/active", "seed": "mid", "w": 375, "h": 667, "fontScale": 1.35, "actions": ["document.querySelector('button[aria-label*=\"istory\"]').click()", "[...document.querySelectorAll('button')].find(b => /Form reset…/.test(b.textContent)).click()"]}
 ] }
