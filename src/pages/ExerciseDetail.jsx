@@ -336,7 +336,11 @@ export default function ExerciseDetail() {
           </div>
           {sessions.length > shown && (
             <button onClick={() => setShown((n) => n + NEXT_PAGE)} className="btn-secondary mt-4 w-full">
-              Show {Math.min(NEXT_PAGE, sessions.length - shown)} more · {sessions.length - shown} older
+              {/* Když zbývá méně než jedna stránka, obě čísla byla stejná
+                  („Show 35 more · 35 older"). */}
+              {sessions.length - shown > NEXT_PAGE
+                ? `Show ${NEXT_PAGE} more · ${sessions.length - shown} older`
+                : `Show ${sessions.length - shown} older`}
             </button>
           )}
         </section>

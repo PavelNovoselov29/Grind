@@ -130,7 +130,7 @@ export function SeriesChart({ data, kind = 'line', label, format = (v) => trimNu
     // nad bodem se u kolísavé řady (váha) kryl s čárou.
     const endRoom = Math.round(format(data[last].y).length * fs * 0.62 + 14)
     chart = (
-      <LineChart width={width} height={h} data={data} margin={{ top: 10, right: endRoom, left: 0, bottom: 0 }}>
+      <LineChart width={width} height={h + 8} data={data} margin={{ top: 10, right: endRoom, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke={LINE} />
         <XAxis
           dataKey="x"
@@ -139,7 +139,10 @@ export function SeriesChart({ data, kind = 'line', label, format = (v) => trimNu
           axisLine={{ stroke: LINE }}
           interval="preserveStartEnd"
           minTickGap={24}
-          height={fs + 14}
+          // Odstup popisků od osy: nejnižší číslo osy Y a popisek posledního
+          // bodu jinak s velkým písmem seděly přímo na datech pod osou.
+          tickMargin={8}
+          height={fs + 22}
         />
         <YAxis
           domain={[ticks[0], ticks[ticks.length - 1]]}

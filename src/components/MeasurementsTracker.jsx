@@ -125,7 +125,7 @@ export default function MeasurementsTracker() {
                     ? `${s.change > 0 ? '+' : '−'}${trimNum(Math.abs(s.change), 1)} cm since ${formatDay(s.since, now)}`
                     : ''}
                 </dd>
-                <dd className="w-20 shrink-0 text-right font-semibold text-ink tabular-nums">{trimNum(s.current, 1)} cm</dd>
+                <dd className="shrink-0 whitespace-nowrap text-right font-semibold text-ink tabular-nums">{trimNum(s.current, 1)} cm</dd>
               </div>
             ))}
           </dl>
