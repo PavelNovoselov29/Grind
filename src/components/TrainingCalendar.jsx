@@ -2,6 +2,7 @@
 // + aktuální a nejdelší série (streak). Motivace k pravidelnosti (fits XP/rank
 // gamifikaci). Data bere z předaných tréninků (žádné další načítání).
 import { useMemo, useState } from 'react'
+import { weekStreak } from '../lib/streak'
 import { FlameIcon, ChevronRight } from './icons'
 
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -18,35 +19,6 @@ function localKey(d) {
   return `${y}-${m}-${day}`
 }
 
-// Spočítá aktuální a nejdelší sérii dní z množiny odtrénovaných dnů.
-function streaks(daySet) {
-  // Aktuální: od dneška (nebo včerejška) zpět, dokud jsou dny v sadě.
-  let current = 0
-  const d = new Date()
-  if (!daySet.has(localKey(d))) d.setDate(d.getDate() - 1)
-  while (daySet.has(localKey(d))) {
-    current++
-    d.setDate(d.getDate() - 1)
-  }
-
-  // Nejdelší: projdi seřazené dny a počítej po sobě jdoucí.
-  const keys = [...daySet].sort()
-  let longest = 0
-  let run = 0
-  let prev = null
-  for (const k of keys) {
-    if (prev) {
-      const diff = Math.round((new Date(k) - new Date(prev)) / 86400000)
-      run = diff === 1 ? run + 1 : 1
-    } else {
-      run = 1
-    }
-    if (run > longest) longest = run
-    prev = k
-  }
-  return { current, longest }
-}
-
 export default function TrainingCalendar({ workouts = [] }) {
   const [cursor, setCursor] = useState(() => {
     const t = new Date()
@@ -58,7 +30,7 @@ export default function TrainingCalendar({ workouts = [] }) {
     () => new Set(workouts.map((w) => localKey(new Date(w.finished_at)))),
     [workouts]
   )
-  const { current, longest } = useMemo(() => streaks(daySet), [daySet])
+  const { current, longest } = useMemo(() => weekStreak(workouts), [workouts])
 
   // Buňky měsíce (s prázdnými místy na začátku, pondělí = první sloupec).
   const cells = useMemo(() => {
@@ -86,7 +58,7 @@ export default function TrainingCalendar({ workouts = [] }) {
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
           <FlameIcon size={16} className="text-orange-400" />
-          {current} {current === 1 ? 'day' : 'days'} streak
+          {current}-week streak
         </span>
         <span className="text-xs text-gray-500">best {longest}</span>
       </div>

@@ -26,8 +26,6 @@ const WORDS = { up: 'Progress', down: 'Regress', same: 'Same' }
 export default function SessionReview({ review }) {
   if (!review) return null
 
-  const dv = Math.round(review.volumeDeltaPct)
-
   return (
     <section className="card space-y-4 text-left">
       {/* Hlavička: známka + jednořádkový verdikt */}
@@ -52,14 +50,6 @@ export default function SessionReview({ review }) {
           <p className="font-bold leading-tight text-white">{review.headline}</p>
           <p className="mt-1 text-xs text-gray-400">
             Total load {Math.round(review.volumeNow).toLocaleString('en')} kg
-            {review.volumePrev > 0 && (
-              /* Objem je jen informace, ne známka — proto bez zelené a červené. */
-              <span>
-                {' '}
-                ({dv > 0 ? '+' : ''}
-                {dv}% vs last)
-              </span>
-            )}
           </p>
         </div>
       </div>

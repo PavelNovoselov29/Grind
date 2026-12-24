@@ -28,6 +28,8 @@ import {
 } from '../lib/backend'
 import { epley1RM } from '../lib/xp'
 import { getRank } from '../lib/ranks'
+import { syncRestNotification } from '../lib/restNotify'
+import { commitSet, hasReps, openSets } from '../lib/setEntry'
 import { heaviestSet, parseRepRange, suggestProgression } from '../lib/progression'
 import { routineTint } from '../lib/routines'
 import ExercisePicker from '../components/ExercisePicker'
@@ -164,7 +166,7 @@ function layoutDiffText(exercises, baseline) {
 const XP_LABELS = {
   workout_completed: 'Workout completed',
   volume: 'Volume (lifted)',
-  streak: 'Day streak',
+  streak: 'Streak',
   pr: 'Personal records',
 }
 
@@ -317,7 +319,9 @@ export default function ActiveWorkout() {
   const [askDiscard, setAskDiscard] = useState(false)
   // Dotaz při dokončení: dnešní složení se liší od plánu dne a nikdo ho
   // neuložil → uložit do splitu, nebo jen dokončit?
-  const [askUpdate, setAskUpdate] = useState(false)
+  // { unticked } = rozhodnutí o neodškrtnutých sériích, ať se neptá dvakrát.
+  const [askUpdate, setAskUpdate] = useState(null)
+  const [askUnticked, setAskUnticked] = useState(0) // kolik sérií čeká na „uložit?"
   // Série ke smazání ({ i, j }) — vyplněná se maže až po potvrzení.
   const [askDeleteSet, setAskDeleteSet] = useState(null)
   // RANKY CVIKŮ: nejlepší váha na cvik (před tréninkem), nastavení strojů
@@ -335,6 +339,15 @@ export default function ActiveWorkout() {
   const [askRemoveEx, setAskRemoveEx] = useState(null)
   // Běžící pauza { endAt, total } nebo null — startuje ji odškrtnutí série.
   const [rest, setRest] = useState(null)
+  // Zamčený telefon: konec pauzy ohlásí systém. Zrušená nebo posunutá pauza
+  // a odchod z tréninku upozornění zruší/přeplánují.
+  const restEnd = result ? null : (rest?.endAt ?? null)
+  useEffect(() => {
+    syncRestNotification(restEnd)
+    return () => {
+      syncRestNotification(null)
+    }
+  }, [restEnd])
   // Kolikátá obrazovka souhrnu je na řadě (odměna → opáčky → váha → rozbor).
   const [stage, setStage] = useState(0)
   // Oslava nového ranku už proběhla → pokračuj souhrnem.
@@ -657,11 +670,23 @@ export default function ActiveWorkout() {
   }
 
   // "The Check Moment" — odškrtnutí série.
-  function toggleDone(i, j) {
-    const set = exercises[i].sets[j]
-    const turningOn = !set.done
-    updateSet(i, j, 'done', turningOn)
-    if (!turningOn) return
+  // p = minulý výkon téhle série, row = řádek na obrazovce.
+  function toggleDone(i, j, p, row) {
+    if (exercises[i].sets[j].done) {
+      updateSet(i, j, 'done', false)
+      return
+    }
+    const set = commitSet(exercises[i].sets[j], p)
+    if (!set) {
+      // Bez opakování není co uložit: místo falešné zelené fajfky rovnou
+      // klávesnice v políčku opakování.
+      haptic('tap')
+      row?.querySelector('[data-reps]')?.focus()
+      return
+    }
+    setExercises((list) =>
+      list.map((ex, idx) => (idx !== i ? ex : { ...ex, sets: ex.sets.map((s, k) => (k === j ? set : s)) }))
+    )
 
     // Poslední neodškrtnutá série cviku = cvik hotový → výraznější „hotovo".
     // Jinak střední cuknutí, které je cítit i přes rukavici.
@@ -713,7 +738,18 @@ export default function ActiveWorkout() {
   }
 
   // layoutDecided: dotaz na uložení dne už padl (nebo se uložil) — neptat znovu.
-  async function finish({ layoutDecided = false } = {}) {
+  // unticked: 'save' | 'drop' = co se sériemi s čísly, ale bez fajfky.
+  async function finish({ layoutDecided = false, unticked = null } = {}) {
+    const open = openSets(exercises)
+    if (open.blank) {
+      setNotice(`${open.blank.name}, set ${open.blank.set} is ticked but has no reps. Add them or untick it.`)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    if (open.unticked > 0 && !unticked) {
+      setAskUnticked(open.unticked)
+      return
+    }
     const payload = exercises
       .map((ex) => ({
         exercise_id: ex.exercise_id,
@@ -723,7 +759,7 @@ export default function ActiveWorkout() {
         // váha z návrhu progrese. Dřív se ukládala a počítala jako rekord
         // váhy (milník splněný vahou, která se nikdy nezvedla).
         sets: ex.sets
-          .filter((s) => Number(s.reps) > 0)
+          .filter((s) => hasReps(s) && (s.done || unticked !== 'drop'))
           .map((s) => ({
             reps: Math.round(Number(s.reps)) || 0,
             weight: Number(s.weight) || 0,
@@ -743,7 +779,7 @@ export default function ActiveWorkout() {
     // Dřív se změna bez ručního ťuknutí na „Save…" tiše zahodila a příští
     // trénink začal se starým seznamem.
     if (!layoutDecided && layoutChanged) {
-      setAskUpdate(true)
+      setAskUpdate({ unticked })
       return
     }
 
@@ -1190,6 +1226,26 @@ export default function ActiveWorkout() {
         </RankSafe>
       )}
 
+      {/* Vyplněné série bez fajfky — neukládat ani nezahazovat potichu. */}
+      {askUnticked > 0 && (
+        <ConfirmSheet
+          title={askUnticked === 1 ? '1 set isn’t ticked' : `${askUnticked} sets aren’t ticked`}
+          note="They have reps filled in. Did you do them?"
+          confirmLabel="Save them"
+          cancelLabel="Leave out"
+          danger={false}
+          onConfirm={() => {
+            setAskUnticked(0)
+            finish({ unticked: 'save' })
+          }}
+          onCancel={() => {
+            setAskUnticked(0)
+            finish({ unticked: 'drop' })
+          }}
+          onDismiss={() => setAskUnticked(0)}
+        />
+      )}
+
       {/* Dokončení se změněným složením dne — uložit do splitu? */}
       {askUpdate && (
         <ConfirmSheet
@@ -1201,14 +1257,14 @@ export default function ActiveWorkout() {
           onConfirm={async () => {
             if (savingLayout) return
             const ok = await saveLayout()
-            setAskUpdate(false)
-            if (ok) finish({ layoutDecided: true })
+            setAskUpdate(null)
+            if (ok) finish({ layoutDecided: true, unticked: askUpdate.unticked })
           }}
           onCancel={() => {
-            setAskUpdate(false)
-            finish({ layoutDecided: true })
+            setAskUpdate(null)
+            finish({ layoutDecided: true, unticked: askUpdate.unticked })
           }}
-          onDismiss={() => setAskUpdate(false)}
+          onDismiss={() => setAskUpdate(null)}
         />
       )}
 
@@ -1510,6 +1566,7 @@ export default function ActiveWorkout() {
                       className="set-input"
                       type="number"
                       inputMode="numeric"
+                      data-reps
                       placeholder={s.target || (p ? String(p.reps) : '0')}
                       value={s.reps}
                       onChange={(e) => updateSet(i, j, 'reps', e.target.value)}
@@ -1526,7 +1583,7 @@ export default function ActiveWorkout() {
                       title="RIR — reps in reserve (0 = to failure)"
                     />
                     <button
-                      onClick={() => toggleDone(i, j)}
+                      onClick={(e) => toggleDone(i, j, p, e.currentTarget.closest('.set-row'))}
                       className={`tap flex h-11 items-center justify-center rounded-xl text-sm font-black ${
                         s.done ? 'animate-pop text-black' : 'border border-line bg-white/[0.03] text-gray-500'
                       }`}

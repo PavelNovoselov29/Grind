@@ -1,7 +1,8 @@
 // Profil — rank, celkové XP, nejdelší série, odhlášení a zrušení účtu.
 import { useEffect, useState } from 'react'
+import { weekStreak } from '../lib/streak'
 import { useNavigate } from 'react-router-dom'
-import { getProfile, deleteAccount, getNutritionGoal, getFoodLog } from '../lib/backend'
+import { getProfile, listWorkouts, deleteAccount, getNutritionGoal, getFoodLog } from '../lib/backend'
 import ConfirmSheet from '../components/ConfirmSheet'
 import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
@@ -20,6 +21,7 @@ export default function Profile() {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true) // než data dorazí
   const [error, setError] = useState('') // kdyby dotaz selhal
+  const [longestWeeks, setLongestWeeks] = useState(0)
   const [kcalToday, setKcalToday] = useState(null) // { kcal, goal } pro řádek Výživy
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function Profile() {
       else setProfile(data)
       setLoading(false)
     })
-    // Historie pro odznaky za milníky (počítají se z ní, nic se neukládá).
+    listWorkouts(userId).then(({ data }) => setLongestWeeks(weekStreak(data || []).longest))
     // Dnešní kalorie do řádku Výživy — jen doplněk, profil na ně nečeká.
     Promise.all([getNutritionGoal(userId), getFoodLog(userId)]).then(([g, f]) => {
       const d = new Date()
@@ -42,7 +44,7 @@ export default function Profile() {
 
   // Narolování hlavních čísel (voláno vždy — hooky před early returnem).
   const totalXp = useCountUp(profile?.total_xp ?? 0, 1100)
-  const longest = useCountUp(profile?.longest_streak ?? 0)
+  const longest = useCountUp(longestWeeks)
 
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
   if (error || !profile)
@@ -82,7 +84,7 @@ export default function Profile() {
         <Stat label="Total XP" value={totalXp.toLocaleString('en')} />
         <Stat
           label="Longest streak"
-          value={`${longest} ${(profile.longest_streak ?? 0) === 1 ? 'day' : 'days'}`}
+          value={`${longest} ${longestWeeks === 1 ? 'week' : 'weeks'}`}
         />
       </section>
 

@@ -1,5 +1,6 @@
 // Domovská obrazovka — rank, XP postup, streak, rutiny a rychlý start.
 import { useEffect, useState } from 'react'
+import { weekStreak } from '../lib/streak'
 import { useNavigate } from 'react-router-dom'
 import {
   getProfile,
@@ -86,7 +87,8 @@ export default function Dashboard() {
     })
   }, [userId, synced])
 
-  const streak = useCountUp(profile?.current_streak ?? 0)
+  const weeks = weekStreak(workouts)
+  const streak = useCountUp(weeks.current)
 
   if (loading) return <p className="p-6 text-gray-400">Loading…</p>
 
@@ -95,8 +97,7 @@ export default function Dashboard() {
 
   const rankInfo = getRank(profile?.total_xp ?? 0)
 
-  const weekAgo = Date.now() - 7 * 86400000
-  const thisWeek = workouts.filter((w) => new Date(w.finished_at) >= weekAgo).length
+  const thisWeek = weeks.thisWeek
   const recent = workouts.slice(0, 3)
 
   // Všechny splity na výběr: Upper/Lower (Pavlův plán, jen majitel, dokud
@@ -158,7 +159,7 @@ export default function Dashboard() {
         </div>
         <div className="flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-2 text-sm font-bold text-white tabular-nums">
           <FlameIcon size={16} className="text-orange-400" />
-          {streak}
+          {streak} {weeks.current === 1 ? 'week' : 'weeks'}
         </div>
       </header>
 

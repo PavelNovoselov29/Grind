@@ -157,13 +157,6 @@ export function buildReview(current, history = []) {
         text: `${fewer} rep${fewer > 1 ? 's' : ''} fewer than last time. One bad day is fine — twice in a row means fatigue, sleep or food.`,
       })
     }
-    // Série se nedotahují do selhání, i když plán říká 0 RIR.
-    if (i.rir !== null && i.rir >= 2) {
-      watch.push({
-        name: i.name,
-        text: `${i.rir.toFixed(1)} reps left in the tank on average — the plan calls for taking sets to failure.`,
-      })
-    }
   }
 
   // ---- Plató: rekord drží aspoň 3 odcvičení ----

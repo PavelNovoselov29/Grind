@@ -5,6 +5,7 @@
 // Dřív tu byla jen obří dlaždice „Training", která vedla na další
 // obrazovku — půl displeje na to, aby řekla „jdi jinam".
 import { useEffect, useState } from 'react'
+import { weekStreak } from '../lib/streak'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -82,14 +83,11 @@ export default function Home() {
     if (!userId) return
     Promise.all([getProfile(userId), listWorkouts(userId), listSplits(userId)]).then(([p, w, s]) => {
       const list = w.data || []
-      // Počítá se tady, ne v renderu: Date.now() v renderu by dával při
-      // každém překreslení jiný výsledek (a lint to právem hlídá).
-      const weekAgo = Date.now() - 7 * 86400000
       setData({
         profile: p.data || {},
         workouts: list,
         splits: s.data || [],
-        thisWeekCount: list.filter((x) => new Date(x.finished_at) >= weekAgo).length,
+        streak: weekStreak(list),
       })
     })
   }, [userId])
@@ -97,12 +95,11 @@ export default function Home() {
   const profile = data?.profile || {}
   const workouts = data?.workouts || []
   const rankInfo = getRank(profile.total_xp ?? 0)
-  const streak = useCountUp(profile.current_streak ?? 0)
+  const streak = useCountUp(data?.streak.current ?? 0)
   const toNext = useCountUp(rankInfo.xpToNext)
 
   const week = thisWeek()
   const trainedDays = new Set(workouts.map((w) => new Date(w.finished_at).toDateString()))
-  const thisWeekCount = data?.thisWeekCount ?? 0
   const last = workouts[0]
 
   // „Next up" jde z aktivního splitu (volí se v Tréninku). Bez volby je
@@ -160,11 +157,10 @@ export default function Home() {
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-1.5 text-sm font-bold text-white">
             <FlameIcon size={18} className="text-orange-400" />
-            <span className="tabular-nums">{streak}</span>
-            {(profile.current_streak ?? 0) === 1 ? 'day' : 'days'} streak
+            <span className="tabular-nums">{streak}-week streak</span>
           </p>
           <span className="text-xs text-gray-500 tabular-nums">
-            {thisWeekCount} this week · best {profile.longest_streak ?? 0}
+            {data?.streak.thisWeek ?? 0} this week · best {data?.streak.longest ?? 0}
           </span>
         </div>
         <div className="mt-3 grid grid-cols-7 gap-1.5">
