@@ -7,6 +7,7 @@
 // =============================================================
 
 export const THEMES = [
+  { id: 'grind',    name: 'Grind neon',     bg: '#040913', card: '#0c1526', accent: '#22d6f5' },
   { id: 'black',    name: 'Black',          bg: '#080808', card: '#1a1a1a', accent: '#e8e8e8' },
   { id: 'lead',     name: 'Lead',           bg: '#111113', card: '#1c1c1e', accent: '#ffffff' },
   { id: 'midnight', name: 'Midnight blue',  bg: '#060a14', card: '#0d1526', accent: '#3b82f6' },
@@ -18,6 +19,9 @@ export const THEMES = [
 ]
 
 const STORAGE_KEY = 'gymrat-theme'
+// Nový vzhled má být vidět i po aktualizaci: `black` se dřív ukládalo samo
+// jako výchozí, takže ho jednou převedeme. Kdo si Black vybere znovu, tomu zůstane.
+const LOOK_KEY = 'gymrat-look'
 
 // Použij téma (a ulož volbu).
 export function applyTheme(id) {
@@ -29,12 +33,17 @@ export function applyTheme(id) {
   }
 }
 
-// Načti uložené téma (výchozí: černá).
+// Načti uložené téma (výchozí: Grind neon).
 export function getSavedTheme() {
   try {
-    return localStorage.getItem(STORAGE_KEY) || 'black'
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (!localStorage.getItem(LOOK_KEY)) {
+      localStorage.setItem(LOOK_KEY, '2')
+      if (!saved || saved === 'black') return 'grind'
+    }
+    return saved || 'grind'
   } catch {
-    return 'black'
+    return 'grind'
   }
 }
 

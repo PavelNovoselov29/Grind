@@ -74,7 +74,7 @@ export default function RankGallery() {
         className="card rank-shine relative overflow-hidden px-5 pb-6 pt-8 text-center animate-fade-up"
         style={{
           borderColor: tint(me.color, 0.5),
-          background: `linear-gradient(135deg, color-mix(in srgb, ${me.color} 46%, #0b0b0b), color-mix(in srgb, ${me.color} 16%, #0b0b0b) 75%)`,
+          background: `linear-gradient(135deg, color-mix(in srgb, ${me.color} 46%, rgb(var(--color-bg))), color-mix(in srgb, ${me.color} 16%, rgb(var(--color-bg))) 75%)`,
         }}
       >
         <span

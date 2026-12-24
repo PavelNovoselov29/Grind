@@ -37,8 +37,8 @@ export default defineConfig(({ mode }) => {
               description:
                 'Train, log your lifts, track nutrition and level up your strength ranks.',
               lang: 'en',
-              theme_color: '#080808',
-              background_color: '#080808',
+              theme_color: '#040913',
+              background_color: '#040913',
               display: 'standalone',
               orientation: 'portrait',
               scope: '/',

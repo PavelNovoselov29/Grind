@@ -186,7 +186,7 @@ export default function Dashboard() {
         style={{
           ...delay(1),
           borderColor: `${rankInfo.current.color}66`,
-          background: `linear-gradient(135deg, color-mix(in srgb, ${rankInfo.current.color} 46%, #0b0b0b), color-mix(in srgb, ${rankInfo.current.color} 16%, #0b0b0b) 75%)`,
+          background: `linear-gradient(135deg, color-mix(in srgb, ${rankInfo.current.color} 46%, rgb(var(--color-bg))), color-mix(in srgb, ${rankInfo.current.color} 16%, rgb(var(--color-bg))) 75%)`,
         }}
       >
         <div className="aura" style={{ filter: 'blur(20px)' }} />
@@ -213,7 +213,11 @@ export default function Dashboard() {
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
               style={{ borderColor: routineTint(active.accent, 0.4), background: routineTint(active.accent, 0.12) }}
             >
-              <Gl name={active.icon || 'barbell'} size={22} />
+              {!active.icon || active.icon === 'barbell' ? (
+                <DumbbellIcon size={22} style={{ color: routineTint(active.accent, 1) }} />
+              ) : (
+                <Gl name={active.icon} size={22} />
+              )}
             </span>
             <div className="min-w-0 flex-1">
               <p

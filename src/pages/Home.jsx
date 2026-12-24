@@ -24,7 +24,7 @@ import { getRank } from '../lib/ranks'
 import { useTapLaunch } from '../lib/useTapLaunch'
 import { useCountUp } from '../lib/useCountUp'
 import RankBadge from '../components/RankBadge'
-import { Gl, RoutineGlyph } from '../components/glyphs'
+import { RoutineGlyph } from '../components/glyphs'
 import { haptic } from '../lib/native'
 import {
   FlameIcon,
@@ -32,6 +32,7 @@ import {
   PlusIcon,
   CheckIcon,
   DumbbellIcon,
+  ScaleIcon,
 } from '../components/icons'
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -193,13 +194,13 @@ export default function Home() {
           tomu nezpomalí. */}
       <nav className="relative grid grid-cols-3 gap-3" style={rise(3)}>
         <Tile label="Empty workout" onClick={() => navigate('/workout/new')}>
-          <PlusIcon size={20} />
+          <PlusIcon size={24} />
         </Tile>
         <Tile label="Weight" onClick={() => navigate('/weight')}>
-          <Gl name="scale" size={20} />
+          <ScaleIcon size={24} />
         </Tile>
         <Tile label="All training" onClick={() => navigate('/dashboard')}>
-          <DumbbellIcon size={20} />
+          <DumbbellIcon size={24} />
         </Tile>
       </nav>
 
@@ -210,7 +211,7 @@ export default function Home() {
         style={{
           ...rise(4),
           borderColor: `${rankInfo.current.color}66`,
-          background: `linear-gradient(135deg, color-mix(in srgb, ${rankInfo.current.color} 46%, #0b0b0b), color-mix(in srgb, ${rankInfo.current.color} 16%, #0b0b0b) 75%)`,
+          background: `linear-gradient(135deg, color-mix(in srgb, ${rankInfo.current.color} 46%, rgb(var(--color-bg))), color-mix(in srgb, ${rankInfo.current.color} 16%, rgb(var(--color-bg))) 75%)`,
         }}
       >
         <span className="relative">
@@ -243,8 +244,8 @@ export default function Home() {
           className="card tap tap-soft flex w-full items-center gap-3 text-left"
           style={rise(5)}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-accent">
-            <DumbbellIcon size={18} />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+            <DumbbellIcon size={22} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-white">{last.name}</p>
@@ -265,7 +266,7 @@ export default function Home() {
 function Tile({ label, onClick, children }) {
   return (
     <button onClick={onClick} className="card tap tap-soft flex flex-col items-center gap-2 px-2 py-3.5">
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/15 text-accent">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-accent/40 bg-accent/15 text-accent">
         {children}
       </span>
       <span className="text-center text-xs font-semibold leading-tight text-white">{label}</span>
@@ -273,12 +274,13 @@ function Tile({ label, onClick, children }) {
   )
 }
 
-// Velká karta „Next up". Jediná plná barevná plocha na obrazovce: tlačítko
-// Start v barvě dne. Bez splitu nabídne jeho založení.
+// Velká karta „Next up" v neonu tématu; barvu dne nesou tečky u cviků.
+// Start je jediná plná barevná plocha na obrazovce. Bez splitu nabídne jeho založení.
 // fillName: aktivní split existuje, jen nemá cviky → výzva ho doplnit.
 function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
   const { launching, launch } = useTapLaunch()
-  const accent = routine?.accent || null
+  const accent = null // null = barva tématu (viz routineTint)
+  const dayColor = routineTint(routine?.accent, 1)
   const groups = routine ? [...new Set(routine.exercises.map((e) => e.muscle_group))] : []
   const setCount = routine ? routine.exercises.reduce((n, e) => n + (Number(e.sets) || 0), 0) : 0
 
@@ -342,7 +344,11 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
             className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border"
             style={{ borderColor: routineTint(accent, 0.5), background: routineTint(accent, 0.2) }}
           >
-            <RoutineGlyph value={routine.emoji || 'barbell'} size={34} />
+            {!routine.emoji || routine.emoji === 'barbell' ? (
+              <DumbbellIcon size={32} className="text-accent" />
+            ) : (
+              <RoutineGlyph value={routine.emoji} size={34} />
+            )}
           </span>
         )}
       </div>
@@ -354,7 +360,7 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
             <li key={`${e.name}-${i}`} className="flex items-center gap-2.5 text-sm text-gray-300">
               <span
                 className="h-1.5 w-1.5 shrink-0 rounded-full"
-                style={{ background: routineTint(accent, 0.9) }}
+                style={{ background: dayColor }}
               />
               <span className="min-w-0 flex-1 truncate">{e.name}</span>
               {e.sets ? (
@@ -372,7 +378,7 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
       <span
         className="relative mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl text-lg font-extrabold"
         style={{
-          background: routineTint(accent, 1),
+          background: 'linear-gradient(120deg, rgb(var(--color-accent)), rgb(var(--color-accent-dim)))',
           color: onAccentText(accent),
           boxShadow: `0 10px 28px -8px ${routineTint(accent, 0.75)}`,
         }}

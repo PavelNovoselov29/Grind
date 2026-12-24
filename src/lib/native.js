@@ -38,7 +38,7 @@ export function initNative() {
   // Status bar: appka je tmavá → chceme SVĚTLÝ obsah (Style.Light = light text).
   StatusBar.setStyle({ style: Style.Light }).catch(() => {})
   // Barva pozadí status baru (jen Android; na iOS metoda chybí → spolkni chybu).
-  StatusBar.setBackgroundColor({ color: '#080808' }).catch(() => {})
+  StatusBar.setBackgroundColor({ color: '#040913' }).catch(() => {})
 
   // Skryj splash screen, jakmile je appka připravená.
   SplashScreen.hide().catch(() => {})

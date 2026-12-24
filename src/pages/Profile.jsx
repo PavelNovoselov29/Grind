@@ -62,7 +62,7 @@ export default function Profile() {
         style={{
           animationDelay: '60ms',
           borderColor: `${rankInfo.current.color}66`,
-          background: `linear-gradient(135deg, color-mix(in srgb, ${rankInfo.current.color} 46%, #0b0b0b), color-mix(in srgb, ${rankInfo.current.color} 16%, #0b0b0b) 75%)`,
+          background: `linear-gradient(135deg, color-mix(in srgb, ${rankInfo.current.color} 46%, rgb(var(--color-bg))), color-mix(in srgb, ${rankInfo.current.color} 16%, rgb(var(--color-bg))) 75%)`,
         }}
       >
         <div className="aura" style={{ filter: 'blur(20px)' }} />

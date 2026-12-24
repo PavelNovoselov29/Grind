@@ -46,7 +46,7 @@ function mondayOf(date) {
   d.setHours(0, 0, 0, 0)
   return d
 }
-const dm = (d) => `${d.getDate()}.${d.getMonth() + 1}.`
+const dm = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 export default function ProgressCharts() {
   const { user } = useAuth()

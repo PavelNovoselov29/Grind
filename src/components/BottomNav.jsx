@@ -1,5 +1,5 @@
 // Spodní navigační lišta (bottom tab bar) — mobilní standard, dosažitelná
-// palcem. Plovoucí glass panel s bílým neonovým nasvícením ikon. Zobrazuje
+// palcem. Plovoucí glass panel, aktivní ikona svítí barvou tématu. Zobrazuje
 // se jen v sekci Trénink (rozcestník a Výživa ji nemají).
 import { NavLink, useNavigate } from 'react-router-dom'
 import { HomeIcon, HistoryIcon, ChartIcon, UserIcon, PlusIcon } from './icons'
@@ -57,8 +57,8 @@ export default function BottomNav() {
   )
 }
 
-// Jedna záložka v bílém neonu — ve výchozím stavu jemná záře, aktivní tab
-// svítí naplno (silnější glow ikony i popisku).
+// Jedna záložka. Klidná je tlumená a bez záře, neonem svítí jen aktivní —
+// když zářily všechny, nebylo na první pohled jasné, kde jsi.
 function Tab({ to, label, Icon }) {
   return (
     <NavLink
@@ -70,26 +70,22 @@ function Tab({ to, label, Icon }) {
         <span
           className="flex flex-col items-center gap-1 transition-all duration-300"
           style={{
-            color: isActive ? '#ffffff' : 'rgb(255 255 255 / 0.6)',
+            color: isActive ? 'rgb(var(--color-accent))' : 'rgb(255 255 255 / 0.62)',
             transform: isActive ? 'translateY(-2px)' : 'none',
             filter: isActive
-              ? 'drop-shadow(0 0 6px rgb(255 255 255 / 0.95)) drop-shadow(0 0 14px rgb(255 255 255 / 0.55))'
-              : 'drop-shadow(0 0 4px rgb(255 255 255 / 0.35))',
-            textShadow: isActive
-              ? '0 0 8px rgb(255 255 255 / 0.8)'
-              : '0 0 6px rgb(255 255 255 / 0.25)',
+              ? 'drop-shadow(0 0 7px rgb(var(--color-accent) / 0.7))'
+              : 'none',
             transitionTimingFunction: 'var(--ease-spring)',
           }}
         >
-          <Icon size={22} />
+          <Icon size={24} />
           <span>{label}</span>
           {/* Animovaný indikátor aktivní záložky — tečka, která pružně naskočí. */}
           <span
-            className="h-1 w-1 rounded-full bg-white transition-all duration-300"
+            className="h-1 w-1 rounded-full bg-accent transition-all duration-300"
             style={{
               opacity: isActive ? 1 : 0,
               transform: isActive ? 'scale(1)' : 'scale(0)',
-              boxShadow: '0 0 6px rgb(255 255 255 / 0.9)',
               transitionTimingFunction: 'var(--ease-spring)',
             }}
           />

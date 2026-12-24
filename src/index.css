@@ -8,15 +8,14 @@
    Hodnoty jsou ve formátu "R G B" (bez čárek) — díky tomu fungují
    v Tailwindu i průhlednosti (např. bg-card/95). Přepínání témat
    = nastavení atributu data-theme na <html> (viz src/lib/theme.js).
-   :root je výchozí "Černá".
+   :root je výchozí "Grind neon": modročerná s tyrkysově modrým neonem.
    =========================================================== */
 :root {
-  --color-bg: 8 8 8;
-  --color-card: 17 17 17;
-  --color-line: 34 34 34;
-  /* Značkový akcent výchozího tématu — elektrická oranž „grind / oheň". */
-  --color-accent: 255 106 26;
-  --color-accent-dim: 214 74 8;
+  --color-bg: 4 9 19;
+  --color-card: 12 21 38;
+  --color-line: 28 46 74;
+  --color-accent: 34 214 245;
+  --color-accent-dim: 18 142 232;
 
   /* Sémantické tokeny — sdílené napříč tématy (dřív hardcode hex). */
   --color-success: 45 199 120; /* splněná série, cíl */
@@ -32,8 +31,7 @@
   --dur-slow: 420ms;
 }
 
-/* Téma „Black" — černá se skoro bílým akcentem (jak ukazuje náhled v Settings).
-   Bez tohohle bloku by Black spadl na oranžový :root a všechno bylo oranžové. */
+/* Téma „Black" — černá se skoro bílým akcentem (jak ukazuje náhled v Settings). */
 [data-theme='black'] {
   --color-bg: 8 8 8;
   --color-card: 17 17 17;

@@ -2,26 +2,26 @@
   "appId": "com.pavelnovoselov.grind",
   "appName": "Grind",
   "webDir": "dist",
-  "backgroundColor": "#080808",
+  "backgroundColor": "#040913",
   "android": {
-    "backgroundColor": "#080808",
+    "backgroundColor": "#040913",
     "allowMixedContent": false
   },
   "ios": {
-    "backgroundColor": "#080808",
+    "backgroundColor": "#040913",
     "contentInset": "never"
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 1200,
       "launchAutoHide": true,
-      "backgroundColor": "#080808",
+      "backgroundColor": "#040913",
       "androidScaleType": "CENTER_CROP",
       "showSpinner": false
     },
     "StatusBar": {
       "style": "LIGHT",
-      "backgroundColor": "#080808"
+      "backgroundColor": "#040913"
     }
   }
 }

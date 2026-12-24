@@ -1400,7 +1400,7 @@ export default function ActiveWorkout() {
                   }}
                   title="Suggestion from last time — tap to prefill empty sets"
                 >
-                  <span className="text-sm"><Gl name="target" size={13} /></span>
+                  <span className="text-sm"><Gl name="target" size={15} tone="cyan" /></span>
                   <span className="flex-1">
                     <span className="font-bold text-accent">
                       Target: {suggestion.weight} × {suggestion.reps}
