@@ -153,7 +153,7 @@ export default function Dashboard() {
         <div>
           <p className="text-sm text-gray-500">Welcome back,</p>
           <h1 className="text-3xl font-extrabold tracking-tight">
-            <span className="text-gradient">{profile?.username || 'lifter'}</span>
+            <span className="text-white">{profile?.username || 'lifter'}</span>
           </h1>
         </div>
         <div className="flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-2 text-sm font-bold text-white tabular-nums">

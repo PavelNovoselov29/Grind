@@ -11,7 +11,8 @@
 //  Výstup: viz buildReview() — nadpis, známka, cvik po cviku, na co si dát
 //          pozor a kde se stojí na místě.
 // =============================================================
-import { epley1RM } from './xp'
+import { compareSets, heaviestSet } from './progression.js'
+import { epley1RM } from './xp.js'
 
 const DAY = 86400000
 
@@ -20,8 +21,8 @@ function workingSets(ex) {
   return (ex?.sets || []).filter((s) => !s.is_warmup && (Number(s.reps) || 0) > 0)
 }
 
-// Nejlepší série cviku podle odhadu 1RM (Epley) — s ní se porovnává výkon.
-// Samotná váha nestačí: 60 kg × 8 je víc než 65 kg × 3.
+// Nejlepší série cviku podle odhadu 1RM (Epley) — jen pro stagnaci. Progress
+// a regress proti minule posuzuje compareSets (progression.js).
 function topSet(ex) {
   let best = null
   for (const s of workingSets(ex)) {
@@ -80,21 +81,14 @@ export function buildReview(current, history = []) {
 
   // ---- Cvik po cviku ----
   const items = exercises.map((ex) => {
-    const now = topSet(ex)
+    const now = heaviestSet(ex.sets)
     // Poslední dřívější trénink, kde se cvik objevil.
     const prevWorkout = past.find((w) =>
       (w.exercises || []).some((e) => e.name === ex.name && workingSets(e).length > 0)
     )
     const prevEx = prevWorkout?.exercises.find((e) => e.name === ex.name)
-    const prev = prevEx ? topSet(prevEx) : null
-
-    const deltaPct = prev ? pct(now.e1rm, prev.e1rm) : 0
-    let verdict = 'new'
-    if (prev) {
-      if (deltaPct >= 1) verdict = 'up'
-      else if (deltaPct <= -1) verdict = 'down'
-      else verdict = 'same'
-    }
+    const prev = prevEx ? heaviestSet(prevEx.sets) : null
+    const verdict = compareSets(now, prev)
 
     // Stagnace: kdy naposledy padlo maximum (e1RM) u tohohle cviku?
     const occurrences = [{ w: current, ex }, ...past
@@ -123,7 +117,6 @@ export function buildReview(current, history = []) {
       // null = cvik je poprvé, není proti čemu měřit.
       dWeight: prev ? now.weight - prev.weight : null,
       dReps: prev ? now.reps - prev.reps : null,
-      deltaPct,
       volume: exVolume(ex),
       prevVolume: prevEx ? exVolume(prevEx) : 0,
       rir: avgRir(ex),
@@ -157,18 +150,11 @@ export function buildReview(current, history = []) {
   // ---- Na co si dát pozor ----
   const watch = []
   for (const i of items) {
-    // Přidaná váha, ale výkon dolů = tělo si to ještě nevzalo.
-    if (i.prev && i.now.weight > i.prev.weight && i.deltaPct <= -1) {
+    if (i.verdict === 'down') {
+      const fewer = i.prev.reps - i.now.reps
       watch.push({
         name: i.name,
-        text: `weight went up but reps dropped more — ${kg(i.prev.weight)}×${i.prev.reps} was the stronger set. Hold this weight until the reps come back.`,
-      })
-    }
-    // Výrazný propad výkonu.
-    else if (i.verdict === 'down' && i.deltaPct <= -5) {
-      watch.push({
-        name: i.name,
-        text: `${Math.abs(Math.round(i.deltaPct))}% below last time. One bad day is fine — twice in a row means fatigue, sleep or food.`,
+        text: `${fewer} rep${fewer > 1 ? 's' : ''} fewer than last time. One bad day is fine — twice in a row means fatigue, sleep or food.`,
       })
     }
     // Série se nedotahují do selhání, i když plán říká 0 RIR.
@@ -178,18 +164,11 @@ export function buildReview(current, history = []) {
         text: `${i.rir.toFixed(1)} reps left in the tank on average — the plan calls for taking sets to failure.`,
       })
     }
-    // Spadl objem u cviku (méně sérií / lehčí váhy).
-    if (i.prevVolume > 0 && pct(i.volume, i.prevVolume) <= -20) {
-      watch.push({
-        name: i.name,
-        text: `${Math.abs(Math.round(pct(i.volume, i.prevVolume)))}% less total load than last time (${Math.round(i.volume)} vs ${Math.round(i.prevVolume)} kg).`,
-      })
-    }
   }
 
   // ---- Plató: rekord drží aspoň 3 odcvičení ----
   const plateaus = items
-    .filter((i) => i.sessionsSincePb >= 3)
+    .filter((i) => i.verdict !== 'up' && i.sessionsSincePb >= 3)
     .sort((a, b) => b.sessionsSincePb - a.sessionsSincePb)
     .map((i) => ({
       name: i.name,
@@ -205,7 +184,7 @@ export function buildReview(current, history = []) {
       .filter((i) => i.dWeight > 0)
       .map((i) => ({ name: i.name, delta: i.dWeight, to: i.now.weight })),
     reps: items
-      .filter((i) => i.dReps > 0)
+      .filter((i) => i.dReps > 0 && i.dWeight >= 0)
       .map((i) => ({ name: i.name, delta: i.dReps, to: i.now.reps })),
   }
 

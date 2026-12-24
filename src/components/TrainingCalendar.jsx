@@ -133,8 +133,8 @@ export default function TrainingCalendar({ workouts = [] }) {
                 trained ? 'font-bold text-black' : 'text-gray-400'
               }`}
               style={{
-                background: trained ? 'rgb(var(--color-accent))' : 'transparent',
-                boxShadow: isToday && !trained ? 'inset 0 0 0 1.5px rgb(var(--color-accent))' : undefined,
+                background: trained ? '#ffffff' : 'transparent',
+                boxShadow: isToday && !trained ? 'inset 0 0 0 1.5px rgb(255 255 255 / 0.55)' : undefined,
                 border: isToday && trained ? '1.5px solid #fff' : undefined,
               }}
               title={trained ? 'Workout' : ''}

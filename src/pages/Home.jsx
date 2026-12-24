@@ -141,7 +141,7 @@ export default function Home() {
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
             {greeting()} · {new Date().toLocaleDateString('en', { weekday: 'long' })}
           </p>
-          <h1 className="truncate text-2xl font-extrabold tracking-tight text-gradient">
+          <h1 className="truncate text-2xl font-extrabold tracking-tight text-white">
             {profile.username || user?.username || 'Lifter'}
           </h1>
         </div>
@@ -177,8 +177,8 @@ export default function Home() {
                 </span>
                 <span
                   className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold min-[360px]:h-9 min-[360px]:w-9 tabular-nums ${
-                    done ? 'bg-accent text-bg' : `border border-line ${d.isToday ? 'text-white' : 'text-gray-500'}`
-                  } ${d.isToday ? 'ring-2 ring-accent/40 ring-offset-2 ring-offset-card' : ''}`}
+                    done ? 'bg-white text-bg' : `border border-line ${d.isToday ? 'text-white' : 'text-gray-500'}`
+                  } ${d.isToday ? 'ring-2 ring-white/40 ring-offset-2 ring-offset-card' : ''}`}
                 >
                   {done ? <CheckIcon size={16} /> : d.date}
                 </span>

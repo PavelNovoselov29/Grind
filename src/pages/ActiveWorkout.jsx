@@ -28,7 +28,7 @@ import {
 } from '../lib/backend'
 import { epley1RM } from '../lib/xp'
 import { getRank } from '../lib/ranks'
-import { suggestProgression } from '../lib/progression'
+import { heaviestSet, parseRepRange, suggestProgression } from '../lib/progression'
 import { routineTint } from '../lib/routines'
 import ExercisePicker from '../components/ExercisePicker'
 import RankUpOverlay from '../components/RankUpOverlay'
@@ -38,7 +38,6 @@ import { EXERCISES } from '../lib/exercises'
 import { ownerStackHint } from '../lib/owner'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
-import SessionReview from '../components/SessionReview'
 import SetHistorySheet from '../components/SetHistorySheet'
 import RestTimer from '../components/RestTimer'
 import ConfirmSheet from '../components/ConfirmSheet'
@@ -171,7 +170,7 @@ const XP_LABELS = {
 
 // Souhrn po tréninku má čtyři kroky. Barvy sedí se štítky v rozboru:
 // opakování světle modře, váha červeně.
-const SUMMARY_STAGES = 4
+const SUMMARY_STAGES = 3
 const REPS_COLOR = '#60a5fa'
 const WEIGHT_COLOR = '#ef4444'
 
@@ -220,6 +219,7 @@ function initialWorkout(routine, userId) {
         // Předepsaný počet sérií (min. 1) + cílový rozsah opakování jako nápověda.
         const count = Math.max(1, Number(ex.sets) || 1)
         const seed = { target: ex.reps || '' }
+        // Rozsah zvlášť: `target` u sérií přepisuje návrh progrese.
         const sets = ex.unilateral
           ? Array.from({ length: count }, () => sidePair(seed)).flat()
           : Array.from({ length: count }, () => ({ ...emptySet(), ...seed }))
@@ -228,6 +228,7 @@ function initialWorkout(routine, userId) {
           name: ex.name,
           muscle_group: ex.muscle_group,
           ...(ex.unilateral ? { unilateral: true } : {}),
+          ...(ex.reps ? { rep_range: ex.reps } : {}),
           sets,
         }
       }),
@@ -572,13 +573,37 @@ export default function ActiveWorkout() {
                   ? s
                   : {
                       ...s,
-                      weight: s.weight === '' ? String(suggestion.weight) : s.weight,
+                      // Horní hranice padla teď → nová váha platí i pro další
+                      // série, kam se předvyplnila ta stará.
+                      weight:
+                        s.weight === '' || (suggestion.hitNow && !s.done && s.reps === '')
+                          ? String(suggestion.weight)
+                          : s.weight,
                       target: s.reps === '' ? String(suggestion.reps) : s.target,
                     }
               ),
             }
       )
     )
+  }
+
+  // Návrh k cviku: padla dnes horní hranice rozsahu → hned řekni „přidej
+  // váhu", jinak se vychází z minula. Když už je dnes na tyči víc, než návrh
+  // radí, mlčí.
+  function suggestionFor(ex) {
+    const range =
+      ex.rep_range || ex.sets.map((s) => s.target).find((t) => { const r = parseRepRange(t); return r && r.lo < r.hi })
+    const today = heaviestSet(ex.sets.filter((s) => s.done))
+    const top = parseRepRange(range)
+    if (today && top && today.reps >= top.hi) {
+      return {
+        ...suggestProgression({ sets: [today] }, range),
+        hitNow: true,
+        nextTime: ex.sets.every((s) => s.done),
+      }
+    }
+    const fromLast = suggestProgression(prev[ex.name], range)
+    return fromLast && today && today.weight > fromLast.weight ? null : fromLast
   }
 
   // ---- Ranky cviků ----
@@ -797,8 +822,8 @@ export default function ActiveWorkout() {
   }
 
   // ---- Souhrn po dokončení ----
-  // Ne jedna dlouhá stránka, ale čtyři obrazovky za sebou, každá o jedné věci:
-  // odměna → opakování → váha → rozbor. Ťuknutím se jde dál. Všechno je to
+  // Ne jedna dlouhá stránka, ale tři obrazovky za sebou, každá o jedné věci:
+  // odměna → opakování → váha. Celý rozbor je v historii tréninku. Ťuknutím se jde dál. Všechno je to
   // na jedné hromadě nečitelné a to hlavní (kolik jsi přidal) zapadne.
   if (result) {
     const xpTotal = result.xp?.total ?? 0
@@ -944,19 +969,9 @@ export default function ActiveWorkout() {
             />
           )}
 
-          {stage === 3 && (
+          {stage === last && (
             <>
-              {review ? (
-                /* Přírůstky už proběhly na svých obrazovkách — tady by se
-                   jen opakovaly, proto showAdded={false}. */
-                <SessionReview review={review} showAdded={false} />
-              ) : (
-                <p className="text-gray-400">
-                  No analysis this time — there is nothing to compare against yet.
-                </p>
-              )}
-
-              <div className="mt-6 space-y-3">
+              <div className="mt-8 space-y-3">
                 <button onClick={() => navigate('/dashboard')} className="btn-primary w-full">
                   Back to overview
                 </button>
@@ -971,7 +986,7 @@ export default function ActiveWorkout() {
           )}
         </div>
 
-        {/* Kolikátá obrazovka ze čtyř + pobídka ťuknout dál. */}
+        {/* Kolikátá obrazovka ze tří + pobídka ťuknout dál. */}
         <div className="mt-8 flex flex-col items-center gap-3">
           <div className="flex gap-1.5">
             {Array.from({ length: SUMMARY_STAGES }, (_, i) => (
@@ -1242,7 +1257,7 @@ export default function ActiveWorkout() {
         {/* Cviky */}
         {exercises.map((ex, i) => {
           const prevSets = prev[ex.name]?.sets || []
-          const suggestion = suggestProgression(prev[ex.name])
+          const suggestion = suggestionFor(ex)
           const gi = ssInfo[i] || {}
           const exDone = ex.sets.filter((s) => s.done).length
           // Hotový cvik se na první pohled odliší — zelený okraj a jemná záře.
@@ -1401,12 +1416,13 @@ export default function ActiveWorkout() {
                     borderColor: 'rgb(var(--color-accent) / 0.4)',
                     background: 'rgb(var(--color-accent) / 0.08)',
                   }}
-                  title="Suggestion from last time — tap to prefill empty sets"
+                  title="Tap to prefill empty sets"
                 >
                   <span className="text-sm"><Gl name="target" size={15} tone="cyan" /></span>
                   <span className="flex-1">
                     <span className="font-bold text-accent">
-                      Target: {suggestion.weight} × {suggestion.reps}
+                      {suggestion.nextTime ? 'Next time' : suggestion.addWeight ? 'Add weight' : 'Target'}:{' '}
+                      {suggestion.weight} kg × {suggestion.reps}
                     </span>
                     <span className="ml-1 text-gray-500">({suggestion.reason})</span>
                   </span>

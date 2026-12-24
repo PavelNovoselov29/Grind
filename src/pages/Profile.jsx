@@ -54,7 +54,7 @@ export default function Profile() {
   return (
     <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
       <h1 className="text-3xl font-extrabold tracking-tight animate-fade-up">
-        <span className="text-gradient">{profile.username}</span>
+        <span className="text-white">{profile.username}</span>
       </h1>
 
       <section

@@ -20,11 +20,10 @@ const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
 const COLORS = { up: UP, down: DOWN, same: FLAT, new: 'rgb(var(--color-accent))' }
 // 'new' tu chybí schválně — nový cvik se kreslí glyfem hvězdy níž.
 const ARROWS = { up: '▲', down: '▼', same: '=' }
+const WORDS = { up: 'Progress', down: 'Regress', same: 'Same' }
 
-// showAdded=false pro souhrn hned po tréninku — přírůstky tam mají vlastní
-// obrazovky a tady by se jen zopakovaly. V historii (WorkoutDetail) je ale
-// rozbor jediné místo, kde se člověk o přírůstcích dozví, tak tam zůstávají.
-export default function SessionReview({ review, showAdded = true }) {
+// Ukazuje se jen v historii (WorkoutDetail), ne hned po tréninku.
+export default function SessionReview({ review }) {
   if (!review) return null
 
   const dv = Math.round(review.volumeDeltaPct)
@@ -54,7 +53,8 @@ export default function SessionReview({ review, showAdded = true }) {
           <p className="mt-1 text-xs text-gray-400">
             Total load {Math.round(review.volumeNow).toLocaleString('en')} kg
             {review.volumePrev > 0 && (
-              <span style={{ color: dv > 0 ? UP : dv < 0 ? DOWN : FLAT }}>
+              /* Objem je jen informace, ne známka — proto bez zelené a červené. */
+              <span>
                 {' '}
                 ({dv > 0 ? '+' : ''}
                 {dv}% vs last)
@@ -65,7 +65,7 @@ export default function SessionReview({ review, showAdded = true }) {
       </div>
 
       {/* KDE JSI DNES PŘIDAL — první věc, kterou chce člověk po tréninku vidět. */}
-      {showAdded && (review.added?.weight.length > 0 || review.added?.reps.length > 0) && (
+      {(review.added?.weight.length > 0 || review.added?.reps.length > 0) && (
         <div className="space-y-2 rounded-xl border border-line bg-bg/40 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
             Where you added
@@ -132,8 +132,7 @@ export default function SessionReview({ review, showAdded = true }) {
                 className="shrink-0 text-xs font-semibold tabular-nums"
                 style={{ color: COLORS[i.verdict] }}
               >
-                {i.deltaPct > 0 ? '+' : ''}
-                {i.deltaPct.toFixed(1)}%
+                {WORDS[i.verdict]}
               </span>
             )}
           </li>
