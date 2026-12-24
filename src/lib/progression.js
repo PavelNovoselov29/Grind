@@ -8,9 +8,13 @@
 //   - regress je jen to, když opakování ubylo a váha se nepřidala.
 // =============================================================
 
-// Zaokrouhlí zátěž na půlkilo (běžný krok kotoučů 1.25 kg / pár = 2.5 kg).
-function roundWeight(w) {
-  return Math.round(w * 2) / 2
+import { fromUnit, getUnit, toUnit } from './units.js'
+
+// O krok těžší váha v jednotce, ve které uživatel nakládá: 2.5 kg / 5 lb,
+// u lehkých cviků 1 kg / 2.5 lb. Vrací kila.
+function nextWeight(kg) {
+  const step = getUnit() === 'lb' ? (kg < 20 ? 2.5 : 5) : kg < 20 ? 1 : 2.5
+  return fromUnit(Math.round((toUnit(kg) + step) * 2) / 2)
 }
 
 // "4-8", "6–10", "8", "8+" → { lo, hi }. Cokoli jiného ("AMRAP", "5x5") → null.
@@ -56,7 +60,7 @@ export function suggestProgression(prev, repRange) {
   const { weight: w, reps } = best
   const range = parseRepRange(repRange)
   const rir = best.rir == null || best.rir === '' ? null : Number(best.rir)
-  const heavier = roundWeight(w + (w < 20 ? 1 : 2.5)) // menší krok u lehkých cviků
+  const heavier = nextWeight(w)
 
   if (range) {
     if (reps >= range.hi) {

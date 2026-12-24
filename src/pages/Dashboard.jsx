@@ -164,9 +164,13 @@ export default function Dashboard() {
       </header>
 
       {isGuest && (
-        <div className="-mt-2 rounded-xl border border-line bg-card/60 px-4 py-2.5 text-xs text-gray-400 animate-fade-up">
-          <Gl name="eye" size={14} /> Browsing as guest — your data is stored in this browser.
-        </div>
+        <button
+          onClick={() => navigate('/register')}
+          className="tap -mt-2 flex w-full items-center gap-3 rounded-xl border border-line bg-card/60 px-4 py-2.5 text-left text-xs text-gray-400 animate-fade-up"
+        >
+          <span className="flex-1">Your workouts are only on this phone. Create an account to back them up.</span>
+          <ChevronRight size={16} className="shrink-0 text-accent" />
+        </button>
       )}
 
       {(error || pending > 0) && (

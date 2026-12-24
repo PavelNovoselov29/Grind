@@ -16,6 +16,7 @@ import { getBodyweightLog, addBodyweight, deleteBodyweight } from '../lib/backen
 import { fmtDay } from '../lib/dates'
 import { TrashIcon } from './icons'
 import ConfirmSheet from './ConfirmSheet'
+import { fmtWeight, fromUnit, getUnit, toUnit, withUnit } from '../lib/units'
 
 const TOOLTIP_STYLE = {
   background: 'rgb(var(--color-card))',
@@ -51,14 +52,14 @@ export default function BodyweightTracker() {
       const l = data || []
       setLog(l)
       // Předvyplň poslední známou váhou (rychlá úprava).
-      if (l.length) setValue(String(l[l.length - 1].weight))
+      if (l.length) setValue(fmtWeight(l[l.length - 1].weight))
       setLoading(false)
     })
   }, [userId])
 
   async function add() {
     setError('')
-    const w = Number(value)
+    const w = Math.round(fromUnit(value) * 100) / 100
     if (!w || w <= 0) {
       setError('Enter a valid weight.')
       return
@@ -82,7 +83,7 @@ export default function BodyweightTracker() {
   }
 
   const chartData = useMemo(
-    () => log.map((e) => ({ label: dm(e.date), weight: e.weight })),
+    () => log.map((e) => ({ label: dm(e.date), weight: toUnit(e.weight) })),
     [log]
   )
 
@@ -98,7 +99,7 @@ export default function BodyweightTracker() {
     <div className="space-y-5">
       {/* Rychlé přidání */}
       <section className="card space-y-3">
-        <label className="text-sm font-medium text-gray-300">Log today’s weight (kg)</label>
+        <label className="text-sm font-medium text-gray-300">Log today’s weight ({getUnit()})</label>
         <div className="flex gap-2">
           <input
             className="input flex-1 text-center text-lg font-bold"
@@ -129,7 +130,7 @@ export default function BodyweightTracker() {
           <section className="grid grid-cols-2 gap-3">
             <div className="card text-center">
               <p className="text-xs uppercase tracking-wide text-gray-500">Current</p>
-              <p className="text-2xl font-bold text-white">{current} kg</p>
+              <p className="text-2xl font-bold text-white">{withUnit(current)}</p>
             </div>
             <div className="card text-center">
               <p className="text-xs uppercase tracking-wide text-gray-500">Total change</p>
@@ -138,7 +139,7 @@ export default function BodyweightTracker() {
                 style={{ color: change > 0 ? '#f59e0b' : change < 0 ? '#34d399' : '#fff' }}
               >
                 {change > 0 ? '+' : ''}
-                {change} kg
+                {withUnit(change)}
               </p>
             </div>
           </section>
@@ -192,7 +193,7 @@ export default function BodyweightTracker() {
                   {fmtDay(e.date)}
                 </span>
                 <span className="flex items-center gap-3">
-                  <span className="font-semibold text-white">{e.weight} kg</span>
+                  <span className="font-semibold text-white">{withUnit(e.weight)}</span>
                   <button
                     onClick={() => setAskDelete(e.date)}
                     className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 hover:text-red-400"

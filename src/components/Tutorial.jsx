@@ -14,6 +14,8 @@ import { useAuth } from '../context/AuthContext'
 import { Gl } from './glyphs'
 import { CheckIcon, ChevronRight } from './icons'
 import { TUTORIAL_EVENT, TUTORIAL_KEY } from '../lib/tutorial'
+import { getUnit } from '../lib/units'
+import { API_MODE } from '../lib/api'
 
 const ONBOARD_KEY = 'grind_onboarded_'
 
@@ -41,7 +43,7 @@ const STEPS = [
   {
     glyph: 'check',
     title: 'Log every set',
-    text: 'Type kg and reps, then tick the set. The rest timer starts on its own. Tap “Prev” to copy last time’s numbers, or the target to aim for progress.',
+    text: 'Type the weight and reps, then tick the set. The rest timer starts on its own. Tap “Prev” to copy last time’s numbers, or the target to aim for progress.',
     Preview: PreviewSets,
   },
   {
@@ -84,7 +86,7 @@ export default function Tutorial() {
   // Na přihlášení a registraci ne: v lokálním režimu tam už sedí automatický
   // host a průvodce by zakryl formulář, který člověk právě vyplňuje.
   if (pathname === '/login' || pathname === '/register' || pathname === '/rank-preview') return null
-  const guest = user.id === 'guest'
+  const guest = user.id === 'guest' && !API_MODE
   // Host onboarding nemá, takže na něj nečekáme.
   if (!guest && !flag(ONBOARD_KEY + user.id)) return null
   if (flag(TUTORIAL_KEY + user.id)) return null
@@ -260,7 +262,7 @@ function PreviewSets() {
       <p className="font-extrabold text-white">Lat Pulldown</p>
       <div className="grid grid-cols-[2rem_1fr_1fr_2.5rem] gap-2 px-1 text-[0.6rem] font-bold uppercase tracking-wide text-gray-500">
         <span className="text-center">Set</span>
-        <span className="text-center">kg</span>
+        <span className="text-center">{getUnit()}</span>
         <span className="text-center">Reps</span>
         <span />
       </div>

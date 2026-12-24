@@ -9,6 +9,8 @@ import { ChevronRight, CheckIcon } from '../components/icons'
 import { useI18n } from '../lib/i18n'
 import { Gl } from '../components/glyphs'
 import { replayTutorial } from '../lib/tutorial'
+import { getUnit, setUnit } from '../lib/units'
+import UnitToggle from '../components/UnitToggle'
 
 export default function Settings() {
   const navigate = useNavigate()
@@ -16,6 +18,7 @@ export default function Settings() {
   const { t } = useI18n()
   const [theme, setTheme] = useState(getSavedTheme())
   const [exporting, setExporting] = useState(false)
+  const [unit, setUnitState] = useState(getUnit)
 
   function choose(id) {
     applyTheme(id) // hned se projeví v celé appce
@@ -61,6 +64,19 @@ export default function Settings() {
           <span className="text-gradient">{t('settings.title')}</span>
         </h1>
       </header>
+
+      {/* Jednotky — jen zobrazení, data zůstávají v kilech */}
+      <section className="space-y-3 animate-fade-up" style={{ animationDelay: '75ms' }}>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Units</h2>
+        <UnitToggle
+          unit={unit}
+          onChange={(u) => {
+            setUnit(u)
+            setUnitState(u)
+          }}
+        />
+        <p className="text-xs text-gray-500">Your history converts automatically. Exports stay in kilograms.</p>
+      </section>
 
       <section className="space-y-3 animate-fade-up" style={{ animationDelay: '60ms' }}>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">

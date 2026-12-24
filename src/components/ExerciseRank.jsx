@@ -11,11 +11,11 @@ import {
   defaultStep,
   canBeStack,
   kindOf,
-  fmtKg,
   MIN_STACK,
   MAX_STACK,
 } from '../lib/exerciseRanks'
 import { haptic } from '../lib/native'
+import { fmtWeight, fromUnit, getUnit, kgToText, toUnit, withUnit } from '../lib/units'
 import Confetti from './Confetti'
 
 // ---------- Odznak ----------
@@ -179,7 +179,7 @@ export function RankStrip({ info, onSetup, onOpen }) {
               'Max rank'
             ) : (
               <>
-                <span className="font-bold text-white">{fmtKg(progress.next.weight)} kg</span> → {progress.next.name}
+                <span className="font-bold text-white">{withUnit(progress.next.weight)}</span> → {progress.next.name}
               </>
             )}
           </span>
@@ -214,7 +214,7 @@ export function RankLadder({ ladder, best }) {
             <RankBadge rank={r} locked={!got} size={28} />
             <span className={`flex-1 text-sm font-bold ${got ? 'text-white' : 'text-gray-500'}`}>{r.name}</span>
             <span className={`text-sm tabular-nums ${got ? 'font-bold' : 'text-gray-500'}`} style={got ? { color: r.color } : undefined}>
-              {fmtKg(r.weight)} kg
+              {withUnit(r.weight)}
             </span>
           </li>
         )
@@ -224,13 +224,13 @@ export function RankLadder({ ladder, best }) {
 }
 
 // ---------- Nastavení stroje (plný zásobník) ----------
-const STEPS = [1, 2.5, 5, 7, 10]
+const STEPS = { kg: [1, 2.5, 5, 7, 10], lb: [2.5, 5, 10, 15, 20] } // v jednotce uživatele
 
 export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
   const [kind, setKind] = useState(() => kindOf(exercise, setting))
-  const [full, setFull] = useState(() => String(setting?.fullStack || suggested || ''))
+  const [full, setFull] = useState(() => kgToText(setting?.fullStack || suggested || ''))
   const [step, setStep] = useState(() => Number(setting?.step) || null)
-  const fs = Number(String(full).replace(',', '.'))
+  const fs = fromUnit(String(full).replace(',', '.'))
   const effStep = step || defaultStep(fs)
   const fsValid = fs >= MIN_STACK && fs <= MAX_STACK
   const preview = useMemo(
@@ -296,27 +296,27 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
                 placeholder="e.g. 100"
                 className="min-w-0 flex-1 bg-transparent py-3 text-2xl font-black tabular-nums text-white outline-none placeholder:text-gray-600"
               />
-              <span className="text-sm font-bold text-gray-500">kg</span>
+              <span className="text-sm font-bold text-gray-500">{getUnit()}</span>
             </div>
 
             <p className="mt-3 text-xs font-semibold text-gray-300">Plate step on the stack</p>
             {full !== '' && !fsValid && (
               <p className="mt-1.5 text-xs text-amber-400/90" role="alert">
-                Enter the full stack between {MIN_STACK} and {MAX_STACK} kg.
+                Enter the full stack between {fmtWeight(MIN_STACK)} and {withUnit(MAX_STACK)}.
               </p>
             )}
             <div className="mt-1.5 flex gap-1.5">
-              {STEPS.map((s) => (
+              {STEPS[getUnit()].map((s) => (
                 <button
                   key={s}
                   type="button"
-                  onClick={() => setStep(s)}
+                  onClick={() => setStep(fromUnit(s))}
                   className={`flex-1 rounded-lg border py-2 text-sm font-semibold tabular-nums ${
-                    effStep === s ? 'border-accent bg-accent/10 text-white' : 'border-line text-gray-400'
+                    toUnit(effStep) === s ? 'border-accent bg-accent/10 text-white' : 'border-line text-gray-400'
                   }`}
-                  aria-pressed={effStep === s}
+                  aria-pressed={toUnit(effStep) === s}
                 >
-                  {s} kg
+                  {s} {getUnit()}
                 </button>
               ))}
             </div>
@@ -329,12 +329,12 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
                     <span key={r.key} className="flex items-center gap-1.5 text-[11px]">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.color }} />
                       <span className="truncate text-gray-400">{r.name}</span>
-                      <span className="ml-auto font-bold tabular-nums text-white">{fmtKg(preview[k])}</span>
+                      <span className="ml-auto font-bold tabular-nums text-white">{fmtWeight(preview[k])}</span>
                     </span>
                   ))}
                 </div>
                 <p className="mt-2 text-[11px] leading-snug text-gray-500">
-                  Ranks past {fmtKg(fs)} kg mean going over the stack — a Gym Pin or a plate on top.
+                  Ranks past {withUnit(fs)} mean going over the stack — a Gym Pin or a plate on top.
                 </p>
               </div>
             )}
@@ -380,7 +380,7 @@ export function StackSheet({ exercise, setting, suggested, onSave, onClose }) {
 // Neblokuje: zmizí sama (~3,6 s) nebo ťuknutím, pauza mezi sériemi běží dál.
 // Starý rank → nový, váha, kterou to padlo, a co je další.
 export function RankUpCelebration({ up, onDone }) {
-  const { exercise, from, to, weight, next } = up
+  const { exercise, from, to, weight, reps, next } = up
   const [phase, setPhase] = useState(0) // 0 starý odznak, 1 přechod, 2 nový
 
   useEffect(() => {
@@ -437,12 +437,12 @@ export function RankUpCelebration({ up, onDone }) {
           {to.name}
         </p>
         <p className="mt-1 break-words text-sm text-gray-300">
-          {exercise} · <span className="font-bold text-white tabular-nums">{fmtKg(weight)} kg</span>
+          {exercise} · <span className="font-bold text-white tabular-nums">{withUnit(weight)}{reps ? ` × ${reps}` : ''}</span>
         </p>
         <p className="mt-3 text-[11px] text-gray-500">
           {next ? (
             <>
-              Next: <span className="font-bold" style={{ color: next.color }}>{next.name}</span> at {fmtKg(next.weight)} kg
+              Next: <span className="font-bold" style={{ color: next.color }}>{next.name}</span> at {withUnit(next.weight)}
             </>
           ) : (
             'Top 1%. There is no rank above this.'

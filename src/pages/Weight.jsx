@@ -62,6 +62,7 @@ import Glyph from '../components/glyphs'
 import { CheckIcon, ChevronRight, PencilIcon, PlusIcon, TrashIcon } from '../components/icons'
 import WeightChart from '../components/WeightChart'
 import WeightEntrySheet from '../components/WeightEntrySheet'
+import { getUnit } from '../lib/units'
 
 const LABEL = 'text-[10px] font-bold uppercase tracking-widest text-gray-400'
 const CLOCK_CHECK_MS = 60000 // jak často se ověřuje, jestli už není další den
@@ -465,7 +466,7 @@ function StatusCard({ analysis }) {
 function HistoryRow({ row, today, disabled, onOpen }) {
   const unreadable = row.invalid === 'date'
   const dateText = unreadable ? String(row.date ?? UNKNOWN_DATE) : formatDayRelative(row.date, today)
-  const weightText = typeof row.weight === 'number' ? `${formatKg(row.weight)} kg` : String(row.weight ?? '')
+  const weightText = typeof row.weight === 'number' ? `${formatKg(row.weight)} ${getUnit()}` : String(row.weight ?? '')
   const label = row.invalid ? `${historyRowLabel(dateText, row.weight)}. ${INVALID_REASONS[row.invalid]}` : historyRowLabel(dateText, row.weight)
   return (
     <li>

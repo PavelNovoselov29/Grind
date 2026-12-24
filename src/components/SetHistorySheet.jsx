@@ -15,8 +15,9 @@ import { getSetHistory, setFormReset, clearFormReset } from '../lib/backend'
 import { fmtDay } from '../lib/dates'
 import { epley1RM } from '../lib/xp'
 import { XIcon, HistoryIcon, TrophyIcon } from './icons'
+import { getUnit, toUnit } from '../lib/units'
 
-const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
+const kg = (n) => String(Math.round(toUnit(n) * 10) / 10)
 
 export default function SetHistorySheet({
   userId,
@@ -224,7 +225,7 @@ export default function SetHistorySheet({
                 {best
                   ? ` The record baseline (${kg(best.weight)} × ${best.reps}, est. ${kg(
                       best.e1rm
-                    )} kg 1RM) is cleared.`
+                    )} ${getUnit()} 1RM) is cleared.`
                   : ' The record baseline is cleared.'}{' '}
                 Logged workouts, XP and stats stay untouched.
               </p>

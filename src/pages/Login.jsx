@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { LOCAL_MODE } from '../lib/backend'
+import { API_MODE } from '../lib/backend'
 import { DumbbellIcon } from '../components/icons'
 import { onWaking, warmUp } from '../lib/api'
 import GoogleSignIn from '../components/GoogleSignIn'
@@ -69,7 +69,7 @@ export default function Login() {
       </div>
 
       {/* Upozornění na lokální režim (bez Supabase) */}
-      {LOCAL_MODE && (
+      {!API_MODE && (
         <p className="relative mb-6 rounded-xl border border-line bg-card p-3 text-xs text-gold animate-fade-up">
           <Gl name="flask" size={15} /> Local mode: your account and data are stored only in this browser.
           You can connect an online database later.
@@ -108,10 +108,7 @@ export default function Login() {
           Google Client ID (jinak komponenta nevykreslí nic). */}
       <GoogleSignIn onCredential={handleGoogle} text="continue_with" />
 
-      {/* Prohlížení bez přihlášení (host) — jen v lokálním režimu.
-          V API režimu (vlastní PostgreSQL) host nedává smysl: data by šla
-          do localStorage mimo server, takže tlačítko schováme. */}
-      {LOCAL_MODE && (
+      {/* Bez účtu: data zůstanou v telefonu a po registraci se přenesou. */}
         <>
           <div className="my-5 flex items-center gap-3 text-xs text-gray-500">
             <span className="h-px flex-1 bg-line" />
@@ -126,10 +123,14 @@ export default function Login() {
             }}
             className="w-full rounded-2xl border border-line py-3.5 font-semibold text-gray-200 active:scale-[0.97]"
           >
-            <Gl name="eye" size={15} /> Browse without an account
+            {API_MODE ? 'Start without an account' : 'Browse without an account'}
           </button>
+          {API_MODE && (
+            <p className="mt-2 text-center text-xs text-gray-500">
+              Your workouts stay on this phone. Sign up later and they move to your account.
+            </p>
+          )}
         </>
-      )}
 
       <p className="mt-6 text-center text-sm text-gray-400">
         No account yet?{' '}

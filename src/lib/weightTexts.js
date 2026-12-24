@@ -20,6 +20,7 @@ import {
   TOO_FAST_LOSS_PCT_PER_WEEK,
   WEIGHT_STEP_KG,
 } from './weightTrend.js'
+import { getUnit, toUnit } from './units.js'
 
 const MS_PER_DAY = 86400000
 const MINUS = '\u2212' // skutečné minus, ne spojovník
@@ -29,6 +30,7 @@ const plural = (n, one, many) => (n === 1 ? one : many)
 // Váha na obrazovku: aspoň jedno desetinné místo, druhé jen když ho člověk zadal.
 export function formatKg(weight) {
   if (typeof weight !== 'number' || !Number.isFinite(weight)) return String(weight ?? '')
+  if (getUnit() === 'lb') return toUnit(weight).toFixed(1)
   const two = weight.toFixed(2)
   return two.endsWith('0') ? weight.toFixed(1) : two
 }
@@ -36,8 +38,11 @@ export function formatKg(weight) {
 // Váha do vstupního pole: bez zbytečných nul (82, 81.5, 82.45).
 export function formatKgInput(weight) {
   if (typeof weight !== 'number' || !Number.isFinite(weight)) return ''
-  return String(Number(weight.toFixed(2)))
+  return getUnit() === 'lb' ? String(toUnit(weight)) : String(Number(weight.toFixed(2)))
 }
+
+// Trend na jedno místo.
+export const formatTrend = (kg) => (getUnit() === 'lb' ? toUnit(kg) : kg).toFixed(1)
 
 // Tempo: „−0.5%", „+0.3%", „0.0%" (nikdy „−0.0%").
 export function formatSignedPct(pct) {
@@ -177,7 +182,7 @@ export function chartSummary(periodId, points) {
   const last = points[points.length - 1]
   const count = `${points.length} ${plural(points.length, 'weigh-in', 'weigh-ins')}`
   const span = points.length === 1 ? `on ${formatDayYear(first.date)}` : `from ${formatDayYear(first.date)} to ${formatDayYear(last.date)}`
-  return `Weight chart, ${name.toLowerCase()}. ${count} ${span}. Latest weight ${formatKg(last.weight)} kg, trend ${last.trend.toFixed(1)} kg.`
+  return `Weight chart, ${name.toLowerCase()}. ${count} ${span}. Latest weight ${formatKg(last.weight)} ${getUnit()}, trend ${formatTrend(last.trend)} ${getUnit()}.`
 }
 
 // ---------- Zápis ----------
@@ -186,8 +191,8 @@ export const SHEET_ADD_TITLE = 'Log weight'
 export const SHEET_EDIT_TITLE = 'Edit weigh-in'
 export const FIELD_WEIGHT = 'Weight'
 export const FIELD_DATE = 'Date'
-export const STEP_DOWN = `Decrease by ${WEIGHT_STEP_KG} kg`
-export const STEP_UP = `Increase by ${WEIGHT_STEP_KG} kg`
+export const stepDown = () => `Decrease by ${WEIGHT_STEP_KG} ${getUnit()}`
+export const stepUp = () => `Increase by ${WEIGHT_STEP_KG} ${getUnit()}`
 export const SAVE = 'Save'
 export const UPDATE = 'Update'
 export const SAVING = 'Saving\u2026'
@@ -195,13 +200,16 @@ export const CANCEL = 'Cancel'
 export const DELETE = 'Delete'
 export const WAKING = 'Waking up the server \u2014 this can take up to a minute.'
 export function alreadyLogged(weight) {
-  return `Already logged for this day: ${formatKg(weight)} kg. Saving replaces it.`
+  return `Already logged for this day: ${formatKg(weight)} ${getUnit()}. Saving replaces it.`
 }
 
 export const INPUT_ERRORS = {
   empty: 'Enter your weight.',
   format: 'Use numbers only, for example 82.4.',
-  range: `Enter a weight between ${MIN_WEIGHT_KG} and ${MAX_WEIGHT_KG} kg.`,
+  // getter: jednotka se může změnit za běhu
+  get range() {
+    return `Enter a weight between ${formatKgInput(MIN_WEIGHT_KG)} and ${formatKgInput(MAX_WEIGHT_KG)} ${getUnit()}.`
+  },
   dateMissing: 'Pick a date.',
   dateFuture: "That day hasn't happened yet. Pick today or an earlier day.",
 }
@@ -218,7 +226,7 @@ export const DELETE_ERRORS = {
   unconfirmed: "Couldn't confirm that this was deleted. Check your connection and try again.",
 }
 export function savedNotice(date, weight) {
-  return `Saved ${formatKg(weight)} kg for ${formatDayYear(date)}.`
+  return `Saved ${formatKg(weight)} ${getUnit()} for ${formatDayYear(date)}.`
 }
 export function deletedNotice(date) {
   return `Deleted the weigh-in for ${formatDayYear(date)}.`
@@ -232,12 +240,12 @@ export const DELETE_TITLE = 'Delete this weigh-in?'
 //                 null      — žádný záznam nezbude, váha v profilu se vymaže
 //                 číslo     — váha v profilu se vrátí na tuhle hodnotu
 export function deleteNote(date, weight, profileAfter) {
-  const what = `${formatDayYear(date)} \u00b7 ${formatKg(weight)} kg.`
+  const what = `${formatDayYear(date)} \u00b7 ${formatKg(weight)} ${getUnit()}.`
   if (profileAfter === undefined) return what
   if (profileAfter === null) {
     return `${what} It's your only entry, so your profile weight will be cleared and bodyweight exercises will count without it until you log again.`
   }
-  return `${what} It's your latest entry, so your profile weight goes back to ${formatKg(profileAfter)} kg \u2014 the weight used for bodyweight exercises.`
+  return `${what} It's your latest entry, so your profile weight goes back to ${formatKg(profileAfter)} ${getUnit()} \u2014 the weight used for bodyweight exercises.`
 }
 export const DELETE_CONFIRM = 'Delete'
 export const DELETE_CANCEL = 'Keep'
@@ -247,15 +255,17 @@ export const HISTORY_TITLE = 'History'
 export const HISTORY_EMPTY = 'Your weigh-ins will be listed here.'
 export const SHOW_MORE = 'Show more'
 export const INVALID_REASONS = {
-  range: `Outside ${MIN_WEIGHT_KG}\u2013${MAX_WEIGHT_KG} kg \u2014 not used in the trend`,
+  get range() {
+    return `Outside ${formatKgInput(MIN_WEIGHT_KG)}\u2013${formatKgInput(MAX_WEIGHT_KG)} ${getUnit()} \u2014 not used in the trend`
+  },
   future: 'Dated in the future \u2014 not used in the trend',
   date: 'Unreadable date \u2014 not used in the trend',
 }
 export function historyRowLabel(dateText, weight) {
-  return `Edit weigh-in, ${dateText}, ${formatKg(weight)} kg`
+  return `Edit weigh-in, ${dateText}, ${formatKg(weight)} ${getUnit()}`
 }
 export function trendLabel(trend) {
-  return `trend ${trend.toFixed(1)}`
+  return `trend ${formatTrend(trend)}`
 }
 
 // ---------- Obrazovka ----------

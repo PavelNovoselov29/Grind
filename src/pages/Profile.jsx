@@ -12,7 +12,7 @@ import { ChevronRight, AppleIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 
 export default function Profile() {
-  const { user, logout } = useAuth()
+  const { user, logout, isGuest } = useAuth()
   const userId = user?.id // efekt potřebuje jen id, ne celý objekt
   const [askDelete, setAskDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -117,12 +117,18 @@ export default function Profile() {
         Appearance settings
       </button>
 
+      {isGuest && (
+        <button onClick={() => navigate('/register')} className="btn-primary w-full">
+          Create account
+        </button>
+      )}
+
       <button
         onClick={logout}
         className="tap w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-danger/40 hover:text-white animate-fade-up"
         style={{ animationDelay: '220ms' }}
       >
-        Log out
+        {isGuest ? 'Log in to an existing account' : 'Log out'}
       </button>
 
       {/* Zrušení účtu. Tlumeně a za potvrzením, ale nad tiery, ne úplně dole —
@@ -137,7 +143,7 @@ export default function Profile() {
           disabled={deleting}
           className="tap w-full rounded-xl border border-line/60 py-3 text-sm text-gray-500 transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
         >
-          {deleting ? 'Deleting…' : 'Delete account'}
+          {deleting ? 'Deleting…' : isGuest ? 'Delete my data' : 'Delete account'}
         </button>
         <p className="mt-2 text-center text-[11px] leading-snug text-gray-600">
           Permanently removes your account and every workout, set and record in it.

@@ -15,7 +15,7 @@ const TIER_META = {
   Bronze: 'Welcome to the gym. Every legend started right here.',
   Silver: 'You show up regularly. Your form is settling in.',
   Gold: 'Solid advanced strength. People are starting to notice.',
-  Diamond: 'Top 10% of lifters. Seriously strong.',
+  Diamond: 'Seriously strong. Hard work you can see from across the gym.',
   'Gym Bro': 'Certified. Lives in the gym — and it shows.',
   'Mass Monster': 'Inhuman size and strength. Elite of the elite.',
   'Mr. Olympia': 'The peak. Stage-ready, top of the world.',

@@ -13,6 +13,7 @@
 // =============================================================
 import { compareSets, heaviestSet } from './progression.js'
 import { epley1RM } from './xp.js'
+import { withUnit } from './units.js'
 
 const DAY = 86400000
 
@@ -55,18 +56,17 @@ function avgRir(ex) {
 }
 
 const pct = (now, prev) => (prev > 0 ? ((now - prev) / prev) * 100 : 0)
-const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
 
 // Slovní popis změny proti minule — konkrétně, ne "lepší/horší".
 function describe(now, prev) {
   if (!prev) return 'first time — baseline set'
   const dw = now.weight - prev.weight
   const dr = now.reps - prev.reps
-  if (dw === 0 && dr === 0) return `same as last time (${kg(now.weight)} kg × ${now.reps})`
+  if (dw === 0 && dr === 0) return `same as last time (${withUnit(now.weight)} × ${now.reps})`
   const parts = []
-  if (dw !== 0) parts.push(`${dw > 0 ? '+' : '−'}${kg(Math.abs(dw))} kg`)
+  if (dw !== 0) parts.push(`${dw > 0 ? '+' : '−'}${withUnit(Math.abs(dw))}`)
   if (dr !== 0) parts.push(`${dr > 0 ? '+' : '−'}${Math.abs(dr)} rep${Math.abs(dr) > 1 ? 's' : ''}`)
-  return `${parts.join(', ')} → ${kg(now.weight)} kg × ${now.reps}`
+  return `${parts.join(', ')} → ${withUnit(now.weight)} × ${now.reps}`
 }
 
 /**

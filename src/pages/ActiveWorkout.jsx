@@ -35,7 +35,9 @@ import { routineTint } from '../lib/routines'
 import ExercisePicker from '../components/ExercisePicker'
 import RankUpOverlay from '../components/RankUpOverlay'
 import { RankStrip, RankLadder, RankBadge as ExRankBadge, StackSheet, RankUpCelebration, RankSafe } from '../components/ExerciseRank'
-import { rankInfo, fmtKg } from '../lib/exerciseRanks'
+import { rankInfo } from '../lib/exerciseRanks'
+import { fmtWeight, getUnit, withUnit } from '../lib/units'
+import WeightInput from '../components/WeightInput'
 import { EXERCISES } from '../lib/exercises'
 import { ownerStackHint } from '../lib/owner'
 import RankBadge from '../components/RankBadge'
@@ -345,6 +347,7 @@ export default function ActiveWorkout() {
   // RANKY CVIKŮ: nejlepší váha na cvik (před tréninkem), nastavení strojů
   // (plný zásobník) a cviky z databáze kvůli vybavení (stroj / volná váha).
   const [bestLifts, setBestLifts] = useState({})
+  const [bestE1rms, setBestE1rms] = useState({}) // totéž co bestE1, ale pro vykreslení ranků
   const [exSettings, setExSettings] = useState({})
   const [exLib, setExLib] = useState(() => new Map(EXERCISES.map((e) => [e.name, e])))
   const [stackFor, setStackFor] = useState(null) // cvik, kterému se nastavuje zásobník
@@ -377,7 +380,8 @@ export default function ActiveWorkout() {
     getProfile(userId).then(({ data }) => setProfile(data))
     getLastPerformance(userId).then(setPrev)
     getBestE1rms(userId).then((m) => {
-      bestE1.current = m || {}
+      bestE1.current = { ...m }
+      setBestE1rms(m || {})
     })
     getFormResets(userId).then((m) => setResets(m || {}))
     getBestLifts(userId).then((m) => setBestLifts(m || {}))
@@ -427,7 +431,8 @@ export default function ActiveWorkout() {
     prDone.current.delete(name)
     getLastPerformance(user.id).then(setPrev)
     getBestE1rms(user.id).then((m) => {
-      bestE1.current = m || {}
+      bestE1.current = { ...m }
+      setBestE1rms(m || {})
     })
   }
 
@@ -665,29 +670,30 @@ export default function ActiveWorkout() {
   // Cvik z knihovny (kvůli vybavení); vlastní cvik, který tam není, se bere
   // jako volná váha.
   const libEx = (ex) => exLib.get(ex.name) || { name: ex.name, equipment: 'barbell', muscle_group: ex.muscle_group }
-  // Nejtěžší pracovní série dneška (odškrtnutá, s opakováními), kromě
-  // série `skip` = [i, j].
-  function todayBest(ex, skip) {
-    let m = 0
-    ex.sets.forEach((s, k) => {
-      if (skip && skip[1] === k) return
-      if (s.done && !s.is_warmup && Number(s.reps) > 0) m = Math.max(m, Number(s.weight) || 0)
-    })
-    return m
+  // Dnešní nejtěžší váha a nejlepší odhad 1RM (odškrtnuté pracovní série),
+  // kromě série `skip`, spolu s historií a případnou sérií `extra`.
+  function rankFor(ex, skip = -1, extra = null) {
+    let lift = Number(bestLifts[ex.name]) || 0
+    let e1 = Number(bestE1rms[ex.name]) || 0
+    const add = (s) => {
+      if (s.is_warmup || !(Number(s.reps) > 0)) return
+      lift = Math.max(lift, Number(s.weight) || 0)
+      e1 = Math.max(e1, epley1RM(s.weight, s.reps))
+    }
+    ex.sets.forEach((s, k) => k !== skip && s.done && add(s))
+    if (extra) add(extra)
+    return rankInfo(libEx(ex), exSettings[ex.name], lift, e1)
   }
-  const rankFor = (ex, extraBest = 0) =>
-    rankInfo(libEx(ex), exSettings[ex.name], Math.max(Number(bestLifts[ex.name]) || 0, todayBest(ex), extraBest))
 
   // Odškrtnutá série překročila práh dalšího ranku → oslava hned teď, ne
   // až po tréninku. Slaví se jen cviky, které už mají historii — první
   // zápis cviku rank jen tiše přidělí (jinak by první trénink v appce
   // byl jedna oslava za druhou).
-  function checkRankUp(i, j, weight) {
+  function checkRankUp(i, j, set) {
     const ex = exercises[i]
-    const prior = Math.max(Number(bestLifts[ex.name]) || 0, todayBest(ex, [i, j]))
     if (!(Number(bestLifts[ex.name]) > 0)) return
-    const before = rankInfo(libEx(ex), exSettings[ex.name], prior)
-    const after = rankInfo(libEx(ex), exSettings[ex.name], Math.max(prior, weight))
+    const before = rankFor(ex, j)
+    const after = rankFor(ex, j, set)
     if (!before.progress || !after.progress) return
     if (after.progress.index <= before.progress.index) return
     const already = rankUps.filter((u) => u.exercise === ex.name).reduce((m, u) => Math.max(m, u.index), -1)
@@ -697,7 +703,8 @@ export default function ActiveWorkout() {
       index: after.progress.index,
       from: before.progress.rank,
       to: after.progress.rank,
-      weight,
+      weight: Number(set.weight) || 0,
+      reps: Number(set.reps) || 0,
       next: after.progress.next,
       at: Date.now(),
     }
@@ -740,7 +747,7 @@ export default function ActiveWorkout() {
 
     // Nový rank u cviku? (pracovní série s opakováními)
     if (!set.is_warmup && Number(set.reps) > 0 && Number(set.weight) > 0) {
-      checkRankUp(i, j, Number(set.weight))
+      checkRankUp(i, j, set)
     }
 
     // Osobní rekord? Měří se ODHADEM 1RM (Epley), ne holou zátěží — stejně
@@ -1047,7 +1054,8 @@ export default function ActiveWorkout() {
               subtitle="Where the bar got heavier"
               color={WEIGHT_COLOR}
               items={review?.added?.weight || []}
-              unit=" kg"
+              unit={` ${getUnit()}`}
+              fmt={fmtWeight}
               empty="No heavier lifts this time — reps first, load later."
             />
           )}
@@ -1389,8 +1397,8 @@ export default function ActiveWorkout() {
                   <span className="block truncate font-bold text-white">{ex.name}</span>
                   <span className="block truncate text-xs text-gray-400 tabular-nums">
                     {ex.sets.length} {ex.sets.length === 1 ? 'set' : 'sets'}
-                    {top ? ` · ${top.weight ? `${top.weight} kg` : 'Bodyweight'} × ${top.reps}` : ''}
-                    {suggestion?.nextTime ? ` · next time ${suggestion.weight} kg` : ''}
+                    {top ? ` · ${top.weight ? withUnit(top.weight) : 'Bodyweight'} × ${top.reps}` : ''}
+                    {suggestion?.nextTime ? ` · next time ${withUnit(suggestion.weight)}` : ''}
                   </span>
                 </span>
                 <ChevronRight size={16} className="shrink-0 rotate-90 text-gray-500" />
@@ -1487,14 +1495,14 @@ export default function ActiveWorkout() {
                     />
                     {open && (
                       <div className="mt-1 rounded-xl border border-line px-1 pb-2 animate-fade-up">
-                        <RankLadder ladder={info.ladder} best={Math.max(Number(bestLifts[ex.name]) || 0, todayBest(ex))} />
+                        <RankLadder ladder={info.ladder} best={info.score} />
                         {info.kind === 'stack' || canEditStack(libEx(ex)) ? (
                           <button
                             type="button"
                             onClick={() => setStackFor(libEx(ex))}
                             className="mt-1 w-full py-1.5 text-center text-[11px] font-semibold text-gray-400"
                           >
-                            {info.kind === 'stack' ? `Full stack ${fmtKg(info.fullStack)} kg · edit` : 'Machine setup'}
+                            {info.kind === 'stack' ? `Full stack ${withUnit(info.fullStack)} · edit` : 'Machine setup'}
                           </button>
                         ) : null}
                       </div>
@@ -1519,7 +1527,7 @@ export default function ActiveWorkout() {
                   <span className="flex-1">
                     <span className="font-bold text-accent">
                       {suggestion.nextTime ? 'Next time' : suggestion.addWeight ? 'Add weight' : 'Target'}:{' '}
-                      {suggestion.weight} kg × {suggestion.reps}
+                      {withUnit(suggestion.weight)} × {suggestion.reps}
                     </span>
                     <span className="ml-1 text-gray-500">({suggestion.reason})</span>
                   </span>
@@ -1534,7 +1542,7 @@ export default function ActiveWorkout() {
               <div className="grid grid-cols-[1.5rem_3rem_1fr_1fr_2rem_2.75rem] items-center gap-1.5 px-1 text-[0.65rem] font-bold uppercase tracking-[0.08em] text-gray-500">
                 <span className="text-center">Set</span>
                 <span>Prev</span>
-                <span className="text-center">kg</span>
+                <span className="text-center">{getUnit()}</span>
                 <span className="text-center">Reps</span>
                 <span className="text-center" title="RIR — reps left in reserve before failure (0 = to failure)">
                   RIR
@@ -1581,22 +1589,10 @@ export default function ActiveWorkout() {
                       className="truncate text-left text-[0.7rem] leading-tight text-gray-500 active:scale-95"
                       title={p ? 'Tap to prefill · hold for history' : 'Show history of this set'}
                     >
-                      {p ? `${p.weight}×${p.reps}` : '–'}
+                      {p ? `${fmtWeight(p.weight)}×${p.reps}` : '–'}
                     </button>
 
-                    <input
-                      className="set-input"
-                      // Text, ne number: česká klávesnice na iPhonu dává
-                      // „82,5" a type=number takovou hodnotu vrátí prázdnou —
-                      // série by se uložila s 0 kg. Čárku převedeme na tečku.
-                      type="text"
-                      inputMode="decimal"
-                      placeholder={p ? String(p.weight) : '0'}
-                      value={s.weight}
-                      onChange={(e) =>
-                        updateSet(i, j, 'weight', e.target.value.replace(',', '.').replace(/[^\d.-]/g, ''))
-                      }
-                    />
+                    <WeightInput value={s.weight} prev={p?.weight} onChange={(kg) => updateSet(i, j, 'weight', kg)} />
                     <input
                       className="set-input"
                       type="number"
@@ -1813,7 +1809,7 @@ export default function ActiveWorkout() {
           title={`Delete set ${setLabel(exercises[askDeleteSet.i].sets, askDeleteSet.j)}?`}
           note={(() => {
             const s = exercises[askDeleteSet.i]?.sets[askDeleteSet.j]
-            const what = s ? `${s.weight || 0} kg × ${s.reps || 0}` : 'This set'
+            const what = s ? `${withUnit(s.weight)} × ${s.reps || 0}` : 'This set'
             return `${what} in ${exercises[askDeleteSet.i]?.name ?? 'this exercise'} will be removed from this workout.`
           })()}
           confirmLabel="Delete set"
@@ -1847,7 +1843,7 @@ export default function ActiveWorkout() {
 
 // Jedna obrazovka přírůstku (opakování / váha). Když se nepřidalo nic,
 // neschováváme to — prázdný krok je taky odpověď.
-function GainStage({ title, subtitle, color, items, unit, empty }) {
+function GainStage({ title, subtitle, color, items, unit, empty, fmt = String }) {
   return (
     <>
       <p className="text-5xl font-black tracking-tight" style={{ color }}>
@@ -1867,7 +1863,7 @@ function GainStage({ title, subtitle, color, items, unit, empty }) {
             >
               <span className="min-w-0 flex-1 truncate font-semibold text-white">{a.name}</span>
               <span className="shrink-0 text-lg font-black tabular-nums" style={{ color }}>
-                +{a.delta}
+                +{fmt(a.delta)}
                 {unit}
               </span>
             </li>

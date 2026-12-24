@@ -7,9 +7,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getBestLifts, getExerciseSettings, listExercises } from '../lib/backend'
+import { getBestE1rms, getBestLifts, getExerciseSettings, listExercises } from '../lib/backend'
 import { EXERCISES } from '../lib/exercises'
-import { RANKS, fmtKg, rankInfo } from '../lib/exerciseRanks'
+import { RANKS, rankInfo } from '../lib/exerciseRanks'
+import { fmtWeight, withUnit } from '../lib/units'
 import { RankBadge, RankName } from './ExerciseRank'
 import { ChevronRight } from './icons'
 
@@ -21,8 +22,8 @@ export default function ExerciseRanks() {
 
   useEffect(() => {
     if (!userId) return
-    Promise.all([getBestLifts(userId), getExerciseSettings(userId), listExercises()]).then(([lifts, settings, lib]) => {
-      setData({ lifts: lifts || {}, settings: settings || {}, lib: lib.data?.length ? lib.data : EXERCISES })
+    Promise.all([getBestLifts(userId), getExerciseSettings(userId), listExercises(), getBestE1rms(userId)]).then(([lifts, settings, lib, e1rms]) => {
+      setData({ lifts: lifts || {}, e1rms: e1rms || {}, settings: settings || {}, lib: lib.data?.length ? lib.data : EXERCISES })
     })
   }, [userId])
 
@@ -33,7 +34,7 @@ export default function ExerciseRanks() {
       .filter(([, w]) => Number(w) > 0)
       .map(([name, w]) => {
         const ex = byName.get(name) || { name, equipment: 'barbell' }
-        return { name, best: Number(w), info: rankInfo(ex, data.settings[name], Number(w)) }
+        return { name, info: rankInfo(ex, data.settings[name], Number(w), data.e1rms[name]) }
       })
       .filter((r) => r.info.kind !== 'none')
       .sort((a, b) => {
@@ -89,15 +90,18 @@ export default function ExerciseRanks() {
           ))}
           {counts.length === 0 && <span className="text-xs text-gray-500">Nothing ranked yet.</span>}
         </div>
+        <p className="mt-3 text-[11px] text-gray-500">
+          Weight and reps both count — sets above 5 reps rank as a heavier set of 5.
+        </p>
         {needStack > 0 && (
-          <p className="mt-3 text-[11px] text-gray-500">
+          <p className="mt-1 text-[11px] text-gray-500">
             {needStack} {needStack === 1 ? 'machine needs' : 'machines need'} a full-stack weight to rank — tap them below.
           </p>
         )}
       </section>
 
       <div className="stagger space-y-2">
-        {rows.map(({ name, best, info }) => {
+        {rows.map(({ name, info }) => {
           const p = info.progress
           const color = p?.rank?.color || '#6b7280'
           return (
@@ -116,7 +120,7 @@ export default function ExerciseRanks() {
                     <span className="flex items-baseline justify-between gap-2">
                       <RankName rank={p.rank} className="truncate text-[10px]" />
                       <span className="shrink-0 text-[11px] tabular-nums text-gray-500">
-                        {fmtKg(best)} kg{p.next ? ` / ${fmtKg(p.next.weight)}` : ''}
+                        {p.next ? `${fmtWeight(info.score)} / ${withUnit(p.next.weight)}` : withUnit(info.score)}
                       </span>
                     </span>
                     <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/[0.07]">

@@ -134,11 +134,12 @@ export function isValidWeight(weight) {
 // Text z pole → váha v kg. Bere čárku i tečku.
 // Number() se na text nepouští přímo: přijal by i '1e2', '0x50' nebo ' '.
 // Vrací { ok: true, value } nebo { ok: false, reason: 'empty' | 'format' | 'range' }.
-export function parseWeightInput(text) {
+// toKg převádí číslo z jednotky uživatele (libry), rozsah se hlídá v kilech.
+export function parseWeightInput(text, toKg = (n) => n) {
   const s = String(text ?? '').trim()
   if (s === '') return { ok: false, reason: 'empty' }
   if (!WEIGHT_INPUT_RE.test(s)) return { ok: false, reason: 'format' }
-  const value = Number(s.replace(',', '.'))
+  const value = toKg(Number(s.replace(',', '.')))
   if (!isValidWeight(value)) return { ok: false, reason: 'range' }
   return { ok: true, value }
 }

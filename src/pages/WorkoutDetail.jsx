@@ -2,13 +2,16 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getWorkout, listWorkouts, renameWorkout, deleteWorkout } from '../lib/backend'
+import { getWorkout, listWorkouts, renameWorkout, deleteWorkout, updateWorkoutSets, canEditWorkout } from '../lib/backend'
 import ConfirmSheet from '../components/ConfirmSheet'
+import WorkoutEditor from '../components/WorkoutEditor'
 import SessionReview from '../components/SessionReview'
 import { buildReview } from '../lib/sessionReview'
-import { ChevronRight, DumbbellIcon, ClockIcon, TrophyIcon } from '../components/icons'
+import { ChevronRight, PencilIcon, DumbbellIcon, ClockIcon, TrophyIcon } from '../components/icons'
+import { setLabel } from '../lib/setEntry'
 import { useCountUp } from '../lib/useCountUp'
 import { fmtDayTime } from '../lib/dates'
+import { getUnit, toUnit, withUnit } from '../lib/units'
 
 // Sjednotí tvar dat z lokálního i online režimu na [{ name, sets }].
 function normalizeExercises(workout) {
@@ -46,6 +49,9 @@ export default function WorkoutDetail() {
   const [saving, setSaving] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
   const [error, setError] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [editError, setEditError] = useState('')
+  const [reloads, setReloads] = useState(0) // po opravě načti trénink znovu
 
   useEffect(() => {
     if (!userId) return
@@ -68,7 +74,7 @@ export default function WorkoutDetail() {
       }
       setLoading(false)
     })
-  }, [userId, id])
+  }, [userId, id, reloads])
 
   // Narolování souhrnných čísel (hooky voláme vždy, před early returny).
   const volShown = useCountUp(Math.round(workout?.total_volume ?? 0), 900)
@@ -80,6 +86,44 @@ export default function WorkoutDetail() {
   const exercises = normalizeExercises(workout)
   const totalSets = exercises.reduce((n, ex) => n + ex.sets.length, 0)
   const dur = duration(workout)
+
+  async function saveEdit(next) {
+    setSaving(true)
+    setEditError('')
+    const { data, error: err } = await updateWorkoutSets(userId, workout, next)
+    setSaving(false)
+    if (err) {
+      setEditError(err.message)
+      return
+    }
+    setEditing(false)
+    // Na serveru dostane opravený trénink nové id.
+    if (String(data.id) !== String(id)) navigate(`/history/${data.id}`, { replace: true })
+    else setReloads((n) => n + 1)
+  }
+
+  if (editing) {
+    return (
+      <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
+        <header>
+          <h1 className="text-3xl font-extrabold tracking-tight text-white">Edit workout</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {workout.name} · {fmtDayTime(workout.finished_at)}
+          </p>
+        </header>
+        <WorkoutEditor
+          exercises={exercises}
+          saving={saving}
+          error={editError}
+          onSave={saveEdit}
+          onCancel={() => {
+            setEditing(false)
+            setEditError('')
+          }}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto max-w-md space-y-5 p-5 pt-7">
@@ -126,7 +170,7 @@ export default function WorkoutDetail() {
 
       {/* Souhrn */}
       <section className="grid grid-cols-3 gap-3 animate-fade-up" style={{ animationDelay: '60ms' }}>
-        <Stat icon={<DumbbellIcon size={16} />} value={volShown.toLocaleString('en')} unit="kg" />
+        <Stat icon={<DumbbellIcon size={16} />} value={Math.round(toUnit(volShown)).toLocaleString('en')} unit={getUnit()} />
         <Stat icon={<ClockIcon size={16} />} value={dur || '—'} unit="" />
         <Stat icon={<TrophyIcon size={16} />} value={`+${xpShown}`} unit="XP" gold />
       </section>
@@ -137,9 +181,19 @@ export default function WorkoutDetail() {
         </div>
       )}
 
-      <p className="text-xs uppercase tracking-wide text-gray-500 animate-fade-up" style={{ animationDelay: '120ms' }}>
-        {exercises.length} exercises · {totalSets} sets
-      </p>
+      <div className="flex items-center justify-between animate-fade-up" style={{ animationDelay: '120ms' }}>
+        <p className="text-xs uppercase tracking-wide text-gray-500">
+          {exercises.length} exercises · {totalSets} sets
+        </p>
+        {canEditWorkout(workout) && (
+          <button
+            onClick={() => setEditing(true)}
+            className="tap flex min-h-[2.75rem] items-center gap-1.5 rounded-xl border border-line px-4 text-sm font-semibold text-accent"
+          >
+            <PencilIcon size={15} /> Edit sets
+          </button>
+        )}
+      </div>
 
       {/* Cviky */}
       {exercises.map((ex, i) => {
@@ -160,7 +214,7 @@ export default function WorkoutDetail() {
               </div>
               {top > 0 && (
                 <span className="shrink-0 text-xs text-gray-500">
-                  top <span className="font-semibold text-white">{top} kg</span>
+                  top <span className="font-semibold text-white">{withUnit(top)}</span>
                 </span>
               )}
             </div>
@@ -177,11 +231,11 @@ export default function WorkoutDetail() {
                         : 'bg-white/10 text-white'
                     }`}
                   >
-                    {s.is_warmup ? 'W' : j + 1}
+                    {setLabel(ex.sets, j)}
                   </span>
                   <span className="flex-1 font-medium text-gray-200">
                     {/* Cvik s vlastní vahou: „0 kg" nic neříká. */}
-                    {Number(s.weight) ? `${Number(s.weight)} kg` : 'Bodyweight'}{' '}
+                    {Number(s.weight) ? withUnit(s.weight) : 'Bodyweight'}{' '}
                     <span className="text-gray-500">× {Number(s.reps)}</span>
                   </span>
                   {s.rir != null && s.rir !== '' && (

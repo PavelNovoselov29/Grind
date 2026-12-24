@@ -13,19 +13,21 @@ import { useAuth } from '../context/AuthContext'
 import {
   listWorkouts,
   getBestLifts,
+  getBestE1rms,
   getExerciseSettings,
   saveExerciseSetting,
   listExercises,
 } from '../lib/backend'
 import { epley1RM } from '../lib/xp'
 import { EXERCISES } from '../lib/exercises'
-import { fmtKg, canBeStack, rankInfo } from '../lib/exerciseRanks'
+import { canBeStack, rankInfo } from '../lib/exerciseRanks'
+import { fmtVolume, fmtWeight, getUnit, withUnit } from '../lib/units'
 import { ownerStackHint } from '../lib/owner'
 import { fmtDay } from '../lib/dates'
 import { RankBadge, RankName, RankLadder, StackSheet } from '../components/ExerciseRank'
 import { ChevronRight, TrophyIcon, DumbbellIcon, ChartIcon } from '../components/icons'
 
-const kg = (n) => String(Math.round(n * 100) / 100)
+const kg = fmtWeight
 
 // Ze seznamu tréninků vytáhne jen ty, kde se cvik objevil, a zploští je
 // na { date, sets, topWeight, topE1rm, volume }.
@@ -64,6 +66,7 @@ export default function ExerciseDetail() {
   const navigate = useNavigate()
   const [workouts, setWorkouts] = useState([])
   const [best, setBest] = useState(0)
+  const [bestE1, setBestE1] = useState(0)
   const [setting, setSetting] = useState(null)
   const [meta, setMeta] = useState(() => EXERCISES.find((e) => e.name === name) || null)
   const [editStack, setEditStack] = useState(false)
@@ -71,8 +74,9 @@ export default function ExerciseDetail() {
 
   useEffect(() => {
     if (!userId) return
-    Promise.all([listWorkouts(userId), getBestLifts(userId), getExerciseSettings(userId), listExercises()]).then(
-      ([w, lifts, settings, lib]) => {
+    Promise.all([listWorkouts(userId), getBestLifts(userId), getExerciseSettings(userId), listExercises(), getBestE1rms(userId)]).then(
+      ([w, lifts, settings, lib, e1rms]) => {
+        setBestE1(Number(e1rms?.[name]) || 0)
         setWorkouts(w.data || [])
         setBest(Number(lifts?.[name]) || 0)
         setSetting(settings?.[name] || null)
@@ -119,7 +123,7 @@ export default function ExerciseDetail() {
   // Vlastní cvik bez záznamu v knihovně se bere jako volná váha.
   const ex = meta || { name, equipment: 'barbell' }
   // Rank jde ze stejné „nejlepší váhy" jako v tréninku (respektuje form reset).
-  const info = rankInfo(ex, setting, best || pb.weight)
+  const info = rankInfo(ex, setting, best || pb.weight, best ? bestE1 : pb.e1rm)
   const prog = info.progress
 
   return (
@@ -149,7 +153,7 @@ export default function ExerciseDetail() {
           <div>
             <p className="text-4xl font-black leading-none tabular-nums text-white">
               {pb.weight ? kg(pb.weight) : '—'}
-              <span className="ml-1 text-lg font-bold text-gray-500">kg</span>
+              <span className="ml-1 text-lg font-bold text-gray-500">{getUnit()}</span>
             </p>
             <p className="mt-1 text-[11px] text-gray-500">
               {pb.weightDate ? fmtDay(pb.weightDate) : 'lift it once'}
@@ -172,12 +176,12 @@ export default function ExerciseDetail() {
           <Metric
             icon={<ChartIcon size={14} />}
             label="est. 1RM"
-            value={pb.e1rm ? `${kg(pb.e1rm)} kg` : '—'}
+            value={pb.e1rm ? withUnit(pb.e1rm) : '—'}
           />
           <Metric
             icon={<DumbbellIcon size={14} />}
             label="best volume"
-            value={pb.volume ? `${Math.round(pb.volume)} kg` : '—'}
+            value={pb.volume ? fmtVolume(pb.volume) : '—'}
           />
         </div>
       </section>
@@ -216,7 +220,7 @@ export default function ExerciseDetail() {
           <div className="flex items-baseline justify-between">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-500">Rank</p>
             <p className="text-[11px] text-gray-500">
-              {info.kind === 'stack' ? `Full stack ${fmtKg(info.fullStack)} kg` : 'Free weight scale'}
+              {info.kind === 'stack' ? `Full stack ${withUnit(info.fullStack)}` : 'Free weight scale'}
             </p>
           </div>
 
@@ -229,11 +233,11 @@ export default function ExerciseDetail() {
                   'Top 1%. Nothing above this.'
                 ) : (
                   <>
-                    <span className="font-black tabular-nums text-white">{fmtKg(prog.toNext)} kg</span> to{' '}
+                    <span className="font-black tabular-nums text-white">{withUnit(prog.toNext)}</span> to{' '}
                     <span className="font-bold" style={{ color: prog.next.color }}>
                       {prog.next.name}
                     </span>{' '}
-                    <span className="text-gray-500">({fmtKg(prog.next.weight)} kg)</span>
+                    <span className="text-gray-500">({withUnit(prog.next.weight)})</span>
                   </>
                 )}
               </p>
@@ -249,7 +253,10 @@ export default function ExerciseDetail() {
             </div>
           </div>
 
-          <RankLadder ladder={info.ladder} best={best || pb.weight} />
+          <p className="mt-3 text-[11px] text-gray-500">
+            Weight and reps both count — sets above 5 reps rank as a heavier set of 5.
+          </p>
+          <RankLadder ladder={info.ladder} best={info.score} />
 
           {canBeStack(ex) && (
             <button
@@ -282,7 +289,7 @@ export default function ExerciseDetail() {
                     {s.sets.map((x) => `${kg(x.weight)}×${x.reps}`).join('  ·  ')}
                   </p>
                   <p className="mt-0.5 text-[11px] text-gray-500">
-                    {fmtDay(s.date)} · {Math.round(s.volume)} kg total
+                    {fmtDay(s.date)} · {fmtVolume(s.volume)} total
                   </p>
                 </div>
                 {prev && (

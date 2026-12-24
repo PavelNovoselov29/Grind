@@ -7,6 +7,7 @@ import TrainingCalendar from '../components/TrainingCalendar'
 import { DumbbellIcon, ClockIcon } from '../components/icons'
 import { Gl } from '../components/glyphs'
 import { fmtDayTime } from '../lib/dates'
+import { fmtVolume } from '../lib/units'
 
 export default function History() {
   const { user } = useAuth()
@@ -56,7 +57,7 @@ export default function History() {
               <p className="truncate font-bold text-white">{w.name}</p>
               <p className="text-xs text-gray-500">{fmtDayTime(w.finished_at)}</p>
               <div className="mt-1 flex gap-3 text-xs text-gray-400">
-                <span>{Math.round(w.total_volume).toLocaleString('en')} kg</span>
+                <span>{fmtVolume(w.total_volume)}</span>
                 {duration(w) && (
                   <span className="flex items-center gap-1">
                     <ClockIcon size={12} /> {duration(w)}

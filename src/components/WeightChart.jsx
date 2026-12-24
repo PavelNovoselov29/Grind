@@ -6,6 +6,7 @@
 import { Component, useMemo, useState } from 'react'
 import { CartesianGrid, ComposedChart, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CHART_PERIODS, chartDayKey, chartView, defaultChartPeriod } from '../lib/weightLog'
+import { getUnit } from '../lib/units'
 import {
   CHART_EMPTY,
   CHART_FAILED,
@@ -17,6 +18,7 @@ import {
   formatDayFull,
   formatDayShort,
   formatKg,
+  formatTrend,
   formatMonthYear,
   LEGEND_DAILY,
   LEGEND_TREND,
@@ -62,12 +64,12 @@ function ChartTooltip({ active, payload }) {
         <span aria-hidden="true" className="flex w-3 justify-center">
           <span className="h-1.5 w-1.5 rounded-full bg-white/50" />
         </span>
-        <span className="font-bold tabular-nums text-white">{formatKg(row.weight)} kg</span>
+        <span className="font-bold tabular-nums text-white">{formatKg(row.weight)} {getUnit()}</span>
         <span className="text-gray-400">{LEGEND_DAILY}</span>
       </p>
       <p className="mt-1 flex items-center gap-2">
         <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-accent" />
-        <span className="font-bold tabular-nums text-white">{row.trend.toFixed(1)} kg</span>
+        <span className="font-bold tabular-nums text-white">{formatTrend(row.trend)} {getUnit()}</span>
         <span className="text-gray-400">{LEGEND_TREND}</span>
       </p>
     </div>
@@ -110,7 +112,7 @@ export default function WeightChart({ series, today }) {
         </h2>
         {last && (
           <p className="text-lg font-bold leading-none text-white">
-            {last.trend.toFixed(1)} <span className="text-xs font-semibold text-gray-400">kg</span>
+            {formatTrend(last.trend)} <span className="text-xs font-semibold text-gray-400">{getUnit()}</span>
           </p>
         )}
       </div>
@@ -171,7 +173,7 @@ export default function WeightChart({ series, today }) {
                         domain={view.yDomain}
                         ticks={view.yTicks}
                         interval={0}
-                        tickFormatter={(kg) => kg.toFixed(view.yDecimals)}
+                        tickFormatter={(kg) => (getUnit() === 'lb' ? formatTrend(kg) : kg.toFixed(view.yDecimals))}
                         tick={AXIS_TICK}
                         tickLine={false}
                         axisLine={false}

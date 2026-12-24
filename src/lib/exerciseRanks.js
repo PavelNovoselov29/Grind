@@ -241,7 +241,18 @@ export function exerciseLadder(ex, setting) {
   }
 }
 
-const EPS = 0.001
+// Setina: libry se ukládají převedené na kila a zaokrouhlené.
+const EPS = 0.01
+
+// Ranky počítají váhu I opakování. Prahy odpovídají těžké sérii (1–5
+// opakování); delší série se přepočte na pětku přes odhad 1RM (60 × 12 = 72).
+// Nejtěžší zvednutá váha platí vždycky, takže rank změnou výpočtu neklesl.
+// Strop 1.2× (≈ 12 opakování): nad tím je odhad 1RM jen hádání.
+export function rankScore(lift, e1rm) {
+  const w = Number(lift) || 0
+  const five = Math.round(((Number(e1rm) || 0) / (1 + 5 / 30)) * 10) / 10
+  return round2(Math.max(w, Math.min(five, w * 1.2)))
+}
 
 /**
  * Kde na žebříčku je nejlepší váha.
@@ -268,11 +279,15 @@ export function rankProgress(ladder, best) {
 }
 
 // Všechno, co obrazovka potřebuje o ranku cviku, z jednoho místa.
-export function rankInfo(ex, setting, best) {
+// lift = nejtěžší pracovní váha, e1rm = nejlepší odhad 1RM.
+export function rankInfo(ex, setting, lift, e1rm = 0) {
   const l = exerciseLadder(ex, setting)
-  if (!l.ladder) return { ...l, progress: null }
-  return { ...l, progress: rankProgress(l.ladder, best) }
+  let score = rankScore(lift, e1rm)
+  if (l.fullStack) {
+    // Plný zásobník a výš se musí opravdu zvednout, opakování ho nenahradí.
+    const w = Number(lift) || 0
+    score = w + EPS >= l.fullStack ? w : Math.max(w, Math.min(score, round2(l.fullStack * 0.99)))
+  }
+  if (!l.ladder) return { ...l, score, progress: null }
+  return { ...l, score, progress: rankProgress(l.ladder, score) }
 }
-
-/** Kilo v čitelném tvaru: 46.25 → „46.25", 50 → „50". */
-export const fmtKg = (n) => String(round2(Number(n) || 0))

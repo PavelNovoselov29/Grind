@@ -19,12 +19,13 @@ import {
   SAVING,
   SHEET_ADD_TITLE,
   SHEET_EDIT_TITLE,
-  STEP_DOWN,
-  STEP_UP,
+  stepDown,
+  stepUp,
   UPDATE,
   WAKING,
 } from '../lib/weightTexts'
 import { TrashIcon } from './icons'
+import { fromUnit, getUnit, toUnit } from '../lib/units'
 
 const LABEL = 'text-[10px] font-bold uppercase tracking-widest text-gray-400'
 // Rozměr v px, ne v rem: při zvětšeném písmu by tlačítka narostla a z pole
@@ -54,6 +55,9 @@ function readKeyboardInset() {
   const hidden = Math.round(window.innerHeight - viewport.height - viewport.offsetTop)
   return hidden >= KEYBOARD_MIN_PX ? hidden : 0
 }
+
+// Číslo v jednotce uživatele → kila na setiny (kila se nemění).
+const kgOf = (n) => Math.round(fromUnit(n) * 100) / 100
 
 // mode      — 'add' | 'edit'
 // entry     — upravovaný záznam { date, weight } (jen v režimu edit)
@@ -93,7 +97,7 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
   }, [saving, onClose])
 
   const existing = editing ? null : loggedOn(date)
-  const parsed = parseWeightInput(text)
+  const parsed = parseWeightInput(text, kgOf)
 
   function changeText(value) {
     setText(value.replace(/[^0-9.,]/g, '').slice(0, INPUT_MAX_CHARS))
@@ -110,7 +114,7 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
 
   function step(direction) {
     if (!parsed.ok) return
-    const next = Math.round((parsed.value + direction * WEIGHT_STEP_KG) * 10) / 10
+    const next = kgOf(Math.round((toUnit(parsed.value) + direction * WEIGHT_STEP_KG) * 10) / 10)
     setText(formatKgInput(Math.min(MAX_WEIGHT_KG, Math.max(MIN_WEIGHT_KG, next))))
     setTouched(true)
     setError('')
@@ -175,7 +179,7 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
           {FIELD_WEIGHT}
         </label>
         <div className="mt-1.5 flex items-center gap-2">
-          <button type="button" aria-label={STEP_DOWN} disabled={!parsed.ok || saving} onClick={() => step(-1)} className={STEP_BUTTON}>
+          <button type="button" aria-label={stepDown()} disabled={!parsed.ok || saving} onClick={() => step(-1)} className={STEP_BUTTON}>
             {'\u2212'}
           </button>
           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line px-3 focus-within:border-accent">
@@ -195,9 +199,9 @@ export default function WeightEntrySheet({ mode, entry, log, prefill, today, onS
               aria-describedby={error ? 'weight-entry-error' : undefined}
               className="min-w-0 flex-1 bg-transparent py-3 text-center text-2xl font-black tabular-nums text-white outline-none placeholder:text-gray-600"
             />
-            <span className="text-sm font-bold text-gray-400">kg</span>
+            <span className="text-sm font-bold text-gray-400">{getUnit()}</span>
           </div>
-          <button type="button" aria-label={STEP_UP} disabled={!parsed.ok || saving} onClick={() => step(1)} className={STEP_BUTTON}>
+          <button type="button" aria-label={stepUp()} disabled={!parsed.ok || saving} onClick={() => step(1)} className={STEP_BUTTON}>
             +
           </button>
         </div>

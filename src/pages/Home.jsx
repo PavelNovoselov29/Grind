@@ -27,6 +27,7 @@ import { useCountUp } from '../lib/useCountUp'
 import RankBadge from '../components/RankBadge'
 import { RoutineGlyph } from '../components/glyphs'
 import { haptic } from '../lib/native'
+import { fmtVolume } from '../lib/units'
 import {
   FlameIcon,
   PlayIcon,
@@ -247,7 +248,7 @@ export default function Home() {
             <p className="truncate font-semibold text-white">{last.name}</p>
             <p className="text-xs text-gray-500">
               {relativeDay(last.finished_at)}
-              {last.total_volume ? ` · ${Math.round(last.total_volume).toLocaleString('en')} kg` : ''}
+              {last.total_volume ? ` · ${fmtVolume(last.total_volume)}` : ''}
             </p>
           </div>
           {last.xp_earned != null && (

@@ -3,11 +3,13 @@
 // a denní kalorický cíl (spočítaný z váhy), ať appka není po registraci prázdná.
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { updateProfile, setNutritionGoal } from '../lib/backend'
+import { API_MODE, updateProfile, setNutritionGoal } from '../lib/backend'
 import { calcGoal } from '../lib/foods'
 import { DumbbellIcon, AppleIcon, TrophyIcon } from './icons'
 import { Gl } from './glyphs'
 import { notifyOnboarded } from '../lib/tutorial'
+import { fromUnit, getUnit, setUnit } from '../lib/units'
+import UnitToggle from './UnitToggle'
 
 function seen(userId) {
   try {
@@ -17,16 +19,20 @@ function seen(userId) {
   }
 }
 
+// Text v jednotce uživatele → kila na setiny (tak je drží profil i server).
+const kgOf = (text) => Math.round(fromUnit(text) * 100) / 100
+
 export default function Onboarding() {
   const { user } = useAuth()
   const [dismissed, setDismissed] = useState(false)
   const [step, setStep] = useState(0)
   const [weight, setWeight] = useState('')
+  const [unit, setUnitState] = useState(getUnit)
   const [mode, setMode] = useState('maintain')
 
   // Vyhodnocuje se při KAŽDÉM renderu — reaguje na to, až se user (session)
   // načte. (Kdyby to bylo v useState, uzamklo by se to na null user při startu.)
-  if (dismissed || !user || user.id === 'guest' || seen(user.id)) return null
+  if (dismissed || !user || (user.id === 'guest' && !API_MODE) || seen(user.id)) return null
 
   function finish() {
     try {
@@ -34,7 +40,7 @@ export default function Onboarding() {
     } catch {
       /* ignore */
     }
-    const w = Number(weight)
+    const w = kgOf(weight)
     if (w > 0) {
       updateProfile(user.id, { bodyweight: w })
       setNutritionGoal(user.id, calcGoal(w, mode))
@@ -44,7 +50,7 @@ export default function Onboarding() {
     notifyOnboarded()
   }
 
-  const goal = Number(weight) > 0 ? calcGoal(Number(weight), mode) : null
+  const goal = Number(weight) > 0 ? calcGoal(kgOf(weight), mode) : null
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-bg pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
@@ -104,13 +110,20 @@ export default function Onboarding() {
               and add it later.
             </p>
             <div className="mt-8">
-              <label className="mb-1 block text-xs text-gray-500">Body weight (kg)</label>
+              <UnitToggle
+                unit={unit}
+                onChange={(u) => {
+                  setUnit(u)
+                  setUnitState(u)
+                }}
+              />
+              <label className="mb-1 mt-4 block text-xs text-gray-500">Body weight ({unit})</label>
               <input
                 autoFocus
                 className="input text-center text-2xl font-bold"
                 type="number"
                 inputMode="decimal"
-                placeholder="e.g. 80"
+                placeholder={unit === 'lb' ? 'e.g. 175' : 'e.g. 80'}
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
               />

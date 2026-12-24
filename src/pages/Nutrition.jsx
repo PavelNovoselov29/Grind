@@ -21,6 +21,7 @@ import BarcodeScanner from '../components/BarcodeScanner'
 import { ChevronRight, PlusIcon, TrashIcon, XIcon, SearchIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
 import { Gl } from '../components/glyphs'
+import { withUnit } from '../lib/units'
 
 function localKey(d) {
   const y = d.getFullYear()
@@ -634,7 +635,7 @@ function GoalModal({ goal, bodyweight, onSave, onClose }) {
         <div className="mt-4 rounded-xl border border-line p-3">
           <p className="mb-2 text-xs text-gray-500">
             or auto-calculate from body weight
-            {bodyweight ? ` (${bodyweight} kg)` : ' (add it in “Body”)'}
+            {bodyweight ? ` (${withUnit(bodyweight)})` : ' (add it in “Body”)'}
           </p>
           <div className="flex gap-2">
             <select

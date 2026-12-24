@@ -4,6 +4,7 @@
 // =============================================================
 import { ChartIcon, TrophyIcon } from './icons'
 import { Gl } from './glyphs'
+import { fmtVolume, fmtWeight, getUnit, withUnit } from '../lib/units'
 
 const UP = '#22c55e'
 const DOWN = '#ef4444'
@@ -15,7 +16,6 @@ const FLAT = '#9ca3af'
 const W_COLOR = '#ef4444' // kila
 const R_COLOR = '#60a5fa' // opakování
 
-const kg = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '')
 
 const COLORS = { up: UP, down: DOWN, same: FLAT, new: 'rgb(var(--color-accent))' }
 // 'new' tu chybí schválně — nový cvik se kreslí glyfem hvězdy níž.
@@ -49,7 +49,7 @@ export default function SessionReview({ review }) {
           <p className="text-xs uppercase tracking-wide text-gray-500">Session review</p>
           <p className="font-bold leading-tight text-white">{review.headline}</p>
           <p className="mt-1 text-xs text-gray-400">
-            Total load {Math.round(review.volumeNow).toLocaleString('en')} kg
+            Total load {fmtVolume(review.volumeNow)}
           </p>
         </div>
       </div>
@@ -70,7 +70,7 @@ export default function SessionReview({ review }) {
                 <span key={a.name} className="text-gray-300">
                   {a.name}{' '}
                   <span className="font-bold tabular-nums" style={{ color: W_COLOR }}>
-                    +{kg(a.delta)} kg
+                    +{withUnit(a.delta)}
                   </span>
                 </span>
               ))}
@@ -108,12 +108,12 @@ export default function SessionReview({ review }) {
             <span className="min-w-0 flex-1">
               <span className="font-semibold text-white">{i.name}</span>
               <span className="block text-xs text-gray-400">
-                <Delta d={i.dWeight} color={W_COLOR} unit=" kg" fmt={kg} />
+                <Delta d={i.dWeight} color={W_COLOR} unit={` ${getUnit()}`} fmt={fmtWeight} />
                 <Delta d={i.dReps} color={R_COLOR} unit="" />
                 {/* Štítky říkají „o kolik", tohle „na kolik". Když se nic
                     nezměnilo (nebo je cvik poprvé), promluví celá věta. */}
                 {i.dWeight || i.dReps
-                  ? `→ ${kg(i.now.weight)} kg × ${i.now.reps}`
+                  ? `→ ${withUnit(i.now.weight)} × ${i.now.reps}`
                   : i.note}
               </span>
             </span>

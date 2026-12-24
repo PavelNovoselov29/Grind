@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { listWorkouts } from '../lib/backend'
 import { DumbbellIcon, ChartIcon, TrophyIcon } from './icons'
+import { getUnit, toUnit } from '../lib/units'
 
 // Společné gradienty pro sloupce (v barvě tématu + zlatý akcent).
 function ChartDefs() {
@@ -90,7 +91,7 @@ export default function ProgressCharts() {
     // dne měly na ose dvakrát „20.9." a nešlo poznat Upper od Loweru —
     // u appky postavené na splitu zrovna to, co člověk hledá.
     name: w.name || 'Workout',
-    volume: Math.round(w.total_volume),
+    volume: Math.round(toUnit(w.total_volume)),
   }))
 
   // 2) Počet tréninků za posledních 8 týdnů (i s nulami).
@@ -114,14 +115,14 @@ export default function ProgressCharts() {
       {/* Souhrn */}
       <section className="grid grid-cols-3 gap-3">
         <Mini icon={<DumbbellIcon size={16} />} label="Workouts" value={workouts.length} />
-        <Mini icon={<ChartIcon size={16} />} label="Lifted" value={`${Math.round(totalVolume / 1000)} t`} />
+        <Mini icon={<ChartIcon size={16} />} label="Lifted" value={getUnit() === 'lb' ? `${Math.round(toUnit(totalVolume) / 1000)}k lb` : `${Math.round(totalVolume / 1000)} t`} />
         <Mini icon={<TrophyIcon size={16} />} label="Total XP" value={totalXp} gold />
       </section>
 
       {/* Graf objemu */}
       <section className="card">
         <h3 className="mb-3 text-sm font-semibold text-white">
-          Volume per workout (kg)
+          Volume per workout ({getUnit()})
         </h3>
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={volumeData}>
@@ -137,7 +138,7 @@ export default function ProgressCharts() {
                 const p = payload?.[0]?.payload
                 return p ? `${p.name} · ${p.label}` : label
               }}
-              formatter={(v) => [`${v.toLocaleString('en')} kg`, 'Volume']}
+              formatter={(v) => [`${v.toLocaleString('en')} ${getUnit()}`, 'Volume']}
             />
             <Bar dataKey="volume" fill="url(#barAccent)" radius={[6, 6, 0, 0]} maxBarSize={34} />
           </BarChart>

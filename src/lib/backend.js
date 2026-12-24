@@ -17,7 +17,27 @@ import { getRank } from './ranks'
 //  - Lokální režim (localStorage) — záloha, když API_URL chybí; appka jede
 //    offline v prohlížeči a dá se vyzkoušet bez serveru.
 export { API_MODE }
-export const LOCAL_MODE = !API_MODE
+//  - Bez účtu — API appka, ale člověk se ještě nezaregistroval: jede lokálně
+//    a po registraci se data přenesou (importGuestData dole).
+// `let`: importy v ES modulech jsou živé, takže každé `if (LOCAL_MODE)` vidí
+// aktuální stav i po přihlášení. Do konstanty si ho nikde neukládat.
+const K_GUEST_ON = 'grind_guest' // '1' = běží bez účtu
+const K_GUEST_IMPORT = 'grind_guest_import' // id účtu, do kterého se data stěhují
+export let LOCAL_MODE = !API_MODE || guestOn()
+
+function guestOn() {
+  try {
+    return localStorage.getItem(K_GUEST_ON) === '1'
+  } catch {
+    return false
+  }
+}
+function setGuestMode(on) {
+  if (!API_MODE) return
+  if (on) localStorage.setItem(K_GUEST_ON, '1')
+  else localStorage.removeItem(K_GUEST_ON)
+  LOCAL_MODE = on
+}
 
 // ---------- pomocné funkce pro localStorage ----------
 const K_USERS = 'gymrat_users' // seznam účtů
@@ -104,11 +124,13 @@ function emitChange(session) {
 // Vytvoří (jen jednou) účet „Host" + profil a rovnou ho přihlásí.
 // Při prvním založení nasype i ukázková data, ať appka nevypadá prázdně.
 export function loginAsGuest() {
+  setGuestMode(true)
+  const guestName = API_MODE ? 'Guest' : 'Host'
   const users = load(K_USERS, [])
   let user = users.find((u) => u.id === GUEST_ID)
   const isNew = !user
   if (!user) {
-    user = { id: GUEST_ID, email: 'host@local', password: null, username: 'Host' }
+    user = { id: GUEST_ID, email: 'host@local', password: null, username: guestName }
     users.push(user)
     save(K_USERS, users)
   }
@@ -116,7 +138,7 @@ export function loginAsGuest() {
   if (!profiles[GUEST_ID]) {
     profiles[GUEST_ID] = {
       id: GUEST_ID,
-      username: 'Host',
+      username: guestName,
       total_xp: 0,
       current_streak: 0,
       longest_streak: 0,
@@ -124,7 +146,9 @@ export function loginAsGuest() {
     }
     save(K_PROFILES, profiles)
   }
-  if (isNew) seedDemoData(GUEST_ID)
+  // Ukázková data jen v prohlížečové verzi bez serveru; v telefonu by se
+  // cizí tréninky pletly do vlastních a odešly by na účet.
+  if (isNew && !API_MODE) seedDemoData(GUEST_ID)
 
   save(K_SESSION, GUEST_ID)
   const session = sessionFromUser(user)
@@ -274,6 +298,28 @@ const localAuth = {
 }
 
 // ---------- ONLINE AUTH (vlastní API + JWT) ----------
+// Společný konec registrace, přihlášení i Googlu.
+function signedIn(data) {
+  setToken(data.token)
+  rememberGet('/auth/me', { user: data.user })
+  if (LOCAL_MODE) {
+    // Tréninky bez účtu patří tomu, kdo se teď přihlásil.
+    if (load(K_USERS, []).some((u) => u.id === GUEST_ID)) localStorage.setItem(K_GUEST_IMPORT, data.user.id)
+    setGuestMode(false)
+  }
+  const session = { user: data.user }
+  emitChange(session)
+  // Tréninky, které čekaly kvůli vypršelému přihlášení, odejdou hned.
+  syncUp()
+  return { data: { session }, error: null }
+}
+// Nejdřív data z doby bez účtu, pak fronta tréninků.
+function syncUp() {
+  importGuestData()
+    .catch((e) => console.error('Přenos dat bez účtu se nepovedl, zkusí se znovu:', e))
+    .then(() => flushOutbox())
+}
+
 const apiAuth = {
   async getSession() {
     if (!getToken()) return { data: { session: null } }
@@ -287,13 +333,13 @@ const apiAuth = {
         // Odhlásit jen když server výslovně řekl „neplatný token" (401
         // smaže token už v api()). Výpadek spojení na přihlášení nesahá.
         if (error?.status === 401) emitChange(null)
-        else if (!error) flushOutbox()
+        else if (!error) syncUp()
       })
       return { data: { session: { user: known.user } } }
     }
     const { data, error } = await api('/auth/me')
     if (error || !data) return { data: { session: null } }
-    flushOutbox()
+    syncUp()
     return { data: { session: { user: data.user } } }
   },
   onAuthStateChange(cb) {
@@ -314,11 +360,7 @@ const apiAuth = {
       body: { email, password, username },
     })
     if (error) return { data: { session: null }, error }
-    setToken(data.token)
-    rememberGet('/auth/me', { user: data.user })
-    const session = { user: data.user }
-    emitChange(session)
-    return { data: { session }, error: null }
+    return signedIn(data)
   },
   async login(email, password) {
     const { data, error } = await api('/auth/login', {
@@ -326,13 +368,7 @@ const apiAuth = {
       body: { email, password },
     })
     if (error) return { data: { session: null }, error }
-    setToken(data.token)
-    rememberGet('/auth/me', { user: data.user })
-    const session = { user: data.user }
-    emitChange(session)
-    // Tréninky, které čekaly kvůli vypršelému přihlášení, odejdou hned.
-    flushOutbox()
-    return { data: { session }, error: null }
+    return signedIn(data)
   },
   // Přihlášení / registrace Googlem — `credential` je ID token, který nám
   // dá Google v prohlížeči; ověřuje ho až server (viz server/google.js).
@@ -342,12 +378,7 @@ const apiAuth = {
       body: { credential },
     })
     if (error) return { data: { session: null }, error }
-    setToken(data.token)
-    rememberGet('/auth/me', { user: data.user })
-    const session = { user: data.user }
-    emitChange(session)
-    flushOutbox()
-    return { data: { session }, error: null }
+    return signedIn(data)
   },
   async logout() {
     setToken(null)
@@ -357,7 +388,20 @@ const apiAuth = {
 }
 
 // Podle režimu vybereme správnou sadu funkcí.
-export const auth = LOCAL_MODE ? localAuth : apiAuth
+// Bez účtu v API appce: relace je lokální, ale registrace a přihlášení
+// jdou na server.
+export const auth = !API_MODE
+  ? localAuth
+  : {
+      ...apiAuth,
+      getSession: () => (LOCAL_MODE ? localAuth : apiAuth).getSession(),
+      async logout() {
+        if (!LOCAL_MODE) return apiAuth.logout()
+        // Data zůstávají v telefonu, „Start without an account" je vrátí.
+        setGuestMode(false)
+        return localAuth.logout()
+      },
+    }
 
 // Nevratné smazání účtu i všech dat. Apple ho u appek s registrací vyžaduje
 // (Guideline 5.1.1(v)), ale hlavně: kdo si účet založil, musí ho umět zrušit
@@ -418,6 +462,7 @@ export async function deleteAccount(userId) {
   // takže se smazáním účtu nemažou. V API režimu je cascade smaže.
 
   localStorage.removeItem(K_SESSION)
+  setGuestMode(false)
   emitChange(null)
   return { error: null }
 }
@@ -705,8 +750,10 @@ export function flushOutbox() {
   return flushing
 }
 
-if (typeof window !== 'undefined' && !LOCAL_MODE) {
-  window.addEventListener('online', () => flushOutbox())
+if (typeof window !== 'undefined' && API_MODE) {
+  window.addEventListener('online', () => {
+    if (!LOCAL_MODE && getToken()) syncUp()
+  })
   // Vypršelé přihlášení → zpět na login. Draft i fronta tréninků zůstávají
   // v telefonu (klíče podle id uživatele) a po přihlášení se vrátí / odešlou.
   window.addEventListener('grind:unauthorized', () => emitChange(null))
@@ -762,6 +809,79 @@ export async function renameWorkout(userId, workoutId, name) {
 // XP se nesmí nechat viset: rank se počítá z total_xp, takže kdyby se
 // odečetlo jen ze seznamu, uživatel by měl rank za trénink, který už
 // neexistuje. Do záporu nejdeme.
+// Rekordy (váha a odhad 1RM) znovu z celé historie — po smazání nebo opravě.
+function rebuildRecords(userId, workouts, resets = load(K_FORMRESET_PREFIX + userId, {})) {
+  const lifts = {}
+  const e1rms = {}
+  for (const x of workouts) {
+    if (x.user_id !== userId) continue
+    for (const ex of x.exercises || []) {
+      if (resets[ex.name] && x.finished_at < resets[ex.name]) continue
+      for (const s of ex.sets || []) {
+        if (s.is_warmup || !(Number(s.reps) > 0)) continue
+        const wgt = Number(s.weight) || 0
+        if (wgt > (lifts[ex.name] || 0)) lifts[ex.name] = wgt
+        const e1 = Math.round(epley1RM(s.weight, s.reps))
+        if (e1 > (e1rms[ex.name] || 0)) e1rms[ex.name] = e1
+      }
+    }
+  }
+  save(K_LIFTS_PREFIX + userId, lifts)
+  save(K_E1RM_PREFIX + userId, e1rms)
+}
+
+// Server bere datum tréninku jen 60 dní zpátky; starší by přepsal na dnešek.
+export const EDITABLE_DAYS = 59
+export const canEditWorkout = (w) => LOCAL_MODE || Date.now() - Date.parse(w.finished_at) < EDITABLE_DAYS * 86400000
+
+// Oprava sérií hotového tréninku. Vrací { data: { id }, error }.
+// Server zatím neumí série přepsat, proto se opravená verze uloží jako nový
+// trénink se stejným časem a teprve potom se smaže ta stará. V opačném pořadí
+// by výpadek mezi kroky trénink ztratil.
+export async function updateWorkoutSets(userId, workout, exercises) {
+  if (!exercises.some((ex) => ex.sets.length)) return { data: null, error: { message: 'Keep at least one set.' } }
+  if (LOCAL_MODE) {
+    const workouts = load(K_WORKOUTS, [])
+    const w = workouts.find((x) => x.id === workout.id && x.user_id === userId)
+    if (!w) return { data: null, error: { message: 'Workout not found.' } }
+    w.exercises = exercises
+    w.total_volume = calcVolume(exercises, {
+      bodyweight: load(K_PROFILES, {})[userId]?.bodyweight,
+      isBodyweightExercise,
+    })
+    save(K_WORKOUTS, workouts)
+    rebuildRecords(userId, workouts)
+    return { data: { id: w.id }, error: null }
+  }
+  if (!canEditWorkout(workout)) return { data: null, error: { message: 'Workouts older than two months can’t be edited.' } }
+  const { data, error } = await api('/workouts', {
+    method: 'POST',
+    body: {
+      name: workout.name,
+      started_at: workout.started_at,
+      finished_at: workout.finished_at,
+      client_id: `edit-${workout.id}-${Date.now()}`.slice(0, 64),
+      exercises,
+    },
+  })
+  const fresh = data?.workout?.id
+  if (error || !fresh) return { data: null, error: error || { message: 'Couldn’t save the changes. Try again.' } }
+  const del = await api(`/workouts/${workout.id}`, { method: 'DELETE' })
+  if (del.error && del.error.status !== 404) {
+    // Stará verze zůstala → vrátit zpátky, ať trénink není v historii dvakrát.
+    const undo = await api(`/workouts/${fresh}`, { method: 'DELETE' })
+    return {
+      data: null,
+      error: {
+        message: undo.error
+          ? 'The connection dropped halfway. This workout may show twice in History — delete the extra one.'
+          : 'Couldn’t save the changes. Try again.',
+      },
+    }
+  }
+  return { data: { id: fresh }, error: null }
+}
+
 export async function deleteWorkout(userId, workoutId) {
   if (LOCAL_MODE) {
     const list = load(K_WORKOUTS, [])
@@ -781,23 +901,7 @@ export async function deleteWorkout(userId, workoutId) {
     // se počítají z databáze. Dřív smazaný trénink s překlepem (500 kg)
     // nechal rekord i splněný milník napořád a nový PR už nepadl.
     const resets = load(K_FORMRESET_PREFIX + userId, {})
-    const lifts = {}
-    const e1rms = {}
-    for (const x of remaining) {
-      if (x.user_id !== userId) continue
-      for (const ex of x.exercises || []) {
-        if (resets[ex.name] && x.finished_at < resets[ex.name]) continue
-        for (const s of ex.sets || []) {
-          if (s.is_warmup || !(Number(s.reps) > 0)) continue
-          const wgt = Number(s.weight) || 0
-          if (wgt > (lifts[ex.name] || 0)) lifts[ex.name] = wgt
-          const e1 = Math.round(epley1RM(s.weight, s.reps))
-          if (e1 > (e1rms[ex.name] || 0)) e1rms[ex.name] = e1
-        }
-      }
-    }
-    save(K_LIFTS_PREFIX + userId, lifts)
-    save(K_E1RM_PREFIX + userId, e1rms)
+    rebuildRecords(userId, remaining, resets)
     return { data: { removedXp: w.xp_earned || 0, totalXp: p?.total_xp ?? 0 }, error: null }
   }
   return api(`/workouts/${workoutId}`, { method: 'DELETE' })
@@ -1464,4 +1568,120 @@ export async function saveExerciseSetting(userId, exercise, setting) {
   // s dalším uložením. Hlášku nevracíme, aby trénink nerušila.
   await api('/exercise-settings', { method: 'PUT', body: { exercise: name, ...clean } })
   return { data: clean, error: null }
+}
+
+// =============================================================
+//  PŘENOS DAT BEZ ÚČTU NA ÚČET
+// =============================================================
+// Po registraci (nebo přihlášení) se všechno, co člověk zapsal bez účtu,
+// přestěhuje na server. Každá položka zmizí z telefonu až ve chvíli, kdy ji
+// server potvrdí (tréninky, až když jsou ve frontě k odeslání). Přerušený
+// přenos proto při dalším startu pokračuje tam, kde skončil.
+let importing = null
+export function importGuestData() {
+  if (!importing) importing = runGuestImport().finally(() => (importing = null))
+  return importing
+}
+
+async function runGuestImport() {
+  const userId = localStorage.getItem(K_GUEST_IMPORT)
+  const me = cachedGet('/auth/me')?.user
+  if (!userId || LOCAL_MODE || String(me?.id) !== userId) return
+  const G = GUEST_ID
+
+  // 1) Tréninky do fronty; client_id brání dvojímu uložení.
+  const all = load(K_WORKOUTS, [])
+  const mine = all.filter((w) => w.user_id === G).sort((a, b) => a.finished_at.localeCompare(b.finished_at))
+  if (mine.length) {
+    const box = load(K_OUTBOX_PREFIX + userId, [])
+    for (const w of mine) {
+      if (box.some((b) => b.client_id === w.id)) continue
+      const tooOld = Date.now() - Date.parse(w.finished_at) > EDITABLE_DAYS * 86400000
+      box.push({
+        // Starší datum server nepřijme, tak ať je aspoň v názvu.
+        name: tooOld ? `${w.name} (${dateKey(w.finished_at)})` : w.name,
+        started_at: w.started_at,
+        finished_at: w.finished_at,
+        client_id: w.id,
+        exercises: w.exercises,
+      })
+    }
+    save(K_OUTBOX_PREFIX + userId, box)
+    save(K_WORKOUTS, all.filter((w) => w.user_id !== G))
+  }
+
+  // 2) Co žije jen v telefonu. Vlastní data účtu se nepřepisují.
+  for (const p of [K_DRAFT_PREFIX, K_LAYOUT_PREFIX, K_WEIGHTGOAL_PREFIX]) {
+    const raw = localStorage.getItem(p + G)
+    if (raw != null && localStorage.getItem(p + userId) == null) localStorage.setItem(p + userId, raw)
+    localStorage.removeItem(p + G)
+  }
+  // Uvítání a průvodce už viděl.
+  for (const p of ['grind_onboarded_', 'grind_tutorial_']) {
+    if (localStorage.getItem(p + G)) localStorage.setItem(p + userId, '1')
+  }
+
+  // 3) Seznamy položku po položce. `send` vrací { error }.
+  const drain = async (key, send) => {
+    for (;;) {
+      const list = load(key, [])
+      if (!list.length) break
+      const { data, error } = await send(list[0])
+      // Výpadek nebo odhlášení → zkusí se příště. Odmítnutou (4xx) přeskočit,
+      // opakování by nepomohlo a zablokovala by ostatní.
+      if (error?.offline || error?.status === 401) throw new Error(error.message)
+      // 200 bez dat = přihlašovací stránka Wi-Fi, server nic neuložil.
+      if (!error && !data) throw new Error('no answer from the server')
+      save(key, load(key, []).slice(1))
+    }
+  }
+  await drain(K_CUSTOM_EX, (ex) => addExercise(userId, ex))
+  await drain(K_SPLITS_PREFIX + G, async (split) => {
+    const res = await saveSplit(userId, { ...split, id: undefined })
+    // Server dal splitu nové id → aktivní split musí ukazovat na něj.
+    if (res.data?.id && getSplitPrefs(G).activeId === split.id && !getSplitPrefs(userId).activeId) {
+      setActiveSplit(userId, res.data.id)
+    }
+    return res
+  })
+  await drain(K_ROUTINES_PREFIX + G, (r) => saveRoutine(userId, { ...r, id: undefined }))
+  if (load(K_BODYWEIGHT_PREFIX + G, []).length) {
+    const { data, error } = await getBodyweightLog(userId)
+    if (error) throw new Error(error.message)
+    const have = new Set((data || []).map((e) => e.date))
+    await drain(K_BODYWEIGHT_PREFIX + G, (e) => (have.has(e.date) ? { data: e } : addBodyweight(userId, e.weight, e.date)))
+  }
+  await drain(K_MEASURE_PREFIX + G, (m) => addMeasurement(userId, m))
+  await drain(K_FOODLOG_PREFIX + G, (f) => addFood(userId, f))
+
+  for (const [name, setting] of Object.entries(load(K_EXSET_PREFIX + G, {}))) {
+    if (!load(K_EXSET_PREFIX + userId, {})[name]) await saveExerciseSetting(userId, name, setting)
+  }
+  const goal = load(K_NUTRI_GOAL_PREFIX + G, null)
+  if (goal) {
+    const { data, error } = await getNutritionGoal(userId)
+    const res = error || data ? { error } : await setNutritionGoal(userId, goal)
+    if (res.error) throw new Error(res.error.message)
+  }
+  const bodyweight = load(K_PROFILES, {})[G]?.bodyweight
+  if (bodyweight) {
+    const { data, error } = await getProfile(userId)
+    const res = error || data?.bodyweight ? { error } : await updateProfile(userId, { bodyweight })
+    if (res.error) throw new Error(res.error.message)
+  }
+
+  // 4) Hotovo — po účtu „bez účtu" nezůstane nic, co by se přeneslo dvakrát.
+  for (const p of [K_LIFTS_PREFIX, K_E1RM_PREFIX, K_FORMRESET_PREFIX, K_SPLITPREF_PREFIX, K_EXSET_PREFIX, K_NUTRI_GOAL_PREFIX,
+    K_SPLITS_PREFIX, K_ROUTINES_PREFIX, K_BODYWEIGHT_PREFIX, K_MEASURE_PREFIX, K_FOODLOG_PREFIX, K_GOALS_PREFIX]) {
+    localStorage.removeItem(p + G)
+  }
+  const profiles = load(K_PROFILES, {})
+  delete profiles[G]
+  save(K_PROFILES, profiles)
+  save(K_USERS, load(K_USERS, []).filter((u) => u.id !== G))
+  if (load(K_SESSION, null) === G) localStorage.removeItem(K_SESSION)
+  localStorage.removeItem(K_GUEST_IMPORT)
+  clearCache()
+  rememberGet('/auth/me', { user: me })
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(OUTBOX_SYNCED))
 }
