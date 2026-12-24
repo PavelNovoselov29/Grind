@@ -161,3 +161,28 @@ export const PencilIcon = (p) => (
     <path d="m13.700 6.300 4 4" />
   </Svg>
 )
+
+// Tři tečky — menu cviku.
+export const MoreIcon = (p) => (
+  <Svg {...p}>
+    <circle cx="5" cy="12" r="1.9" {...solid} />
+    <circle cx="12" cy="12" r="1.9" {...solid} />
+    <circle cx="19" cy="12" r="1.9" {...solid} />
+  </Svg>
+)
+
+// Dva spojené články — superset.
+export const LinkIcon = (p) => (
+  <Svg {...p}>
+    <rect x="2.5" y="7.5" width="11" height="9" rx="4.500" {...tone} />
+    <rect x="10.500" y="7.500" width="11" height="9" rx="4.500" {...tone} />
+  </Svg>
+)
+
+// Šipky doleva a doprava — jednoruční cvik (L / R).
+export const SidesIcon = (p) => (
+  <Svg {...p}>
+    <path d="M12 4v16" />
+    <path d="M8 8.500 4.500 12 8 15.500M16 8.500l3.500 3.500-3.500 3.500" />
+  </Svg>
+)

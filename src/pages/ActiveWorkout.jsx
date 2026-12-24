@@ -4,7 +4,7 @@
 // Navíc: živý časovač tréninku, "Previous" hodnoty z minula (progresivní
 // přetížení), RIR u série, start z rutiny a perzistence rozdělaného
 // tréninku (refresh nic neztratí).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -29,7 +29,7 @@ import {
 import { epley1RM } from '../lib/xp'
 import { getRank } from '../lib/ranks'
 import { syncRestNotification } from '../lib/restNotify'
-import { commitSet, hasReps, openSets } from '../lib/setEntry'
+import { commitSet, hasReps, nextOpenSet, openSets, prevFor, restAfter, setLabel } from '../lib/setEntry'
 import { heaviestSet, parseRepRange, suggestProgression } from '../lib/progression'
 import { routineTint } from '../lib/routines'
 import ExercisePicker from '../components/ExercisePicker'
@@ -47,7 +47,19 @@ import { haptic } from '../lib/native'
 import { startRest } from '../lib/rest'
 import { Gl } from '../components/glyphs'
 import { buildReview } from '../lib/sessionReview'
-import { ClockIcon, PlusIcon, CheckIcon, HistoryIcon, ChevronRight, TrashIcon } from '../components/icons'
+import {
+  ClockIcon,
+  PlusIcon,
+  CheckIcon,
+  HistoryIcon,
+  ChevronRight,
+  TrashIcon,
+  FlameIcon,
+  MoreIcon,
+  LinkIcon,
+  SidesIcon,
+} from '../components/icons'
+import ActionSheet from '../components/ActionSheet'
 import { useCountUp } from '../lib/useCountUp'
 import { fmtDay } from '../lib/dates'
 
@@ -68,15 +80,6 @@ const MUSCLE_COLOR = {
   arms: '#34d399',
 }
 const hasNumbers = (s) => !!(String(s.weight).trim() || String(s.reps).trim() || s.done)
-
-// Číslo série u jednoručního cviku: kolikátá je to série své strany („2L").
-function setLabel(sets, j) {
-  const side = sets[j].side
-  if (!side) return String(j + 1)
-  let n = 0
-  for (let k = 0; k <= j; k++) if (sets[k].side === side) n++
-  return `${n}${side}`
-}
 
 // Odkud trénink přišel, aby šlo změněné pořadí uložit zpátky: den vlastního
 // splitu, nebo vestavěná rutina (ta má rozložení jen v telefonu).
@@ -324,6 +327,21 @@ export default function ActiveWorkout() {
   const [askUnticked, setAskUnticked] = useState(0) // kolik sérií čeká na „uložit?"
   // Série ke smazání ({ i, j }) — vyplněná se maže až po potvrzení.
   const [askDeleteSet, setAskDeleteSet] = useState(null)
+  const [setMenu, setSetMenu] = useState(null) // { i, j } — menu série (rozcvička / smazat)
+  const [exMenu, setExMenu] = useState(null) // index cviku s otevřeným menu „…"
+  // Hotový cvik se sbalí na řádek, jakmile se začne další. Ručně rozbalené
+  // (název cviku) zůstávají otevřené.
+  const [lastTicked, setLastTicked] = useState(null)
+  const [expanded, setExpanded] = useState({})
+  // Sbalení nahoře zkrátí stránku — řádek pod prstem musí zůstat na místě.
+  const keepRow = useRef(null)
+  useLayoutEffect(() => {
+    const k = keepRow.current
+    keepRow.current = null
+    if (!k?.el.isConnected) return
+    const delta = k.el.getBoundingClientRect().top - k.top
+    if (Math.abs(delta) > 1) window.scrollBy(0, delta)
+  }, [exercises, lastTicked])
   // RANKY CVIKŮ: nejlepší váha na cvik (před tréninkem), nastavení strojů
   // (plný zásobník) a cviky z databáze kvůli vybavení (stroj / volná váha).
   const [bestLifts, setBestLifts] = useState({})
@@ -436,6 +454,9 @@ export default function ActiveWorkout() {
       if (j < 0 || j >= list.length) return list
       const copy = [...list]
       ;[copy[i], copy[j]] = [copy[j], copy[i]]
+      // Poslední cvik nemá s čím superset tvořit.
+      const last = copy.length - 1
+      if (copy[last].supersetWithNext) copy[last] = { ...copy[last], supersetWithNext: undefined }
       return copy
     })
   }
@@ -548,6 +569,27 @@ export default function ActiveWorkout() {
         idx !== i ? ex : { ...ex, sets: ex.sets.filter((_, k) => k !== j) }
       )
     )
+  }
+  // Rozcvičovací série na začátek (za případné dřívější rozcvičky).
+  function addWarmup(i) {
+    setExercises((list) =>
+      list.map((ex, idx) => {
+        if (idx !== i) return ex
+        const at = ex.sets.filter((s) => s.is_warmup).length
+        const fresh = (ex.unilateral ? sidePair() : [emptySet()]).map((s) => ({ ...s, is_warmup: true }))
+        const warm = ex.sets.filter((s) => s.is_warmup)
+        return { ...ex, sets: at ? [...warm, ...fresh, ...ex.sets.filter((s) => !s.is_warmup)] : [...fresh, ...ex.sets] }
+      })
+    )
+  }
+  function toggleSuperset(i) {
+    setExercises((list) =>
+      list.map((ex, idx) => (idx !== i ? ex : { ...ex, supersetWithNext: ex.supersetWithNext ? undefined : true }))
+    )
+  }
+  function askRemove(i) {
+    if (exercises[i].sets.some(hasNumbers)) setAskRemoveEx(i)
+    else removeExercise(i)
   }
   function updateNote(i, value) {
     setExercises((list) => list.map((ex, idx) => (idx === i ? { ...ex, note: value } : ex)))
@@ -692,7 +734,9 @@ export default function ActiveWorkout() {
     // Jinak střední cuknutí, které je cítit i přes rukavici.
     const exerciseDone = exercises[i].sets.every((s, k) => k === j || s.done)
     haptic(exerciseDone ? 'success' : 'medium')
-    setRest(startRest())
+    if (row) keepRow.current = { el: row, top: row.getBoundingClientRect().top }
+    setLastTicked(i)
+    if (restAfter(exercises, i, j)) setRest(startRest())
 
     // Nový rank u cviku? (pracovní série s opakováními)
     if (!set.is_warmup && Number(set.reps) > 0 && Number(set.weight) > 0) {
@@ -729,7 +773,10 @@ export default function ActiveWorkout() {
         exercise_id: ex.exercise_id,
         name: ex.name,
         muscle_group: ex.muscle_group,
-        sets: ex.sets.filter((s) => !s.is_warmup).length || 1, // zapamatuj počet sérií
+        sets: workSetCount(ex),
+        // Rozsah a L/R s sebou, jinak by rutina příště neuměla poradit přidání váhy.
+        ...(ex.rep_range ? { reps: ex.rep_range } : {}),
+        ...(ex.unilateral ? { unilateral: true } : {}),
       }))
     if (exs.length === 0) return
     await saveRoutine(user.id, { name, exercises: exs })
@@ -1077,6 +1124,8 @@ export default function ActiveWorkout() {
     }
   }
 
+  const onNow = nextOpenSet(exercises) // série na řadě (superset střídá cviky)
+
   // ---- Hlavní obrazovka tréninku ----
   return (
     <div
@@ -1319,9 +1368,35 @@ export default function ActiveWorkout() {
           // Hotový cvik se na první pohled odliší — zelený okraj a jemná záře.
           // Při rychlém pohledu mezi sériemi je hned jasné, co ještě zbývá.
           const complete = ex.sets.length > 0 && exDone === ex.sets.length
-          // První nehotová série prvního rozdělaného cviku je „na řadě".
-          const nowSet =
-            exercises.findIndex((x) => x.sets.some((s) => !s.done)) === i ? ex.sets.findIndex((s) => !s.done) : -1
+          // Série „na řadě" (v supersetu se cviky střídají).
+          const nowSet = onNow?.i === i ? onNow.j : -1
+          const collapsed = complete && lastTicked !== i && !expanded[ex.name]
+          if (collapsed) {
+            const top = heaviestSet(ex.sets)
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setExpanded((m) => ({ ...m, [ex.name]: true }))}
+                aria-expanded="false"
+                className="card tap flex w-full items-center gap-3 py-3 text-left"
+                style={{ borderColor: 'rgb(var(--color-success) / 0.35)' }}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
+                  <CheckIcon size={16} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold text-white">{ex.name}</span>
+                  <span className="block truncate text-xs text-gray-400 tabular-nums">
+                    {ex.sets.length} {ex.sets.length === 1 ? 'set' : 'sets'}
+                    {top ? ` · ${top.weight ? `${top.weight} kg` : 'Bodyweight'} × ${top.reps}` : ''}
+                    {suggestion?.nextTime ? ` · next time ${suggestion.weight} kg` : ''}
+                  </span>
+                </span>
+                <ChevronRight size={16} className="shrink-0 rotate-90 text-gray-500" />
+              </button>
+            )
+          }
           return (
             <section
               key={i}
@@ -1366,21 +1441,7 @@ export default function ActiveWorkout() {
                       <span className={complete ? 'font-semibold text-success' : ''}>
                         {complete ? 'Done' : `${exDone}/${ex.sets.length} sets`}
                       </span>
-                      {/* Jednoruční cvik: série jdou zvlášť pro levou a pravou stranu. */}
-                      <button
-                        type="button"
-                        onClick={() => toggleUnilateral(i)}
-                        className="ml-2 rounded-full border px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide active:scale-95"
-                        style={
-                          ex.unilateral
-                            ? { borderColor: routineTint(tint, 0.7), color: routineTint(tint, 1), background: routineTint(tint, 0.12) }
-                            : { borderColor: 'rgb(var(--color-line))' }
-                        }
-                        aria-pressed={!!ex.unilateral}
-                        title="Unilateral — log left and right side separately"
-                      >
-                        {ex.unilateral ? 'L / R' : 'Unilateral'}
-                      </button>
+                      {ex.unilateral && <span className="ml-1.5 font-semibold text-accent">· L / R</span>}
                       {resets[ex.name] && (
                         <span className="ml-1.5 text-accent">
                           · from {fmtDay(resets[ex.name])}
@@ -1393,40 +1454,20 @@ export default function ActiveWorkout() {
                   {/* Historie sérií u cviku (datum / váha / opáčka) + form reset */}
                   <button
                     onClick={() => setHistFor({ name: ex.name, setIdx: 0 })}
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg"
+                    className="tap flex h-11 w-11 items-center justify-center rounded-lg"
                     aria-label="Set history"
                     title="History of each set — date, weight, reps"
                   >
-                    <HistoryIcon size={16} />
+                    <HistoryIcon size={18} />
                   </button>
+                  {/* Přesun, rozcvička, superset, L/R a odebrání jsou v menu:
+                      čtyři malé ikony vedle názvu se pletly a braly místo. */}
                   <button
-                    onClick={() => moveExercise(i, -1)}
-                    disabled={i === 0}
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg disabled:opacity-25"
-                    aria-label="Move up"
+                    onClick={() => setExMenu(i)}
+                    className="tap flex h-11 w-11 items-center justify-center rounded-lg"
+                    aria-label={`More for ${ex.name}`}
                   >
-                    <ChevronRight size={16} className="-rotate-90" />
-                  </button>
-                  <button
-                    onClick={() => moveExercise(i, 1)}
-                    disabled={i === exercises.length - 1}
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg disabled:opacity-25"
-                    aria-label="Move down"
-                  >
-                    <ChevronRight size={16} className="rotate-90" />
-                  </button>
-                  {/* Cvik s čísly se maže až po potvrzení — dřív „remove"
-                      smazal i vyplněné série jedním ťuknutím. */}
-                  <button
-                    onClick={() =>
-                      ex.sets.some((s) => s.done || String(s.reps).trim() || String(s.weight).trim())
-                        ? setAskRemoveEx(i)
-                        : removeExercise(i)
-                    }
-                    className="tap flex h-9 w-9 items-center justify-center rounded-lg hover:text-danger"
-                    aria-label={`Remove ${ex.name}`}
-                  >
-                    <TrashIcon size={16} />
+                    <MoreIcon size={20} />
                   </button>
                 </div>
               </div>
@@ -1502,7 +1543,7 @@ export default function ActiveWorkout() {
               </div>
 
               {ex.sets.map((s, j) => {
-                const p = prevSets[j]
+                const p = prevFor(ex.sets, j, prevSets)
                 return (
                   // Hotová série: zelený podklad celého řádku místo tenkého
                   // proužku vlevo — pod ostrým světlem posilovny byl proužek
@@ -1514,22 +1555,16 @@ export default function ActiveWorkout() {
                       s.done ? 'set-row-done flash-success' : j === nowSet ? 'set-row-now' : ''
                     }`}
                   >
-                    {/* Číslo série = mazání. Prázdná série zmizí hned, vyplněná
-                        až po potvrzení, ať se omylem neztratí zapsaná čísla. */}
+                    {/* Číslo série otevře její menu: rozcvička, nebo smazat. */}
                     <button
                       type="button"
-                      onClick={() =>
-                        String(s.weight).trim() || String(s.reps).trim() || s.done
-                          ? setAskDeleteSet({ i, j })
-                          : removeSet(i, j)
-                      }
-                      className={`h-11 text-center text-sm font-bold tabular-nums active:scale-90 ${
-                        s.done ? 'text-success' : 'text-gray-400'
+                      onClick={() => setSetMenu({ i, j })}
+                      className={`h-11 text-center font-bold tabular-nums active:scale-90 ${s.side ? 'text-xs' : 'text-sm'} ${
+                        s.done ? 'text-success' : s.is_warmup ? 'text-gold' : 'text-gray-400'
                       }`}
-                      aria-label={`Delete set ${setLabel(ex.sets, j)}`}
-                      title="Tap to delete this set"
+                      aria-label={`Options for set ${setLabel(ex.sets, j)}`}
                     >
-                      {s.side ? <span className="text-xs">{setLabel(ex.sets, j)}</span> : j + 1}
+                      {setLabel(ex.sets, j)}
                     </button>
 
                     {/* Previous — minulý výkon. Tap předvyplní, dlouhý stisk
@@ -1604,10 +1639,6 @@ export default function ActiveWorkout() {
                 )
               })}
 
-              {/* Zaškrtávátko „last = warm-up" a „Superset with next" odsud
-                  zmizely — pod sériemi jen překážely. Data (is_warmup,
-                  supersetWithNext) zůstávají, ať staré tréninky a rozdělaný
-                  koncept dál sedí. */}
               <button
                 onClick={() => addSet(i)}
                 className="tap flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-white/[0.04] text-sm font-semibold text-gray-300"
@@ -1697,7 +1728,7 @@ export default function ActiveWorkout() {
 
       {/* Během potvrzení mazání lišta ustoupí — jinak prosvítá přes tlačítka
           listu. Pauza tím neztrácí čas, počítá se z endAt. */}
-      {rest && !askDeleteSet && <RestTimer rest={rest} onChange={setRest} />}
+      {rest && !askDeleteSet && !setMenu && exMenu === null && <RestTimer rest={rest} onChange={setRest} />}
 
       {askRemoveEx !== null && exercises[askRemoveEx] && (
         <ConfirmSheet
@@ -1717,9 +1748,69 @@ export default function ActiveWorkout() {
         />
       )}
 
+      {setMenu && exercises[setMenu.i]?.sets[setMenu.j] && (
+        <ActionSheet
+          title={`${exercises[setMenu.i].name} · set ${setLabel(exercises[setMenu.i].sets, setMenu.j)}`}
+          onClose={() => setSetMenu(null)}
+          actions={[
+            {
+              label: exercises[setMenu.i].sets[setMenu.j].is_warmup ? 'Make it a working set' : 'Mark as warm-up',
+              Icon: FlameIcon,
+              onClick: () =>
+                updateSet(setMenu.i, setMenu.j, 'is_warmup', !exercises[setMenu.i].sets[setMenu.j].is_warmup),
+            },
+            {
+              label: 'Delete set',
+              Icon: TrashIcon,
+              danger: true,
+              onClick: () =>
+                hasNumbers(exercises[setMenu.i].sets[setMenu.j]) ? setAskDeleteSet(setMenu) : removeSet(setMenu.i, setMenu.j),
+            },
+          ]}
+        />
+      )}
+
+      {exMenu !== null && exercises[exMenu] && (
+        <ActionSheet
+          title={exercises[exMenu].name}
+          onClose={() => setExMenu(null)}
+          actions={[
+            { label: 'Add warm-up set', Icon: FlameIcon, onClick: () => addWarmup(exMenu) },
+            {
+              label: exercises[exMenu].supersetWithNext
+                ? 'Undo superset'
+                : `Superset with ${exercises[exMenu + 1]?.name || 'next exercise'}`,
+              Icon: LinkIcon,
+              disabled: exMenu === exercises.length - 1,
+              onClick: () => toggleSuperset(exMenu),
+            },
+            {
+              label: exercises[exMenu].unilateral ? 'Log both sides together' : 'Log left and right separately',
+              Icon: SidesIcon,
+              onClick: () => toggleUnilateral(exMenu),
+            },
+            {
+              label: 'Move up',
+              Icon: ChevronRight,
+              iconClass: '-rotate-90',
+              disabled: exMenu === 0,
+              onClick: () => moveExercise(exMenu, -1),
+            },
+            {
+              label: 'Move down',
+              Icon: ChevronRight,
+              iconClass: 'rotate-90',
+              disabled: exMenu === exercises.length - 1,
+              onClick: () => moveExercise(exMenu, 1),
+            },
+            { label: 'Remove exercise', Icon: TrashIcon, danger: true, onClick: () => askRemove(exMenu) },
+          ]}
+        />
+      )}
+
       {askDeleteSet && (
         <ConfirmSheet
-          title={`Delete set ${askDeleteSet.j + 1}?`}
+          title={`Delete set ${setLabel(exercises[askDeleteSet.i].sets, askDeleteSet.j)}?`}
           note={(() => {
             const s = exercises[askDeleteSet.i]?.sets[askDeleteSet.j]
             const what = s ? `${s.weight || 0} kg × ${s.reps || 0}` : 'This set'
