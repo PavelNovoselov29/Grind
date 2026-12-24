@@ -162,3 +162,100 @@ workflows:
         submit_to_app_store: true
         release_type: AFTER_APPROVAL
         cancel_previous_submissions: true
+
+  # ---------- iOS — JEN TestFlight (noční / zkušební sestavení) ----------
+  # Stejný build a stejný podpis jako „Grind iOS", ale NIC nejde ven:
+  # žádná externí skupina testerů, žádná beta-review, žádné podání do
+  # App Storu. Sestavení se jen nahraje a po zpracování ho uvidí interní
+  # testeři (majitel) v TestFlightu.
+  #
+  # Spouští se tagem `night-tf-*`, ne pushem větve: pracovní větev se
+  # pushuje po každém kroku a každý push by spálil minuty cloudového Macu.
+  #   git tag night-tf-1 && git push origin night-tf-1
+  ios-night:
+    name: Grind iOS TestFlight only
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'night-tf-*'
+          include: true
+    integrations:
+      app_store_connect: "Grind ASC key"   # název integrace z Codemagic UI
+    environment:
+      groups:
+        - ios_signing   # CERT_KEY_B64 (persistentní privátní klíč pro podpis)
+      vars:
+        VITE_API_URL: "https://grind-kene.onrender.com"
+        BUNDLE_ID: "com.pavelnovoselov.grind"
+        TEAM_ID: "59386RG9LS"              # Apple Developer Team ID
+        APP_STORE_APPLE_ID: "6809174242"   # číselné Apple ID appky GrindFit v ASC
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install deps & build web (mobile mode)
+        script: |
+          npm ci
+          echo "VITE_API_URL=$VITE_API_URL" > .env.mobile
+          npm run build:mobile
+          npx cap sync ios
+      # Pozn.: tenhle Capacitor iOS projekt používá Swift Package Manager
+      # (složka ios/App/CapApp-SPM), NE CocoaPods — žádný Podfile neexistuje.
+      # Závislosti (SPM) si vyřeší přímo Xcode při build-ipa, takže krok
+      # `pod install` tu není a ani být nesmí (jinak „No Podfile found").
+      - name: Set up code signing
+        script: |
+          # Ruční podpis přes App Store Connect API klíč (integrace "Grind ASC key").
+          #
+          # Používáme PERSISTENTNÍ privátní klíč z Codemagic secret env
+          # $CERT_KEY_B64 (skupina ios_signing). Díky tomu fetch-signing-files
+          # při PRVNÍM buildu vytvoří JEDEN distribuční certifikát svázaný s tímto
+          # klíčem a v dalších buildech ho už jen najde a znovu použije — takže
+          # se nevytváří nový cert pokaždé (Apple má limit; jinak 409 „You already
+          # have a current Distribution certificate").
+          keychain initialize
+          CERT_KEY=/tmp/dist_cert_key.pem
+          echo "$CERT_KEY_B64" | base64 --decode > "$CERT_KEY"
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@file:"$CERT_KEY" \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Auto-increment build number
+        script: |
+          cd ios/App
+          # Zjisti nejvyšší build number už nahraný na TestFlight a přičti +1,
+          # ať Apple upload nikdy neodmítne kvůli duplicitnímu build number.
+          # Když APP_STORE_APPLE_ID není vyplněné, necháme build z projektu.
+          if [ -n "$APP_STORE_APPLE_ID" ]; then
+            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo "")
+            if [ -n "$LATEST" ]; then
+              echo "Poslední build na TestFlightu: $LATEST → nastavuji $(($LATEST + 1))"
+              agvtool new-version -all $(($LATEST + 1))
+            else
+              echo "Nepodařilo se zjistit poslední build — používám build number z projektu."
+            fi
+          else
+            echo "APP_STORE_APPLE_ID není nastaveno — používám build number z projektu."
+          fi
+      - name: Build IPA
+        script: |
+          cd ios/App
+          # SPM projekt → stavíme .xcodeproj přímo (žádný .xcworkspace neexistuje;
+          # ten vyrábí až CocoaPods, které tu nepoužíváme).
+          xcode-project build-ipa \
+            --project App.xcodeproj \
+            --scheme App
+    artifacts:
+      - ios/App/build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        # false = jen upload. `true` by sestavení poslalo do beta-review
+        # (ta je potřeba jen pro externí testery).
+        submit_to_testflight: false
+        submit_to_app_store: false
