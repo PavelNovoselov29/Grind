@@ -132,7 +132,7 @@ export default function Home() {
       {/* Ambientní záře v barvě aktuálního tématu */}
       <div
         className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full blur-3xl"
-        style={{ background: 'rgb(var(--color-accent) / 0.16)' }}
+        style={{ background: 'rgb(var(--color-accent) / 0.05)' }}
       />
 
       {/* 1) Pozdrav + mini rank */}
@@ -298,13 +298,13 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
         ...style,
         borderColor: routineTint(accent, 0.6),
         // border-box: přechod začíná už pod rámečkem, jinak se na kraji zopakuje.
-        background: `linear-gradient(150deg, ${routineTint(accent, 0.3)}, ${routineTint(accent, 0.05)} 60%) border-box, rgb(var(--color-card))`,
+        background: `linear-gradient(150deg, ${routineTint(accent, 0.16)}, ${routineTint(accent, 0.02)} 60%) border-box, rgb(var(--color-card))`,
         ...(launching ? { animationDelay: '0ms' } : null),
       }}
     >
       <span
         className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full blur-3xl"
-        style={{ background: routineTint(accent, 0.35) }}
+        style={{ background: routineTint(accent, 0.18) }}
       />
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">

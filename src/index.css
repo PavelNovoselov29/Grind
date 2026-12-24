@@ -8,12 +8,12 @@
    Hodnoty jsou ve formátu "R G B" (bez čárek) — díky tomu fungují
    v Tailwindu i průhlednosti (např. bg-card/95). Přepínání témat
    = nastavení atributu data-theme na <html> (viz src/lib/theme.js).
-   :root je výchozí "Grind neon": modročerná s tyrkysově modrým neonem.
+   :root je výchozí "Grind neon": černá s tyrkysově modrým neonem.
    =========================================================== */
 :root {
-  --color-bg: 4 9 19;
-  --color-card: 12 21 38;
-  --color-line: 28 46 74;
+  --color-bg: 8 8 8;
+  --color-card: 15 17 19;
+  --color-line: 32 38 44;
   --color-accent: 34 214 245;
   --color-accent-dim: 18 142 232;
 
@@ -133,7 +133,7 @@ body {
   /* Jemná záře v barvě tématu shora — appka „dýchá" */
   background-image: radial-gradient(
     120% 80% at 50% -10%,
-    rgb(var(--color-accent) / 0.07),
+    rgb(var(--color-accent) / 0.025),
     transparent 60%
   );
   background-attachment: fixed;

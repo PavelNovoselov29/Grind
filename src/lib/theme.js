@@ -7,7 +7,7 @@
 // =============================================================
 
 export const THEMES = [
-  { id: 'grind',    name: 'Grind neon',     bg: '#040913', card: '#0c1526', accent: '#22d6f5' },
+  { id: 'grind',    name: 'Grind neon',     bg: '#080808', card: '#0f1113', accent: '#22d6f5' },
   { id: 'black',    name: 'Black',          bg: '#080808', card: '#1a1a1a', accent: '#e8e8e8' },
   { id: 'lead',     name: 'Lead',           bg: '#111113', card: '#1c1c1e', accent: '#ffffff' },
   { id: 'midnight', name: 'Midnight blue',  bg: '#060a14', card: '#0d1526', accent: '#3b82f6' },

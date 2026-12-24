@@ -462,8 +462,9 @@ export default function Dashboard() {
 // Velká karta jednoho dne splitu (Upper / Lower) — hlavní prvek dashboardu.
 // Ukazuje, co se bude dělat (partie), kolik toho je, a který den je na řadě.
 function SplitCard({ routine, isNext, onStart, style }) {
-  const accent = routineTint(routine.accent, 1)
-  const wash = (a) => routineTint(routine.accent, a)
+  // Karta je černá s neonem tématu; barvu dne nese jen tečka u názvu.
+  const accent = routineTint(null, 1)
+  const wash = (a) => routineTint(null, a)
   // Tap → karta se stlačí, z play buttonu vyjede vlna, teprve pak trénink.
   const { launching, launch } = useTapLaunch()
   // Partie v pořadí, jak se objevují v tréninku (bez duplicit).
@@ -478,7 +479,7 @@ function SplitCard({ routine, isNext, onStart, style }) {
       style={{
         ...style,
         borderColor: wash(isNext ? 0.8 : 0.35),
-        background: `linear-gradient(110deg, ${wash(isNext ? 0.34 : 0.2)}, ${wash(0.03)} 70%) border-box, rgb(var(--color-card))`,
+        background: `linear-gradient(110deg, ${wash(isNext ? 0.16 : 0.06)}, ${wash(0.01)} 70%) border-box, rgb(var(--color-card))`,
         // `style` nese animationDelay z postupného nástupu karet. Ten platí
         // pro JAKOUKOLI animaci na prvku — takže by se o stejnou dobu opozdil
         // i zážeh a stihl by se sotva rozjet, než obrazovka odskočí.
@@ -505,13 +506,14 @@ function SplitCard({ routine, isNext, onStart, style }) {
       <div className="relative flex items-center gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: routineTint(routine.accent, 1) }} />
             <h3 className="min-w-0 truncate text-2xl font-extrabold leading-tight tracking-tight text-white">
               {routine.name}
             </h3>
             {isNext && (
               <span
                 className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-                style={{ background: accent, color: onAccentText(routine.accent) }}
+                style={{ background: accent, color: onAccentText(null) }}
               >
                 next up
               </span>
@@ -528,7 +530,7 @@ function SplitCard({ routine, isNext, onStart, style }) {
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-all duration-300 ease-out"
           style={{
             background: accent,
-            color: onAccentText(routine.accent),
+            color: onAccentText(null),
             boxShadow: launching
               ? `0 0 0 6px ${wash(0.2)}, 0 10px 30px -6px ${accent}`
               : `0 10px 24px -10px ${accent}`,

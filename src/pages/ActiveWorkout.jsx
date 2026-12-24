@@ -272,6 +272,9 @@ export default function ActiveWorkout() {
   const startedAt = useRef(initial.current.startedAt || new Date().toISOString())
   // Barva dne se během tréninku nemění — čteme ji jednou z počátečního stavu.
   const accent = initial.current.accent
+  // Obrazovka je černá s neonem tématu (null = barva tématu); `accent` dne
+  // se dál jen ukládá s rozdělaným tréninkem.
+  const tint = null
   const source = initial.current.source
   // Rozložení, se kterým se srovnává — po uložení do splitu se posune.
   const [baseline, setBaseline] = useState(initial.current.baseline)
@@ -818,7 +821,7 @@ export default function ActiveWorkout() {
           aria-hidden
           className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[60vh]"
           style={{
-            background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.3)}, transparent 72%)`,
+            background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(tint, 0.1)}, transparent 72%)`,
           }}
         />
 
@@ -977,7 +980,7 @@ export default function ActiveWorkout() {
                 className="h-1.5 rounded-full transition-all duration-300"
                 style={{
                   width: i === stage ? 18 : 6,
-                  background: i === stage ? routineTint(accent, 0.95) : 'rgb(255 255 255 / 0.2)',
+                  background: i === stage ? routineTint(tint, 0.95) : 'rgb(255 255 255 / 0.2)',
                 }}
               />
             ))}
@@ -1033,9 +1036,9 @@ export default function ActiveWorkout() {
       }`}
       style={{
         // Barvu dne rozešleme jednou; karty cviků si ji vezmou přes .card-day.
-        '--day-line': routineTint(accent, 0.3),
-        '--day-wash': routineTint(accent, 0.12),
-        '--day-edge': routineTint(accent, 0.55),
+        '--day-line': routineTint(tint, 0.3),
+        '--day-wash': routineTint(tint, 0.05),
+        '--day-edge': routineTint(tint, 0.55),
       }}
     >
       {/* Barva dne. Obrazovka tréninku byla jinak úplně černá a nedalo se
@@ -1047,7 +1050,7 @@ export default function ActiveWorkout() {
         aria-hidden
         className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[60vh]"
         style={{
-          background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(accent, 0.3)}, transparent 72%)`,
+          background: `radial-gradient(120% 100% at 50% 0%, ${routineTint(tint, 0.1)}, transparent 72%)`,
         }}
       />
       {/* PERSONAL RECORD efekt */}
@@ -1077,8 +1080,8 @@ export default function ActiveWorkout() {
       <div
         className="sticky top-[env(safe-area-inset-top)] z-10 -mx-5 mb-4 border-b bg-bg/95 px-5 pt-2 backdrop-blur"
         style={{
-          borderColor: routineTint(accent, 0.35),
-          backgroundImage: `linear-gradient(180deg, ${routineTint(accent, 0.16)}, transparent)`,
+          borderColor: routineTint(tint, 0.35),
+          backgroundImage: `linear-gradient(180deg, ${routineTint(tint, 0.16)}, transparent)`,
         }}
       >
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pb-2">
@@ -1091,7 +1094,7 @@ export default function ActiveWorkout() {
           </button>
           <span
             className="flex items-center gap-1.5 font-mono text-lg font-bold tabular-nums"
-            style={{ color: routineTint(accent, 0.95) }}
+            style={{ color: routineTint(tint, 0.95) }}
           >
             <ClockIcon size={16} /> <ElapsedClock startedAt={startedAt.current} />
           </span>
@@ -1129,7 +1132,7 @@ export default function ActiveWorkout() {
         <span
           aria-hidden
           className="h-9 w-1 shrink-0 rounded-full"
-          style={{ background: routineTint(accent, 0.9), boxShadow: `0 0 12px ${routineTint(accent, 0.6)}` }}
+          style={{ background: routineTint(tint, 0.9), boxShadow: `0 0 12px ${routineTint(tint, 0.6)}` }}
         />
         <input
           className="w-full bg-transparent text-[1.75rem] font-black leading-tight tracking-tight text-white outline-none"
@@ -1256,9 +1259,9 @@ export default function ActiveWorkout() {
                 ...(gi.inGroup
                   ? {
                       // Superset drží pohromadě silnější linkou — taky v barvě dne.
-                      borderColor: routineTint(accent, 0.55),
+                      borderColor: routineTint(tint, 0.55),
                       borderLeftWidth: 3,
-                      borderLeftColor: routineTint(accent, 0.9),
+                      borderLeftColor: routineTint(tint, 0.9),
                       marginTop: gi.first ? undefined : -8, // spojit karty ve skupině
                     }
                   : null),
@@ -1282,7 +1285,7 @@ export default function ActiveWorkout() {
                   <span
                     aria-hidden="true"
                     className="mt-1 h-9 w-1 shrink-0 rounded-full"
-                    style={{ background: MUSCLE_COLOR[ex.muscle_group] || routineTint(accent, 0.9) }}
+                    style={{ background: MUSCLE_COLOR[ex.muscle_group] || routineTint(tint, 0.9) }}
                   />
                   <div className="min-w-0">
                     <h2 className="text-lg font-extrabold leading-snug tracking-tight text-white">
@@ -1299,7 +1302,7 @@ export default function ActiveWorkout() {
                         className="ml-2 rounded-full border px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide active:scale-95"
                         style={
                           ex.unilateral
-                            ? { borderColor: routineTint(accent, 0.7), color: routineTint(accent, 1), background: routineTint(accent, 0.12) }
+                            ? { borderColor: routineTint(tint, 0.7), color: routineTint(tint, 1), background: routineTint(tint, 0.12) }
                             : { borderColor: 'rgb(var(--color-line))' }
                         }
                         aria-pressed={!!ex.unilateral}
@@ -1561,7 +1564,7 @@ export default function ActiveWorkout() {
         <button
           onClick={() => setPickerOpen(true)}
           className="tap flex h-14 w-full items-center justify-center gap-2 rounded-2xl border border-dashed font-semibold"
-          style={{ borderColor: routineTint(accent, 0.45), color: routineTint(accent, 0.95) }}
+          style={{ borderColor: routineTint(tint, 0.45), color: routineTint(tint, 0.95) }}
         >
           <PlusIcon size={18} /> Add exercise
         </button>
@@ -1585,7 +1588,7 @@ export default function ActiveWorkout() {
                 onClick={saveLayout}
                 disabled={savingLayout || layoutSaved}
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl border py-2.5 text-sm font-semibold active:scale-95 disabled:opacity-80"
-                style={{ borderColor: routineTint(accent, 0.6), color: routineTint(accent, 1) }}
+                style={{ borderColor: routineTint(tint, 0.6), color: routineTint(tint, 1) }}
               >
                 {layoutSaved ? (
                   <>
