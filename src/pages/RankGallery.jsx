@@ -65,21 +65,24 @@ export default function RankGallery() {
         onClick={() => navigate(-1)}
         className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
       >
-        <ChevronRight size={16} className="rotate-180" /> back
+        <ChevronRight size={16} className="rotate-180" /> Back
       </button>
 
       {/* HRDINA — tmavá karta, barva tieru jen jako světlo za odznakem
           (celá karta v barvě tieru dávala hořčicovou plochu bez kontrastu). */}
       <section
-        className="card relative overflow-hidden px-5 pb-6 pt-8 text-center animate-fade-up"
-        style={{ borderColor: tint(me.color, 0.45) }}
+        className="card rank-shine relative overflow-hidden px-5 pb-6 pt-8 text-center animate-fade-up"
+        style={{
+          borderColor: tint(me.color, 0.5),
+          background: `linear-gradient(135deg, color-mix(in srgb, ${me.color} 46%, #0b0b0b), color-mix(in srgb, ${me.color} 16%, #0b0b0b) 75%)`,
+        }}
       >
         <span
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-8 h-56 w-56 -translate-x-1/2 rounded-full blur-2xl"
           style={{ background: `radial-gradient(circle, ${tint(me.color, 0.35)}, transparent 70%)` }}
         />
-        <p className="relative text-[11px] font-bold uppercase tracking-[0.3em] text-gray-400">Your rank</p>
+        <p className="relative text-[11px] font-bold uppercase tracking-[0.3em] text-white/75">Your rank</p>
         <div className="relative mt-5 flex justify-center">
           <RankBadge rank={me} size={150} showName={false} />
         </div>

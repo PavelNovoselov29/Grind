@@ -13,6 +13,7 @@ import {
 } from 'recharts'
 import { useAuth } from '../context/AuthContext'
 import { getBodyweightLog, addBodyweight, deleteBodyweight } from '../lib/backend'
+import { fmtDay } from '../lib/dates'
 import { TrashIcon } from './icons'
 import ConfirmSheet from './ConfirmSheet'
 
@@ -188,7 +189,7 @@ export default function BodyweightTracker() {
                 className="card flex items-center justify-between py-2.5"
               >
                 <span className="text-sm text-gray-400">
-                  {new Date(e.date).toLocaleDateString('en')}
+                  {fmtDay(e.date)}
                 </span>
                 <span className="flex items-center gap-3">
                   <span className="font-semibold text-white">{e.weight} kg</span>

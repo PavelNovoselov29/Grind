@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getProfile, deleteAccount, getNutritionGoal, getFoodLog } from '../lib/backend'
 import ConfirmSheet from '../components/ConfirmSheet'
-import { Gl } from '../components/glyphs'
 import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
 import RankBadge from '../components/RankBadge'
@@ -59,11 +58,11 @@ export default function Profile() {
       </h1>
 
       <section
-        className="relative overflow-hidden rounded-3xl border p-6 animate-fade-up edge-light"
+        className="rank-shine relative overflow-hidden rounded-3xl border p-6 animate-fade-up"
         style={{
           animationDelay: '60ms',
-          borderColor: `${rankInfo.current.color}44`,
-          background: `radial-gradient(130% 120% at 50% -10%, ${rankInfo.current.color}2e, rgb(var(--color-card)) 65%)`,
+          borderColor: `${rankInfo.current.color}66`,
+          background: `linear-gradient(135deg, color-mix(in srgb, ${rankInfo.current.color} 46%, #0b0b0b), color-mix(in srgb, ${rankInfo.current.color} 16%, #0b0b0b) 75%)`,
         }}
       >
         <div className="aura" style={{ filter: 'blur(20px)' }} />
@@ -73,9 +72,9 @@ export default function Profile() {
         </div>
         <button
           onClick={() => navigate('/ranks')}
-          className="relative mt-4 w-full rounded-xl border border-line py-2.5 text-sm text-gray-300 active:scale-95"
+          className="relative mt-4 w-full rounded-xl bg-black/35 py-3 text-sm font-semibold text-white active:scale-95"
         >
-          <Gl name="trophy" size={15} /> View all ranks
+          View all ranks
         </button>
       </section>
 
@@ -113,7 +112,7 @@ export default function Profile() {
         className="w-full rounded-xl border border-line py-3 text-gray-300 transition-colors hover:border-accent/40 hover:text-white active:scale-95 animate-fade-up"
         style={{ animationDelay: '180ms' }}
       >
-        <Gl name="gear" size={16} className="glyph-spin" /> Appearance settings
+        Appearance settings
       </button>
 
       <button

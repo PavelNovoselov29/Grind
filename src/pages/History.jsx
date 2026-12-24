@@ -6,6 +6,7 @@ import { listWorkouts } from '../lib/backend'
 import TrainingCalendar from '../components/TrainingCalendar'
 import { DumbbellIcon, ClockIcon } from '../components/icons'
 import { Gl } from '../components/glyphs'
+import { fmtDayTime } from '../lib/dates'
 
 export default function History() {
   const { user } = useAuth()
@@ -53,7 +54,7 @@ export default function History() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold text-white">{w.name}</p>
-              <p className="text-xs text-gray-500">{formatDate(w.finished_at)}</p>
+              <p className="text-xs text-gray-500">{fmtDayTime(w.finished_at)}</p>
               <div className="mt-1 flex gap-3 text-xs text-gray-400">
                 <span>{Math.round(w.total_volume).toLocaleString('en')} kg</span>
                 {duration(w) && (
@@ -78,15 +79,4 @@ function duration(w) {
   if (min <= 0) return null
   if (min < 60) return `${min} min`
   return `${Math.floor(min / 60)} h ${min % 60} min`
-}
-
-// Date and time (e.g. "Jun 22, 2026, 2:30 PM").
-function formatDate(iso) {
-  return new Date(iso).toLocaleString('en', {
-    day: 'numeric',
-    month: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }

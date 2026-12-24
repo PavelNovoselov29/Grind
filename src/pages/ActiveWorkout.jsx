@@ -48,6 +48,7 @@ import { Gl } from '../components/glyphs'
 import { buildReview } from '../lib/sessionReview'
 import { ClockIcon, PlusIcon, CheckIcon, HistoryIcon, ChevronRight, TrashIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
+import { fmtDay } from '../lib/dates'
 
 const emptySet = () => ({ reps: '', weight: '', rir: '', is_warmup: false, done: false })
 
@@ -57,6 +58,14 @@ const sidePair = (seed = {}) => [
   { ...emptySet(), ...seed, side: 'L' },
   { ...emptySet(), ...seed, side: 'R' },
 ]
+// Barva partie u názvu cviku, ať se v dlouhém tréninku rychle hledá.
+const MUSCLE_COLOR = {
+  chest: '#ff6b57',
+  back: '#4cc2ff',
+  legs: '#f5b50a',
+  shoulders: '#b583ff',
+  arms: '#34d399',
+}
 const hasNumbers = (s) => !!(String(s.weight).trim() || String(s.reps).trim() || s.done)
 
 // Číslo série u jednoručního cviku: kolikátá je to série své strany („2L").
@@ -1236,6 +1245,9 @@ export default function ActiveWorkout() {
           // Hotový cvik se na první pohled odliší — zelený okraj a jemná záře.
           // Při rychlém pohledu mezi sériemi je hned jasné, co ještě zbývá.
           const complete = ex.sets.length > 0 && exDone === ex.sets.length
+          // První nehotová série prvního rozdělaného cviku je „na řadě".
+          const nowSet =
+            exercises.findIndex((x) => x.sets.some((s) => !s.done)) === i ? ex.sets.findIndex((s) => !s.done) : -1
           return (
             <section
               key={i}
@@ -1267,6 +1279,11 @@ export default function ActiveWorkout() {
                       {gi.pos}
                     </span>
                   )}
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 h-9 w-1 shrink-0 rounded-full"
+                    style={{ background: MUSCLE_COLOR[ex.muscle_group] || routineTint(accent, 0.9) }}
+                  />
                   <div className="min-w-0">
                     <h2 className="text-lg font-extrabold leading-snug tracking-tight text-white">
                       {ex.name}
@@ -1292,7 +1309,7 @@ export default function ActiveWorkout() {
                       </button>
                       {resets[ex.name] && (
                         <span className="ml-1.5 text-accent">
-                          · from {new Date(resets[ex.name]).toLocaleDateString('en')}
+                          · from {fmtDay(resets[ex.name])}
                         </span>
                       )}
                     </p>
@@ -1419,7 +1436,7 @@ export default function ActiveWorkout() {
                   <div
                     key={j}
                     className={`set-row grid grid-cols-[1.5rem_3rem_1fr_1fr_2rem_2.75rem] items-center gap-1.5 rounded-xl px-1 py-0.5 ${
-                      s.done ? 'set-row-done flash-success' : ''
+                      s.done ? 'set-row-done flash-success' : j === nowSet ? 'set-row-now' : ''
                     }`}
                   >
                     {/* Číslo série = mazání. Prázdná série zmizí hned, vyplněná

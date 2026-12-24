@@ -16,7 +16,8 @@ import {
   allSplits,
   pickActiveSplit,
 } from '../lib/backend'
-import { DEFAULT_ROUTINES, routineTint } from '../lib/routines'
+import { DEFAULT_ROUTINES, onAccentText, routineTint } from '../lib/routines'
+import { fmtDay } from '../lib/dates'
 import { pickNextRoutine } from '../lib/splits'
 import { isOwner } from '../lib/owner'
 import { getRank } from '../lib/ranks'
@@ -26,13 +27,11 @@ import RankBadge from '../components/RankBadge'
 import { Gl, RoutineGlyph } from '../components/glyphs'
 import { haptic } from '../lib/native'
 import {
-  ChevronRight,
   FlameIcon,
   PlayIcon,
   PlusIcon,
   CheckIcon,
-  ChartIcon,
-  TrophyIcon,
+  DumbbellIcon,
 } from '../components/icons'
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -44,7 +43,7 @@ function thisWeek() {
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
   return DAY_LABELS.map((label, i) => {
     const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)
-    return { label, key: d.toDateString(), isToday: d.toDateString() === now.toDateString() }
+    return { label, date: d.getDate(), key: d.toDateString(), isToday: d.toDateString() === now.toDateString() }
   })
 }
 
@@ -68,7 +67,7 @@ function relativeDay(iso) {
   if (diff <= 0) return 'Today'
   if (diff === 1) return 'Yesterday'
   if (diff < 7) return `${diff} days ago`
-  return d.toLocaleDateString('en', { day: 'numeric', month: 'short' })
+  return fmtDay(iso)
 }
 
 export default function Home() {
@@ -159,12 +158,12 @@ export default function Home() {
       <section className="card edge-light relative" style={rise(1)}>
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-1.5 text-sm font-bold text-white">
-            <FlameIcon size={16} className="text-accent" />
+            <FlameIcon size={18} className="text-orange-400" />
             <span className="tabular-nums">{streak}</span>
             {(profile.current_streak ?? 0) === 1 ? 'day' : 'days'} streak
           </p>
           <span className="text-xs text-gray-500 tabular-nums">
-            best {profile.longest_streak ?? 0}
+            {thisWeekCount} this week · best {profile.longest_streak ?? 0}
           </span>
         </div>
         <div className="mt-3 grid grid-cols-7 gap-1.5">
@@ -176,11 +175,11 @@ export default function Home() {
                   {d.label}
                 </span>
                 <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-full ${
-                    done ? 'bg-accent text-bg' : 'border border-line'
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold min-[360px]:h-9 min-[360px]:w-9 tabular-nums ${
+                    done ? 'bg-accent text-bg' : `border border-line ${d.isToday ? 'text-white' : 'text-gray-500'}`
                   } ${d.isToday ? 'ring-2 ring-accent/40 ring-offset-2 ring-offset-card' : ''}`}
                 >
-                  {done && <CheckIcon size={14} />}
+                  {done ? <CheckIcon size={16} /> : d.date}
                 </span>
               </div>
             )
@@ -190,63 +189,62 @@ export default function Home() {
 
       {/* 3) HRDINA — další trénink jedním ťuknutím */}
       {data && <NextUpCard routine={next} onStart={(r) => navigate('/workout/active', { state: { routine: r } })} onCreate={() => navigate(fillActive || '/split/new')} fillName={fillActive ? active.name : null} style={rise(2)} />}
-      {data && (
-        <button
-          onClick={() => navigate('/workout/new')}
-          className="-mt-2 self-center text-sm text-gray-400 active:scale-95"
-          style={rise(3)}
-        >
-          or start an empty workout
-        </button>
-      )}
+      {/* 4) Rychlé dlaždice. Data váhy se tu nenačítají — rozcestník se kvůli
+          tomu nezpomalí. */}
+      <nav className="relative grid grid-cols-3 gap-3" style={rise(3)}>
+        <Tile label="Empty workout" onClick={() => navigate('/workout/new')}>
+          <PlusIcon size={20} />
+        </Tile>
+        <Tile label="Weight" onClick={() => navigate('/weight')}>
+          <Gl name="scale" size={20} />
+        </Tile>
+        <Tile label="All training" onClick={() => navigate('/dashboard')}>
+          <DumbbellIcon size={20} />
+        </Tile>
+      </nav>
 
-      {/* Vstup do trackeru váhy. Tenký řádek jako „All training" dole, aby
-          nepřebíjel hlavní akci (Start) nad sebou. Data váhy se tu nenačítají —
-          rozcestník se kvůli tomu nezpomalí. */}
+      {/* 5) Rank v barvě tieru + kolik chybí do dalšího */}
       <button
-        onClick={() => navigate('/weight')}
-        className="tap flex h-12 w-full shrink-0 items-center gap-3 rounded-2xl border border-line bg-card/60 px-4 text-sm font-semibold text-gray-300"
-        style={rise(3)}
+        onClick={() => navigate('/ranks')}
+        className="tap tap-soft rank-shine relative flex w-full items-center gap-4 overflow-hidden rounded-2xl border p-4 text-left"
+        style={{
+          ...rise(4),
+          borderColor: `${rankInfo.current.color}66`,
+          background: `linear-gradient(135deg, color-mix(in srgb, ${rankInfo.current.color} 46%, #0b0b0b), color-mix(in srgb, ${rankInfo.current.color} 16%, #0b0b0b) 75%)`,
+        }}
       >
-        <Gl name="scale" size={18} />
-        <span className="flex-1 text-left">Weight</span>
-        <ChevronRight size={18} className="text-gray-500" />
+        <span className="relative">
+          <RankBadge rank={rankInfo.current} size={84} emblemOnly />
+        </span>
+        <span className="relative block min-w-0 flex-1">
+          <span className="block truncate text-xl font-black tracking-tight text-white">{rankInfo.current.name}</span>
+          <span className="mt-2.5 block h-2 overflow-hidden rounded-full bg-black/45">
+            <span
+              className="block h-full rounded-full"
+              style={{ width: `${Math.max(rankInfo.progress, 3)}%`, background: rankInfo.current.color }}
+            />
+          </span>
+          <span className="mt-1.5 block truncate text-xs text-white/80 tabular-nums">
+            {rankInfo.next ? (
+              <>
+                <span className="font-bold text-white">{toNext.toLocaleString('en')} XP</span> to {rankInfo.next.name}
+              </>
+            ) : (
+              'Top rank'
+            )}
+          </span>
+        </span>
       </button>
 
-      {/* 4) Dvě čísla */}
-      <section className="grid grid-cols-2 gap-3" style={rise(3)}>
-        <div className="card flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line text-accent">
-            <ChartIcon size={18} />
-          </span>
-          <div>
-            <p className="text-xl font-bold leading-none text-white tabular-nums">{thisWeekCount}</p>
-            <p className="mt-1 text-xs text-gray-500">This week</p>
-          </div>
-        </div>
-        <button onClick={() => navigate('/ranks')} className="card tap tap-soft text-left">
-          <p className="text-xl font-bold leading-none text-gold tabular-nums">
-            {rankInfo.next ? toNext.toLocaleString('en') : 'Max'}
-            {rankInfo.next && <span className="ml-1 text-xs font-semibold">XP</span>}
-          </p>
-          <p className="mt-1 truncate text-xs text-gray-500">
-            {rankInfo.next ? `to ${rankInfo.next.name}` : 'Top rank'}
-          </p>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
-            <div className="h-full rounded-full bg-gold" style={{ width: `${rankInfo.progress}%` }} />
-          </div>
-        </button>
-      </section>
-
-      {/* 5) Poslední trénink */}
+      {/* 6) Poslední trénink */}
       {last && (
         <button
           onClick={() => navigate(`/history/${last.id}`)}
           className="card tap tap-soft flex w-full items-center gap-3 text-left"
-          style={rise(4)}
+          style={rise(5)}
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-gold">
-            <TrophyIcon size={18} />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-accent">
+            <DumbbellIcon size={18} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-white">{last.name}</p>
@@ -260,18 +258,18 @@ export default function Home() {
           )}
         </button>
       )}
-
-      {/* 6) Vstup do celého Tréninku — mt-auto ho přilepí dolů, ať na
-          velkém iPhonu nevznikne díra uprostřed. */}
-      <button
-        onClick={() => navigate('/dashboard')}
-        className="tap mt-auto flex h-12 w-full items-center justify-between rounded-2xl border border-line bg-card/60 px-4 text-sm font-semibold text-gray-300"
-        style={rise(5)}
-      >
-        All training
-        <ChevronRight size={18} className="text-gray-500" />
-      </button>
     </div>
+  )
+}
+
+function Tile({ label, onClick, children }) {
+  return (
+    <button onClick={onClick} className="card tap tap-soft flex flex-col items-center gap-2 px-2 py-3.5">
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent/15 text-accent">
+        {children}
+      </span>
+      <span className="text-center text-xs font-semibold leading-tight text-white">{label}</span>
+    </button>
   )
 }
 
@@ -282,9 +280,7 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
   const { launching, launch } = useTapLaunch()
   const accent = routine?.accent || null
   const groups = routine ? [...new Set(routine.exercises.map((e) => e.muscle_group))] : []
-  // Barva dne (modrá, červená…) nese bílé písmo; akcent tématu bývá
-  // světlý, tam patří tmavé.
-  const onAccent = accent ? 'text-white' : 'text-bg'
+  const setCount = routine ? routine.exercises.reduce((n, e) => n + (Number(e.sets) || 0), 0) : 0
 
   return (
     <button
@@ -296,7 +292,13 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
       className={`card tap tap-soft relative w-full overflow-hidden rounded-3xl p-6 text-left shadow-e2 ${
         launching ? 'launching' : ''
       }`}
-      style={{ ...style, borderColor: routineTint(accent, 0.35), ...(launching ? { animationDelay: '0ms' } : null) }}
+      style={{
+        ...style,
+        borderColor: routineTint(accent, 0.6),
+        // border-box: přechod začíná už pod rámečkem, jinak se na kraji zopakuje.
+        background: `linear-gradient(150deg, ${routineTint(accent, 0.3)}, ${routineTint(accent, 0.05)} 60%) border-box, rgb(var(--color-card))`,
+        ...(launching ? { animationDelay: '0ms' } : null),
+      }}
     >
       <span
         className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full blur-3xl"
@@ -308,27 +310,39 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
             {routine ? 'Next up' : 'Get started'}
           </span>
           <h2
-            className={`mt-1 text-4xl font-black tracking-tight text-white ${routine ? 'truncate' : 'leading-tight'}`}
+            className={`mt-1 text-4xl font-black leading-tight tracking-tight text-white ${routine ? 'truncate' : ''}`}
           >
             {routine ? routine.name : fillName || 'Build your split'}
           </h2>
-          <p className="mt-1 truncate text-sm text-gray-400">
-            {routine
-              ? `${routine.exercises.length} ${routine.exercises.length === 1 ? 'exercise' : 'exercises'} · ${groups.slice(0, 3).map((g) => g[0].toUpperCase() + g.slice(1)).join(', ')}`
-              : fillName
-                ? 'This split has no exercises yet'
-                : 'Name it, pick your days and exercises'}
-          </p>
+          {routine ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {[
+                `${routine.exercises.length} ${routine.exercises.length === 1 ? 'exercise' : 'exercises'}`,
+                setCount ? `${setCount} ${setCount === 1 ? 'set' : 'sets'}` : null,
+                ...groups.filter(Boolean).slice(0, 2).map((g) => g[0].toUpperCase() + g.slice(1)),
+              ]
+                .filter(Boolean)
+                .map((c) => (
+                  <span key={c} className="rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold text-gray-100">
+                    {c}
+                  </span>
+                ))}
+            </div>
+          ) : (
+            <p className="mt-1 text-sm text-gray-400">
+              {fillName ? 'This split has no exercises yet' : 'Name it, pick your days and exercises'}
+            </p>
+          )}
         </div>
         {/* Ikona dne (ruka u Upper, noha u Lower, ikona vlastního splitu).
             Bez splitu ji vynecháme — nadpis „Build your split" potřebuje
             celou šířku, jinak se uřízne. */}
         {routine && (
           <span
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border"
-            style={{ borderColor: routineTint(accent, 0.35), background: routineTint(accent, 0.12) }}
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border"
+            style={{ borderColor: routineTint(accent, 0.5), background: routineTint(accent, 0.2) }}
           >
-            <RoutineGlyph value={routine.emoji || 'barbell'} size={28} />
+            <RoutineGlyph value={routine.emoji || 'barbell'} size={34} />
           </span>
         )}
       </div>
@@ -344,7 +358,7 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
               />
               <span className="min-w-0 flex-1 truncate">{e.name}</span>
               {e.sets ? (
-                <span className="shrink-0 text-xs text-gray-500 tabular-nums">
+                <span className="shrink-0 text-xs text-gray-400 tabular-nums">
                   {e.sets} × {e.reps || '–'}
                 </span>
               ) : null}
@@ -356,8 +370,12 @@ function NextUpCard({ routine, onStart, onCreate, fillName, style }) {
         </ul>
       )}
       <span
-        className={`relative mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl text-base font-extrabold shadow-e1 ${onAccent}`}
-        style={{ background: routineTint(accent, 1) }}
+        className="relative mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl text-lg font-extrabold"
+        style={{
+          background: routineTint(accent, 1),
+          color: onAccentText(accent),
+          boxShadow: `0 10px 28px -8px ${routineTint(accent, 0.75)}`,
+        }}
       >
         {routine ? <PlayIcon size={18} /> : <PlusIcon size={18} />}
         {routine ? 'Start workout' : fillName ? 'Add exercises' : 'Make new split'}

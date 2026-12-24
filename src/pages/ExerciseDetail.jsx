@@ -21,6 +21,7 @@ import { epley1RM } from '../lib/xp'
 import { EXERCISES } from '../lib/exercises'
 import { fmtKg, canBeStack, rankInfo } from '../lib/exerciseRanks'
 import { ownerStackHint } from '../lib/owner'
+import { fmtDay } from '../lib/dates'
 import { RankBadge, RankName, RankLadder, StackSheet } from '../components/ExerciseRank'
 import { ChevronRight, TrophyIcon, DumbbellIcon, ChartIcon } from '../components/icons'
 
@@ -128,7 +129,7 @@ export default function ExerciseDetail() {
           onClick={() => navigate(-1)}
           className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
         >
-          <ChevronRight size={16} className="rotate-180" /> back
+          <ChevronRight size={16} className="rotate-180" /> Back
         </button>
         <h1 className="text-2xl font-black leading-tight tracking-tight text-white">{name}</h1>
         <p className="mt-0.5 text-xs text-gray-500">
@@ -151,7 +152,7 @@ export default function ExerciseDetail() {
               <span className="ml-1 text-lg font-bold text-gray-500">kg</span>
             </p>
             <p className="mt-1 text-[11px] text-gray-500">
-              {pb.weightDate ? new Date(pb.weightDate).toLocaleDateString('en') : 'lift it once'}
+              {pb.weightDate ? fmtDay(pb.weightDate) : 'lift it once'}
             </p>
           </div>
           {prog?.rank && (
@@ -281,7 +282,7 @@ export default function ExerciseDetail() {
                     {s.sets.map((x) => `${kg(x.weight)}×${x.reps}`).join('  ·  ')}
                   </p>
                   <p className="mt-0.5 text-[11px] text-gray-500">
-                    {new Date(s.date).toLocaleDateString('en')} · {Math.round(s.volume)} kg total
+                    {fmtDay(s.date)} · {Math.round(s.volume)} kg total
                   </p>
                 </div>
                 {prev && (

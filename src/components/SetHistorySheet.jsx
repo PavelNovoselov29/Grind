@@ -12,6 +12,7 @@
 // =============================================================
 import { useEffect, useMemo, useState } from 'react'
 import { getSetHistory, setFormReset, clearFormReset } from '../lib/backend'
+import { fmtDay } from '../lib/dates'
 import { epley1RM } from '../lib/xp'
 import { XIcon, HistoryIcon, TrophyIcon } from './icons'
 
@@ -168,7 +169,7 @@ export default function SetHistorySheet({
                 }`}
               >
                 <span className="w-[4.5rem] shrink-0 text-xs text-gray-500">
-                  {new Date(r.date).toLocaleDateString('en')}
+                  {fmtDay(r.date)}
                 </span>
                 <span className="flex-1 font-bold text-white">
                   {kg(r.weight)} <span className="text-gray-500">×</span> {r.reps}
@@ -204,7 +205,7 @@ export default function SetHistorySheet({
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold text-accent">Form reset active</p>
                 <p className="truncate text-[0.7rem] text-gray-500">
-                  Counting from {new Date(resetAt).toLocaleDateString('en')}. Older sets are greyed
+                  Counting from {fmtDay(resetAt)}. Older sets are greyed
                   out and ignored.
                 </p>
               </div>

@@ -19,7 +19,8 @@ import { useAuth } from '../context/AuthContext'
 import { getRank } from '../lib/ranks'
 import { isOwner } from '../lib/owner'
 import { nextSplitDay, dayRoutine } from '../lib/splits'
-import { routineTint } from '../lib/routines'
+import { onAccentText, routineTint } from '../lib/routines'
+import { fmtDay } from '../lib/dates'
 import ConfirmSheet from '../components/ConfirmSheet'
 import RankBadge from '../components/RankBadge'
 import XpProgressBar from '../components/XpProgressBar'
@@ -181,11 +182,11 @@ export default function Dashboard() {
       {/* HERO — rank karta s rotující aurou (klik → galerie ranků) */}
       <section
         onClick={() => navigate('/ranks')}
-        className="tap tap-soft relative cursor-pointer overflow-hidden rounded-3xl border p-7 animate-fade-up edge-light"
+        className="tap tap-soft rank-shine relative cursor-pointer overflow-hidden rounded-3xl border p-7 animate-fade-up"
         style={{
           ...delay(1),
-          borderColor: `${rankInfo.current.color}44`,
-          background: `radial-gradient(130% 120% at 50% -10%, ${rankInfo.current.color}2e, rgb(var(--color-card)) 65%)`,
+          borderColor: `${rankInfo.current.color}66`,
+          background: `linear-gradient(135deg, color-mix(in srgb, ${rankInfo.current.color} 46%, #0b0b0b), color-mix(in srgb, ${rankInfo.current.color} 16%, #0b0b0b) 75%)`,
         }}
       >
         <div className="aura" style={{ filter: 'blur(20px)' }} />
@@ -427,7 +428,7 @@ export default function Dashboard() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-white">{w.name}</p>
                 <p className="text-xs text-gray-500">
-                  {new Date(w.finished_at).toLocaleDateString('en')}
+                  {fmtDay(w.finished_at)}
                 </p>
               </div>
               <span className="shrink-0 text-sm font-bold text-gold">+{w.xp_earned} XP</span>
@@ -457,7 +458,8 @@ export default function Dashboard() {
 // Velká karta jednoho dne splitu (Upper / Lower) — hlavní prvek dashboardu.
 // Ukazuje, co se bude dělat (partie), kolik toho je, a který den je na řadě.
 function SplitCard({ routine, isNext, onStart, style }) {
-  const accent = routine.accent || 'rgb(var(--color-accent))'
+  const accent = routineTint(routine.accent, 1)
+  const wash = (a) => routineTint(routine.accent, a)
   // Tap → karta se stlačí, z play buttonu vyjede vlna, teprve pak trénink.
   const { launching, launch } = useTapLaunch()
   // Partie v pořadí, jak se objevují v tréninku (bez duplicit).
@@ -471,7 +473,8 @@ function SplitCard({ routine, isNext, onStart, style }) {
       onClick={() => launch(onStart)}
       style={{
         ...style,
-        borderColor: `${accent}55`,
+        borderColor: wash(isNext ? 0.8 : 0.35),
+        background: `linear-gradient(110deg, ${wash(isNext ? 0.34 : 0.2)}, ${wash(0.03)} 70%) border-box, rgb(var(--color-card))`,
         // `style` nese animationDelay z postupného nástupu karet. Ten platí
         // pro JAKOUKOLI animaci na prvku — takže by se o stejnou dobu opozdil
         // i zážeh a stihl by se sotva rozjet, než obrazovka odskočí.
@@ -504,7 +507,7 @@ function SplitCard({ routine, isNext, onStart, style }) {
             {isNext && (
               <span
                 className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-                style={{ background: `${accent}26`, color: accent }}
+                style={{ background: accent, color: onAccentText(routine.accent) }}
               >
                 next up
               </span>
@@ -518,11 +521,12 @@ function SplitCard({ routine, isNext, onStart, style }) {
         </div>
 
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-bg transition-all duration-300 ease-out"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-all duration-300 ease-out"
           style={{
             background: accent,
+            color: onAccentText(routine.accent),
             boxShadow: launching
-              ? `0 0 0 6px ${accent}33, 0 10px 30px -6px ${accent}`
+              ? `0 0 0 6px ${wash(0.2)}, 0 10px 30px -6px ${accent}`
               : `0 10px 24px -10px ${accent}`,
             transform: launching ? 'scale(1.12)' : 'none',
           }}
@@ -536,8 +540,8 @@ function SplitCard({ routine, isNext, onStart, style }) {
         {groups.map((g) => (
           <span
             key={g}
-            className="rounded-full border px-2.5 py-1 text-[11px] font-medium capitalize text-gray-300"
-            style={{ borderColor: `${accent}33`, background: `${accent}12` }}
+            className="rounded-full border px-2.5 py-1 text-[11px] font-medium capitalize text-gray-200"
+            style={{ borderColor: wash(0.35), background: wash(0.14) }}
           >
             {g}
           </span>

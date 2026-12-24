@@ -387,6 +387,12 @@ body {
   /* Odškrtnutá série: celý řádek zezelená. Inputy splynou s podkladem
      a čísla nesou barvu úspěchu — dřív se jen ztlumila na 60 % a hotová
      série vypadala spíš jako vypnutá než jako splněná. */
+  /* Série, která je právě na řadě — oko ji má najít hned. Barva dne přijde
+     z obrazovky tréninku (--day-*). */
+  .set-row-now {
+    background-color: var(--day-wash);
+    box-shadow: inset 0 0 0 1.5px var(--day-edge);
+  }
   .set-row-done {
     background-color: rgb(var(--color-success) / 0.1);
     box-shadow: inset 0 0 0 1px rgb(var(--color-success) / 0.18);
@@ -403,6 +409,21 @@ body {
 
 /* ---- Designové utility ---- */
 @layer utilities {
+  /* Šikmý odlesk přes kartu s rankem. Obsah nad ním musí být `relative`. */
+  .rank-shine::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      112deg,
+      transparent 54%,
+      rgb(255 255 255 / 0.09) 54% 68%,
+      transparent 68% 72%,
+      rgb(255 255 255 / 0.09) 72% 75%,
+      transparent 75%
+    );
+  }
   /* Text vyplněný gradientem (nadpisy, čísla). */
   .text-gradient {
     background-image: linear-gradient(

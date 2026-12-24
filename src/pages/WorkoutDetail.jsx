@@ -8,6 +8,7 @@ import SessionReview from '../components/SessionReview'
 import { buildReview } from '../lib/sessionReview'
 import { ChevronRight, DumbbellIcon, ClockIcon, TrophyIcon } from '../components/icons'
 import { useCountUp } from '../lib/useCountUp'
+import { fmtDayTime } from '../lib/dates'
 
 // Sjednotí tvar dat z lokálního i online režimu na [{ name, sets }].
 function normalizeExercises(workout) {
@@ -87,7 +88,7 @@ export default function WorkoutDetail() {
           onClick={() => navigate('/history')}
           className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
         >
-          <ChevronRight size={16} className="rotate-180" /> history
+          <ChevronRight size={16} className="rotate-180" /> History
         </button>
         {/* Název jde přepsat rovnou tady — žádný zvláštní režim úprav.
             Ukládá se, až když pole opustíš, ať se nepíše do databáze
@@ -117,13 +118,7 @@ export default function WorkoutDetail() {
           className="w-full bg-transparent text-3xl font-extrabold tracking-tight text-white outline-none focus:text-accent"
         />
         <p className="mt-1 text-sm text-gray-500">
-          {new Date(workout.finished_at).toLocaleString('en', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
+          {fmtDayTime(workout.finished_at)}
           {saving && ' · saving…'}
         </p>
         {error && <p className="mt-2 text-xs text-danger">{error}</p>}
@@ -185,7 +180,8 @@ export default function WorkoutDetail() {
                     {s.is_warmup ? 'W' : j + 1}
                   </span>
                   <span className="flex-1 font-medium text-gray-200">
-                    {Number(s.weight)} kg{' '}
+                    {/* Cvik s vlastní vahou: „0 kg" nic neříká. */}
+                    {Number(s.weight) ? `${Number(s.weight)} kg` : 'Bodyweight'}{' '}
                     <span className="text-gray-500">× {Number(s.reps)}</span>
                   </span>
                   {s.rir != null && s.rir !== '' && (

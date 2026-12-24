@@ -12,6 +12,7 @@ import {
   deleteFood,
   getProfile,
 } from '../lib/backend'
+import { fmtDay } from '../lib/dates'
 import { FOODS, scaleFood, calcGoal, foodGlyph } from '../lib/foods'
 import FoodGlyph from '../components/foodGlyphs'
 import { searchFoods, lookupBarcode } from '../lib/openfoodfacts'
@@ -110,7 +111,7 @@ export default function Nutrition() {
           onClick={() => navigate(-1)}
           className="mb-3 flex items-center gap-1 text-sm text-gray-400 active:scale-95"
         >
-          <ChevronRight size={16} className="rotate-180" /> back
+          <ChevronRight size={16} className="rotate-180" /> Back
         </button>
         <h1 className="text-3xl font-extrabold tracking-tight">
           <span className="text-gradient">Nutrition</span>
@@ -127,7 +128,7 @@ export default function Nutrition() {
           <ChevronRight size={16} className="rotate-180" />
         </button>
         <span className="text-sm font-semibold text-white">
-          {isToday ? 'Today' : new Date(date).toLocaleDateString('en')}
+          {isToday ? 'Today' : fmtDay(date)}
         </span>
         <button
           onClick={() => shiftDay(1)}

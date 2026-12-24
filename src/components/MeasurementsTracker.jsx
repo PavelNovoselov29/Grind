@@ -13,6 +13,7 @@ import {
 } from 'recharts'
 import { useAuth } from '../context/AuthContext'
 import { getMeasurements, addMeasurement, deleteMeasurement } from '../lib/backend'
+import { fmtDay } from '../lib/dates'
 import { TrashIcon } from './icons'
 import ConfirmSheet from './ConfirmSheet'
 
@@ -227,7 +228,7 @@ export default function MeasurementsTracker() {
               <div key={e.date} className="card flex items-center justify-between py-2.5">
                 <div className="min-w-0">
                   <p className="text-sm text-gray-400">
-                    {new Date(e.date).toLocaleDateString('en')}
+                    {fmtDay(e.date)}
                   </p>
                   <p className="truncate text-xs text-gray-500">
                     {FIELDS.filter((f) => e[f.key] != null)
